@@ -5,7 +5,10 @@
   /* ─── Encabezado de vista: título, contexto, selector de lote y acciones ─── */
   const TITULO_VISTA = { inicio: 'Inicio', tablero: 'Tablero', verif: 'Verificación técnica', cargas: 'Cargas', lotes: 'Lotes',
     hallazgos: 'Hallazgos', usuarios: 'Usuarios y roles', registrar: 'Registrar presupuesto', ficha: 'Ficha de sede',
-    confirmacion: 'Confirmación de sedes', confirmaciones: 'Confirmación de alcaldes' };
+    confirmaciones: 'Corte 1 · seguimiento',
+    tablero3d: 'Tablero', plan: 'Tabla del plan', corte2: 'Corte 2', avance2: 'Avance por municipio', corte1: 'Primer corte', historia: 'Historia de la reconstrucción', clave: 'Cambiar contraseña',
+    autoriza: 'Autorización de sedes', donantes: 'Donantes', adopte: 'Adopte una sede', llamadas: 'Lista de llamadas', cifras: 'Cifras para oficios',
+    bitacora: 'Bitácora', resumen: 'Resumen de los lunes' };
   const CONTEXTO_VISTA = {
     verif: 'Presupuestos radicados de todo el departamento, esperando o con concepto.',
     cargas: 'Suba el resultado del lector de Excel de una alcaldía y confirme qué se vuelca.',
@@ -38,23 +41,16 @@
     let titulo = TITULO_VISTA[vista] || '';
     let contexto = CONTEXTO_VISTA[vista] || '';
     if (vista === 'sedes') titulo = R.interno ? 'Sedes' : 'Mis sedes';
+    if (vista === 'autoriza' && rol === 'alcalde') titulo = 'Soportes y autorización';
     if (vista === 'muni') titulo = muniActual || 'Municipio';
     if (vista === 'inicio'){
       // Los nombres de Usuarios vienen en mayúsculas: «ANA MARÍA» → «Hola, Ana».
       const nombre = (R.nom || '').trim().split(/\s+/)[0] || '';
       titulo = nombre ? `Hola, ${nombre.charAt(0)}${nombre.slice(1).toLowerCase()}` : 'Inicio';
       contexto = !SEDES ? 'Consultando el servidor…' : `${R.rot} · datos de ${hace(sedesCargadasEn ? new Date(sedesCargadasEn) : null)}`;
-      // D-54: el Inicio de la campaña habla de la confirmación de sedes, con las dos fechas del plazo (D-53).
-      if (typeof inicioDeCampana === 'function' && inicioDeCampana())
-        contexto = !CONF ? 'Consultando el servidor…' : `Confirmación de sedes por los alcaldes · plazo: ${CONFIRMACION_PLAZO || 'en ampliación'}` +
-          `${typeof CONFIRMACION_PLAZO_ORIGINAL !== 'undefined' ? ` (original: ${CONFIRMACION_PLAZO_ORIGINAL})` : ''} · datos de ${hace(new Date(confCargadoEn))}`;
     }
-    if (vista === 'confirmacion'){
-      const muni = (CONF && CONF.alcalde && CONF.alcalde.municipio) || (sesion && sesion.alcance) || '';
-      contexto = `Municipio de ${muni} · responda cada sede y cargue la certificación firmada` +
-        (CONFIRMACION_PLAZO ? ` a más tardar el ${CONFIRMACION_PLAZO}.` : '. Plazo en ampliación.') +
-        (typeof CONFIRMACION_PLAZO_ORIGINAL !== 'undefined' ? ` El plazo original era el ${CONFIRMACION_PLAZO_ORIGINAL}.` : '');
-    }
+    // La alcaldía no carga sedes de presupuesto: su contexto es el municipio.
+    if (vista === 'inicio' && rol === 'alcalde') contexto = `Alcaldía de ${(sesion && sesion.alcance) || ''} · corte 2 abierto hasta el 15 de diciembre de 2026, 11:59 p. m.`;
     if (vista === 'confirmaciones'){
       titulo = avMuni ? `Confirmación de ${avMuni}` : titulo;
       contexto = !CONF ? 'Consultando el servidor…' : `Respuestas y certificaciones de los alcaldes · plazo: ${CONFIRMACION_PLAZO || 'en ampliación'}${typeof CONFIRMACION_PLAZO_ORIGINAL !== 'undefined' ? ` (original: ${CONFIRMACION_PLAZO_ORIGINAL})` : ''} · datos de ${hace(new Date(confCargadoEn))}`;
@@ -67,7 +63,7 @@
     }
     // Si listarSedes falló, se dice en vez de dejar un «0 sedes» sin explicación (guarda: nucleo.js anterior en caché).
     const errSedes = typeof sedesErrorTx !== 'undefined' ? sedesErrorTx : '';
-    if (errSedes && (conSedes || (vista === 'inicio' && !(typeof inicioDeCampana === 'function' && inicioDeCampana()))))
+    if (errSedes && (conSedes || vista === 'inicio'))
       contexto = !sedesCargadasEn
         ? `No se pudo consultar el servidor (${errSedes}). Se vuelve a intentar en un minuto, o use «Actualizar».`
         : `${contexto} · no se pudo actualizar; se vuelve a intentar en un minuto`;
@@ -80,14 +76,14 @@
     document.getElementById('cab-exportar').classList.toggle('oculto', !((conSedes && SEDES) || (vista === 'verif' && VERIF && VERIF.length) ||
       (vista === 'confirmaciones' && CONF)));
     document.getElementById('cab-actualizar').classList.toggle('oculto',
-      !(conSedes || ['inicio', 'verif', 'hallazgos', 'usuarios', 'lotes', 'ficha', 'confirmacion', 'confirmaciones'].includes(vista)));
+      !(conSedes || ['inicio', 'verif', 'hallazgos', 'usuarios', 'lotes', 'ficha', 'confirmaciones'].includes(vista)));
   }
 
   async function actualizarVista(){
     const soltar = ocupar(document.getElementById('cab-actualizar'), 'Actualizando…');
     try {
       if (vista === 'verif') await cargarBandejaVerificacion();
-      else if (vista === 'confirmacion' || vista === 'confirmaciones' || (vista === 'inicio' && typeof inicioDeCampana === 'function' && inicioDeCampana())) { await cargarConfirmaciones(); pintar(); }
+      else if (vista === 'confirmaciones') { await cargarConfirmaciones(); pintar(); }
       else if (vista === 'hallazgos') await cargarHallazgos();
       else if (vista === 'usuarios') await cargarUsuarios();
       else {

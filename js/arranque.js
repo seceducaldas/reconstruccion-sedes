@@ -9,14 +9,17 @@
     const R = ROLES[rol];
     if (vista !== 'login' && !R.ve.includes(vista)) vista = R.ve[0];
     const [mod, innerRuta, migas] = RUTA[vista];
-    // D-54: el Inicio de la campaña es otra sección (s-ini-campana); el módulo del riel sigue siendo «inicio».
-    const campanaIni = vista === 'inicio' && typeof inicioDeCampana === 'function' && inicioDeCampana();
-    const inner = campanaIni ? 's-ini-campana' : innerRuta;
+    const inner = (vista === 'inicio' && rol === 'alcalde' ? 's-inicio-alcalde' : vista === 'inicio' && inicioSedNuevo() ? 's-inicio-sed' : innerRuta);
 
+    if (vista !== 'usuarios' && typeof cerrarClaveTemporal === 'function') cerrarClaveTemporal(); // F5: la clave temporal no sobrevive al cambio de pantalla
     const esLogin = vista === 'login';
     document.getElementById('v-login').classList.toggle('on', esLogin);
     document.getElementById('v-shell').classList.toggle('on', !esLogin);
-    if (esLogin) { document.title = 'Ingresar — Reconstrucción de sedes'; return; }
+    if (esLogin) {
+      document.title = 'Ingresar — Reconstrucción de sedes';
+      if (typeof pintarIngresoSiHaceFalta === 'function') pintarIngresoSiHaceFalta(); // modulos.js (D-58)
+      return;
+    }
 
     guardarLocal(CLAVE_VISTA, { vista, muniActual, daneActual, universoSel });
     aplicarVisibilidadRol(R);
@@ -27,6 +30,9 @@
     document.getElementById('av').textContent = R.ini || '';
     document.getElementById('av').classList.toggle('ext', R.ext);
     document.getElementById('rolTx').textContent = R.rot;
+    document.getElementById('mk-nom').textContent = R.nom || '';
+    document.getElementById('btn-intro').classList.toggle('oculto', rol !== 'alcalde');
+    document.getElementById('mk-rol').textContent = R.rot;
     document.getElementById('tituloSedes').textContent = R.interno ? 'Municipios' : 'Municipios de su alcance';
     const base = document.getElementById('riel-base');
     const conP = SEDES ? SEDES.filter(s => !!s.presupuesto).length : 0;
@@ -34,7 +40,8 @@
       ? `${SEDES.length} sedes · ${conP} con presupuesto · ${lotesActivos().length} lote${lotesActivos().length === 1 ? '' : 's'} activo${lotesActivos().length === 1 ? '' : 's'}`
       : `${SEDES.length} sedes en su alcance · ${conP} con presupuesto`);
     // D-48: el alcalde solo tiene su pantalla; el buscador abre fichas que no ve.
-    if (rol === 'alcalde') base.textContent = CONF && CONF.municipios[0] ? `${CONF.municipios[0].municipio} · ${CONF.municipios[0].n_sedes} sedes oficiales` : '';
+    // Fase 3 (2026-12-14): sale de la sesión y del corte 2 (corte2.js::c2PieAlcalde), ya no del CONF del corte 1.
+    if (rol === 'alcalde') base.textContent = typeof c2PieAlcalde === 'function' ? c2PieAlcalde() : (sesion && sesion.alcance) || '';
     // D-51: Verificador y Consulta en campaña no tienen sedes cargadas; el pie habla de la confirmación.
     else if (R.sinSedes) base.textContent = CONF ? `${CONF.municipios.length} municipio${CONF.municipios.length === 1 ? '' : 's'} · confirmación de sedes` : '';
     // Sin sedes cargadas (alcalde, y Verificador y Consulta en campaña) no hay buscador: abre fichas que no ven.
@@ -49,7 +56,7 @@
     if (vista === 'ficha' && daneActual) migasHtml = migasSede(daneActual);
     if (vista === 'registrar' && daneActual) migasHtml = migasSede(daneActual, 'Presupuesto');
     if (vista === 'confirmaciones') migasHtml = '<span>Seguimiento</span><span class="sep">›</span>' + (avMuni
-      ? `<a href="#" data-nav="avance">Confirmación de alcaldes</a><span class="sep">›</span><span class="hoy">${esc(avMuni)}</span>`
+      ? `<a href="#" data-nav="avance2">Confirmación de alcaldes</a><span class="sep">›</span><span class="hoy">${esc(avMuni)}</span>`
       : '<span class="hoy">Confirmación de alcaldes</span>');
     document.getElementById('migas').innerHTML = migasHtml;
 
@@ -57,8 +64,7 @@
     actualizarBadgeVerifRiel();
     if (vista === 'tablero') { pintarTableroReal(); refrescarSedesSiHaceFalta(); }
     if (vista === 'lotes') { pintarLotesReal(); refrescarSedesSiHaceFalta(); }
-    if (vista === 'inicio' && campanaIni) { pintarInicioCampana(); refrescarConfSiHaceFalta(); }
-    else if (vista === 'inicio') { pintarInicioReal(); refrescarSedesSiHaceFalta(); }
+    if (vista === 'inicio' && rol !== 'alcalde' && !inicioSedNuevo()) { pintarInicioReal(); refrescarSedesSiHaceFalta(); } // el del alcalde es inicio_alcalde.js
     if (vista === 'sedes') { pintarSedesReal(); refrescarSedesSiHaceFalta(); }
     if (vista === 'muni') { pintarMuniReal(); refrescarSedesSiHaceFalta(); }
     if (vista === 'ficha') pintarFichaReal();
@@ -67,8 +73,9 @@
     if (vista === 'verif') { pintarVerificacionReal(); cargarBandejaVerificacion(); }
     if (vista === 'hallazgos') cargarHallazgos();
     if (vista === 'usuarios') cargarUsuarios();
-    if (vista === 'confirmacion') { pintarConfirmacion(); refrescarConfSiHaceFalta(); }
     if (vista === 'confirmaciones') { pintarAvance(); refrescarConfSiHaceFalta(); }
+    // Plan del 2026-11-30: módulos nuevos (modulos.js). Se dibujan al entrar, no en cada repintado.
+    if (typeof pintarModuloNuevo === 'function') pintarModuloNuevo(vista);
 
     // Las tablas que se acaban de pintar crearon elementos [data-sed]/[data-edita]
     // nuevos que la pasada de arriba no vio — se reaplica el filtro de rol.
@@ -86,7 +93,7 @@
   let confFalloEn = 0;
   function refrescarConfSiHaceFalta(){
     if (!sesion || promesaConf) return;
-    if (CONF && (Date.now() - confCargadoEn < REFRESCO_CONF_MS || confHayCambios())) return;
+    if (CONF && Date.now() - confCargadoEn < REFRESCO_CONF_MS) return;
     if (confFalloEn && Date.now() - confFalloEn < REINTENTO_CONF_MS) return;
     const antes = vista;
     cargarConfirmaciones().then(() => {
@@ -97,60 +104,34 @@
     });
   }
 
-  // «Salir» con cambios sin guardar en la confirmación pregunta antes.
+  // «Salir» pregunta antes si un módulo tiene cambios sin guardar.
   async function salir(){
-    if (confHayCambios()){
-      const ok = await confirmar({ titulo: 'Tiene cambios sin guardar',
-        html: `<p>Si sale ahora se pierden los cambios de ${confPendientesDeGuardar().length} sede(s) que no ha guardado.</p>`,
-        aceptar: 'Salir sin guardar', peligro: true });
-      if (!ok) return;
-    }
+    if (typeof puedeSalirDeModulo === 'function' && !(await puedeSalirDeModulo('login'))) return;
     cerrarSesion();
   }
 
-  /* Riel: solo las entradas que alcanza el rol (ROLES[rol].ve), y el rótulo
-     de cada grupo solo si le queda alguna entrada visible. */
-  function pintarRiel(R, mod){
-    document.querySelectorAll('.riel a[data-mod]').forEach(a => {
-      a.classList.toggle('oculto', !R.ve.includes(a.dataset.mod));
-      a.classList.toggle('sel', a.dataset.mod === mod);
-      if (a.dataset.mod === mod) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
-    });
-    document.querySelectorAll('.riel .grupo').forEach(g => {
-      let hay = false;
-      for (let el = g.nextElementSibling; el && !el.classList.contains('grupo'); el = el.nextElementSibling)
-        if (el.matches('a[data-mod]') && !el.classList.contains('oculto')) { hay = true; break; }
-      g.classList.toggle('oculto', !hay);
-    });
-  }
+  // Menú: lo dibuja marco.js según el rol (ROLES[rol].ve).
+  function pintarRiel(R, mod){ marcoMenu(R, mod); }
 
   // Cierra la sesión en este navegador. El token sigue siendo válido hasta
   // que vence (12 h), pero deja de existir aquí: nadie más en este equipo
   // puede seguir usándolo desde la pantalla.
   function cerrarSesion(){
+    introCerrar();
     borrarLocal();
     sesion = null; SEDES = null; ACTIVIDAD = []; VERIF = null;
     sedesCargadasEn = 0; sedesSucias = false; sedesFalloEn = 0; sedesErrorTx = ''; olvidarFicha();
     muniActual = null; daneActual = null;
     CARGA = null; cargaFilas = [];
     LOTES = []; universoSel = 'todas'; HALLAZGOS = null; hallazgosLeidosEn = 0; muniFiltro = 'todas'; loteSel = null; loteEd = null; cifrasAnimadas = false;
-    olvidarConfirmaciones(); avMuni = null; confFalloEn = 0;
-    document.getElementById('cod').value = '';
-    loginVolver();
+    olvidarConfirmaciones(); avMuni = null; confFalloEn = 0; marcoOlvidar();
     vista = 'login';
     pintar();
   }
 
-  // Riel de navegación: "Sedes" siempre vuelve al listado (sedes/muni/ficha/
-  // registrar comparten el módulo 'sedes'), el resto entra directo.
-  document.querySelectorAll('.riel a[data-mod]').forEach(a => a.addEventListener('click', e => {
-    e.preventDefault();
-    if (a.classList.contains('oculto')) return;
-    vista = a.dataset.mod;
-    if (vista === 'sedes' || vista === 'inicio') { muniActual = null; daneActual = null; }
-    window.scrollTo(0, 0);
-    pintar();
-  }));
+  // Cabecera, menú y ventanas superpuestas (marco.js).
+  marcoArmar();
+  document.getElementById('btn-intro').addEventListener('click', () => introAbrir(false));
   // Migas dinámicas (Caldas › Municipio › Sede › Presupuesto), generadas en pintar().
   document.getElementById('migas').addEventListener('click', e => {
     const a = e.target.closest('a[data-nav]');
@@ -159,61 +140,10 @@
     if (a.dataset.nav === 'sedes') irSedes();
     else if (a.dataset.nav === 'muni') irMuni(a.dataset.muni);
     else if (a.dataset.nav === 'ficha') irFicha(a.dataset.dane);
-    else if (a.dataset.nav === 'avance') cerrarAvanceMunicipio();
+    else if (a.dataset.nav === 'avance2') irA('avance2');
   });
 
-  // ─── Confirmación de sedes (D-48): pantalla del alcalde ───
-  const confTbody = document.getElementById('conf-tbody');
-  // Sí/No y listas: se repinta la fila (aparecen o se ocultan campos). Texto: solo
-  // se anota, sin repintar, para no quitarle el foco a quien escribe.
-  confTbody.addEventListener('change', e => {
-    const el = e.target.closest('[data-campo]');
-    if (el && el.type !== 'text') cambioConf(el, true);
-  });
-  confTbody.addEventListener('input', e => {
-    const el = e.target.closest('input[type="text"][data-campo]');
-    if (el) cambioConf(el, false);
-  });
-  document.getElementById('conf-filtros').addEventListener('click', e => {
-    const b = e.target.closest('[data-filtro]');
-    if (!b) return;
-    confFiltro = b.dataset.filtro;
-    pintarConfirmacion();
-  });
-  document.getElementById('conf-btn-guardar').addEventListener('click', guardarConfirmacionesUI);
-  document.getElementById('conf-btn-deshacer').addEventListener('click', deshacerConfUI);
-  const confPasos = document.getElementById('conf-pasos');
-  confPasos.addEventListener('click', e => {
-    const b = e.target.closest('button');
-    if (!b) return;
-    if (b.id === 'conf-btn-generar') generarCertificadoUI(b);
-    else if (b.id === 'conf-btn-imprimir') reimprimirCertificadoUI(b);
-    else if (b.id === 'conf-btn-elegir') document.getElementById('conf-pdf').click();
-    else if (b.dataset.descargar) descargarCertificadoUI(b.dataset.descargar, b);
-  });
-  confPasos.addEventListener('change', e => {
-    // Casilla «ya pasé el contenido a mi formato» (D-53): habilita el paso de firmar y cargar. Solo en pantalla.
-    if (e.target.id === 'conf-formato-ok'){
-      const m = CONF && CONF.municipios[0];
-      confFormatoListo = e.target.checked && m ? m.codigo_actual : '';
-      pintarConfirmacion();
-      const c = document.getElementById('conf-formato-ok');
-      if (c) c.focus();
-      return;
-    }
-    if (e.target.id !== 'conf-pdf') return;
-    const archivo = e.target.files[0];
-    e.target.value = '';
-    cargarCertificadoUI(archivo);
-  });
-  confPasos.addEventListener('dragover', e => { if (e.target.closest('#conf-soltar')) e.preventDefault(); });
-  confPasos.addEventListener('drop', e => {
-    if (!e.target.closest('#conf-soltar')) return;
-    e.preventDefault();
-    if (e.dataTransfer.files[0]) cargarCertificadoUI(e.dataTransfer.files[0]);
-  });
-  // Cerrar o recargar la pestaña con cambios sin guardar: el navegador pregunta.
-  window.addEventListener('beforeunload', e => { if (confHayCambios()){ e.preventDefault(); e.returnValue = ''; } });
+  // Pantalla del alcalde del corte 1: retirada el 2026-12-10 (S3); lo compartido está en conf_comun.js.
 
   // ─── Confirmación de alcaldes (D-48): panel de la Secretaría ───
   const avPantalla = document.getElementById('s-confirmaciones');
@@ -412,32 +342,13 @@
     busca.setAttribute('aria-expanded', 'false');
   }, 120));
 
-  // Menú en celular: el riel se abre como panel lateral.
-  const btnMenu = document.getElementById('btn-menu');
-  const cerrarMenu = () => { document.querySelector('.shell').classList.remove('menu-abierto'); btnMenu.setAttribute('aria-expanded', 'false'); };
-  btnMenu.addEventListener('click', () => {
-    const abierto = document.querySelector('.shell').classList.toggle('menu-abierto');
-    btnMenu.setAttribute('aria-expanded', String(abierto));
-  });
-  document.querySelectorAll('.riel a[data-mod]').forEach(a => a.addEventListener('click', cerrarMenu));
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarMenu(); });
-  document.addEventListener('click', e => {
-    if (document.querySelector('.shell').classList.contains('menu-abierto') &&
-        !e.target.closest('#riel') && !e.target.closest('#btn-menu')) cerrarMenu();
-  });
-
-  // D-54: controles del Inicio de la campaña (mapa, colores, círculos, etapas). Si un iniciocampana.js anterior quedó en caché, no hay nada que preparar.
-  if (typeof prepararInicioCampana === 'function') prepararInicioCampana();
-
-  // Enter en los campos de ingreso = el botón de cada paso.
-  document.getElementById('u').addEventListener('keydown', e => { if (e.key === 'Enter') loginEnviarCodigo(); });
-  document.getElementById('cod').addEventListener('keydown', e => { if (e.key === 'Enter') loginEntrar(); });
 
   // Arranque: si hay una sesión guardada en esta pestaña y no ha vencido, se
   // retoma donde estaba; si no, pantalla de ingreso.
   if (restaurarSesion()){
     pintar();
     if (vista === 'registrar' && daneActual) cargarRegistro(daneActual);
+    introSiFalta();
     cargarSedes().then(() => pintar());
   } else {
     pintar();

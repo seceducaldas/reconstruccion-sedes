@@ -1,0 +1,139 @@
+/* app/css/adopte.css — «Adopte una sede» (js/adopte.js). Va después de sed.css y autoriza.css (tokens del SIGE en sige.css).
+   .adp-  vista pública (pantalla completa sobre el ingreso, #adopte)      .adi-  vista interna (Secretaría)      .in-adopte  enlace del ingreso */
+
+/* ═══ Enlace en la pantalla de ingreso ═══ */
+.in-adopte{margin:14px 0 0;text-align:center}
+.in-adopte a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;font-weight:600;font-size:15px;color:var(--accion-osc,#165537);text-decoration:underline;text-underline-offset:3px;border-radius:10px}
+.in-adopte a:hover{background:var(--suave,#E6F2EA)}
+.in-adopte a:focus-visible{outline:3px solid var(--accion,#1F7A4D);outline-offset:2px}
+.in-adopte[hidden]{display:none}
+
+/* ═══ Vista pública ═══ */
+.adp{position:fixed;inset:0;z-index:60;overflow:auto;background:var(--fondo);color:var(--tinta);font-family:var(--f-ui)}
+.adp[hidden]{display:none}
+.adp-cab{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:68px;padding:8px 18px;background:var(--fondo);border-bottom:1px solid var(--linea)}
+.adp-marca{display:flex;align-items:center;gap:14px;min-width:0;text-decoration:none;color:inherit}
+.adp-marca img{height:38px;width:auto;flex:none}
+.adp-marca span{display:block;padding-left:14px;border-left:1px solid var(--linea2);min-width:0}
+.adp-marca b{display:block;font-size:16px;line-height:1.15;color:var(--accion-osc)}
+.adp-marca small{display:block;font-size:12px;color:var(--tenue)}
+.adp-main{max-width:1100px;margin:0 auto;padding:22px 18px 56px;outline:none}
+.adp-main h1,.adp-main h2{outline:none}
+.adp-main h1{margin:0 0 8px;font:700 28px/1.2 var(--f-ui);color:var(--accion-osc)}
+.adp-h2{margin:26px 0 12px;font:700 20px/1.25 var(--f-ui);color:var(--accion-osc)}
+.adp-carga{padding:48px 0;text-align:center;color:var(--tenue)}
+.adp-intro{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center;padding:22px 24px;border-radius:20px;background:var(--sup);border:1px solid var(--linea)}
+.adp-intro p{margin:0;max-width:62ch;font-size:16px;line-height:1.5}
+.adp-acc{margin-top:16px}
+.adp-vd{min-width:170px}
+.adp-filtro{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:20px;align-items:start}
+.adp-mapa{padding:8px;border:1px solid var(--linea);border-radius:16px;background:var(--sup)}
+.adp-mapa svg{display:block;width:100%;height:auto}
+.adp-m{fill:#DDE4E0;stroke:#fff;stroke-width:1.2}
+.adp-m.on{fill:var(--accion);cursor:pointer}
+.adp-m.on:hover{stroke:var(--accion-osc);stroke-width:2}
+.adp-m.on.sel{stroke:var(--tinta);stroke-width:3}
+.adp-m:focus-visible{outline:none;stroke:var(--tinta);stroke-width:3.5}
+.adp-et text{font:700 26px var(--f-ui);fill:var(--tinta);stroke:#fff;stroke-width:5px;paint-order:stroke;pointer-events:none}
+.adp-lado .sg-chips{gap:8px}
+.adp-lado .sg-chip{min-height:44px}
+.adp-ay{margin:0 0 10px;font-size:14px;color:var(--tenue)}
+.adp-nota{margin:16px 0 10px;font-size:14px;color:var(--tenue)}
+.adp-tarjetas{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.adp-t{display:flex;flex-direction:column;gap:8px;padding:16px 18px;border:1px solid var(--linea);border-radius:16px;background:var(--sup)}
+.adp-t h3{margin:0;font-size:17px;line-height:1.25;color:var(--tinta);overflow-wrap:anywhere}
+.adp-t p{margin:0}
+.adp-t-sub{font-size:14px;color:var(--tenue);overflow-wrap:anywhere}
+.adp-t-dat{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px}
+.adp-nec-t{display:block;margin-bottom:4px;font-size:13px;font-weight:700;color:var(--t2)}
+.adp-nec ul{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.adp-nec li{padding:4px 11px;border-radius:13px;background:var(--suave);color:var(--accion-osc);font-size:13px;font-weight:600}
+.adp-t .sg-btn{margin-top:auto;align-self:flex-start;min-height:44px}
+.adp-volver{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin:0 0 8px;padding:0 14px 0 6px;border:0;border-radius:10px;background:none;font:600 14.5px var(--f-ui);color:var(--accion-osc);cursor:pointer}
+.adp-volver:hover{background:var(--suave)}
+.adp-paso{max-width:620px;padding:22px 24px;border:1px solid var(--linea);border-radius:20px;background:var(--sup)}
+.adp-paso p{margin:0 0 12px;line-height:1.5}
+.adp-sede{padding:10px 14px;border-radius:12px;background:var(--suave2)}
+.adp-resumen{display:grid;gap:2px;margin:0 0 12px;padding:12px 16px;border-radius:12px;background:var(--suave2)}
+.adp-resumen span{font-size:14px;color:var(--tenue)}
+.adp-aviso{padding:10px 14px;border-radius:12px;background:#FFF1F2;color:#881337;font-weight:600}
+.adp-form{display:grid;gap:16px}
+.adp-c{display:grid;gap:6px;min-width:0}
+.adp-c label:not(.adp-chk){font-weight:600;font-size:14.5px}
+.adp-form :is(select,textarea,input:is([type=text],[type=email],[type=tel])){width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--borde-campo);border-radius:10px;background:var(--sup);font:inherit;font-size:16px;color:var(--tinta)}
+.adp-form textarea{line-height:1.45;resize:vertical}
+.adp-form :is(select,textarea,input):focus-visible{outline:3px solid var(--suave);border-color:var(--accion)}
+.adp-c.mal :is(select,textarea,input:not([type=checkbox])){border-color:#9F1239}
+.adp-cod{max-width:200px;font-size:24px !important;letter-spacing:.3em;text-align:center}
+.adp-chk{display:flex;align-items:flex-start;gap:12px;min-height:44px;padding:6px 0;line-height:1.4;cursor:pointer}
+.adp-chk input{flex:none;width:24px;height:24px;margin:2px 0 0;accent-color:var(--accion)}
+.adp-err{margin:0;color:#9F1239;font-size:14px;font-weight:600}
+.adp-err[hidden]{display:none}
+.adp-form .sg-btn,.adp-paso .sg-btn{min-height:44px}
+.adp-form>.sg-btn{justify-self:start}
+.adp-bs{display:flex;flex-wrap:wrap;gap:10px}
+.adp-mia-cab{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px}
+.adp-motivo{padding:10px 14px;border-radius:12px;background:#FFF1F2;color:#881337}
+.adp-av{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0;padding:12px 14px;border-radius:12px;background:var(--suave2);font-size:14.5px}
+.adp-av dt{font-weight:700}.adp-av dd{margin:0}
+.adp-cerrado{max-width:560px;margin:40px auto;padding:36px 24px;border:1px solid var(--linea);border-radius:20px;background:var(--sup)}
+.adp-cerrado h1{font-size:24px}
+.adp-cerrado .sg-btn{margin-top:12px;min-height:44px}
+.adp .sg-btn{min-height:44px}
+
+/* ═══ Vista interna ═══ */
+.adi-estado{margin:0 0 14px}
+.adi-criterio{margin:0 0 16px;padding:0 16px;border:1px solid var(--linea);border-radius:12px;background:var(--sup)}
+.adi-criterio summary{display:flex;align-items:center;min-height:44px;cursor:pointer;font-weight:600;color:var(--accion-osc)}
+.adi-criterio p{margin:0 0 14px;line-height:1.5}
+.adi-est{white-space:nowrap}.adi-est em{display:none;font-style:normal}
+.adi-dat{margin:0 0 12px}
+.adi-solo{margin:0 0 12px;padding:10px 14px;border-radius:12px;background:var(--suave2);color:var(--tenue)}
+.adi-lado{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;align-items:start}
+.adi-p{display:grid;gap:10px;padding:14px 16px;border:1px solid var(--linea);border-radius:14px;background:var(--sup)}
+.adi-p.asignada{border-color:var(--accion);box-shadow:inset 0 0 0 1px var(--accion)}
+.adi-p.no_asignada{background:var(--sup2)}
+.adi-p-cab{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px}
+.adi-p h3{margin:0;font-size:16px;line-height:1.3;overflow-wrap:anywhere}
+.adi-p dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:0;font-size:14px}
+.adi-p dt{font-weight:700;color:var(--t2)}.adi-p dd{margin:0;overflow-wrap:anywhere}
+.adi-p a{color:var(--accion-osc)}
+.adi-nd{color:var(--tenue)}
+.adi-acc{display:flex;flex-wrap:wrap;gap:8px}
+.adi-acc[hidden],.adi-no[hidden]{display:none}
+.adi-no{display:grid;gap:6px}
+.adi-no label{font-weight:600;font-size:14px}
+.adi-no textarea{width:100%;padding:9px 12px;border:1px solid var(--borde-campo);border-radius:10px;background:var(--sup);font:inherit;font-size:15px;color:var(--tinta);resize:vertical}
+.adi-no .sg-btn{justify-self:start}
+.adi-err{margin:0;color:#9F1239;font-size:13.5px;font-weight:600}
+.adi-err[hidden]{display:none}
+.adi-ficha .sg-btn{min-height:44px}
+
+/* ═══ Pantallas angostas ═══ */
+@media (max-width:900px){
+  .adp-filtro{grid-template-columns:minmax(0,1fr)}
+  .adp-mapa{max-width:420px}
+}
+@media (max-width:700px){
+  .adp-cab{padding:8px 12px}
+  .adp-marca span small{display:none}
+  .adp-main{padding:16px 12px 48px}
+  .adp-main h1{font-size:23px}
+  .adp-intro{grid-template-columns:minmax(0,1fr);padding:16px}
+    .adp-paso{padding:16px}
+  .adi-est em{display:inline}
+}
+@media (max-width:420px){
+  .adp-marca img{height:30px}
+  .adp-marca span{padding-left:10px}
+  .adp-marca b{font-size:14px}
+  .adp-cab .sg-btn{padding:0 12px;font-size:13px}
+}
+@media (prefers-reduced-motion:reduce){.adp *{transition:none !important;animation:none !important}}
+/* Etiquetas con texto largo (nivel de afectación, motivo del cierre): pueden partirse en dos líneas. */
+.adp .sg-etiqueta,.adi-estado .sg-etiqueta,.adi-hoja .sg-etiqueta,.adi-p .sg-etiqueta{white-space:normal;max-width:100%;padding-top:4px;padding-bottom:4px;line-height:1.3}
+.adp-t>p:has(>.sg-etiqueta){min-width:0}
+@media (max-width:700px){
+  .adi .sg-chip{min-height:44px}
+  .adi-p dd a{display:inline-flex;align-items:center;min-height:44px}
+}

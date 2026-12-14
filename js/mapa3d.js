@@ -6,7 +6,13 @@
    (app/data/caldas3d.json: límites del DANE y relieve SRTM promediado a ~1 km) y, por funciones, qué color lleva
    cada municipio, qué círculo (marcador) lleva, qué dice su tooltip y qué hacer al elegirlo.
    Si el navegador no tiene WebGL, pinta el mapa plano en un canvas 2D con los mismos colores.
-   Con «reducir movimiento» la cámara salta en vez de deslizarse. */
+   Con «reducir movimiento» la cámara salta en vez de deslizarse.
+
+   Extensiones opcionales (2026-11-30, tablero del plan; solo se activan si cfg las trae, el Inicio de la campaña no las usa):
+     · cfg.columna(m) → {v} | null: dibuja una columna extruida por municipio con altura proporcional a la RAÍZ de v (cfg.columnaAlto = km
+       de la más alta, 16 por defecto); sube con animación al repintar y también responde al mouse y al clic.
+     · cfg.fondo / cfg.lineas y estilo({fondo, lineas, apagado}): color de fondo, de las líneas y del municipio no elegido, para un tema oscuro. Sin ellos, los de siempre.
+     · destruir(): suelta el contexto WebGL y el observador de tamaño (para quien vuelve a crear el mapa). */
 
   function crearMapa3D(cfg){
     const D = cfg.datos, cv = cfg.canvas, stage = cfg.lienzo, etq = cfg.etiquetas, marc = cfg.marcadores, tip = cfg.tooltip;
@@ -48,6 +54,11 @@
     let gl = null, prog, progL, buf, nVert = 0, bufOut, bufMun, nOut = 0, nMun = 0, bufSel = null, nSel = 0;
     let sel = -1, hov = -1, anim = false, arrastrando = false, W = 1, Hh = 1, fbo = null, fbTex = null, fbDepth = null, vistaActual = 'obl';
     let COL = new Float32Array(32 * 3);
+    let FONDO = cfg.fondo || [0.93, 0.95, 0.97], APAG = cfg.apagado || [0.80, 0.80, 0.80]; // APAG: hacia dónde se funden los municipios no elegidos
+    let LIN = Object.assign({ mun: [0.15, 0.2, 0.28, 0.42], out: [0.06, 0.09, 0.15, 0.95], sel: [0.04, 0.06, 0.1, 1] }, cfg.lineas || {});
+    // Columnas extruidas (opcionales): altura actual y objetivo por municipio, y su buffer.
+    const HCOL = cfg.columnaAlto || 16, hCur = new Float32Array(32), hTar = new Float32Array(32);
+    let progC = null, bufC = null, nCol = 0, ro = null;
 
     /* álgebra mínima */
     const sub3 = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]], cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
@@ -99,7 +110,7 @@
     }
 
     const VS = `attribute vec3 a_pos; attribute float a_sh; attribute float a_id;
-uniform mat4 u_mvp; uniform float u_exag; uniform vec3 u_col[32]; uniform float u_sel; uniform float u_hov; uniform float u_pick; uniform float u_k;
+uniform mat4 u_mvp; uniform float u_exag; uniform vec3 u_col[32]; uniform float u_sel; uniform float u_hov; uniform float u_pick; uniform float u_k; uniform vec3 u_dim;
 varying vec3 v_col;
 void main(){
   gl_Position = u_mvp * vec4(a_pos.xy, a_pos.z * u_exag, 1.0);
@@ -108,7 +119,7 @@ void main(){
   float s = mix(1.0, 0.74 + 0.52 * a_sh, u_k);
   float isSel = step(abs(a_id - u_sel), 0.4), isHov = step(abs(a_id - u_hov), 0.4);
   float hay = step(-0.5, u_sel);
-  base = mix(base, vec3(0.80), (1.0 - isSel) * hay * 0.55);
+  base = mix(base, u_dim, (1.0 - isSel) * hay * 0.55);
   base = mix(base, vec3(1.0), isHov * 0.22 + isSel * 0.10);
   v_col = base * s;
 }`;
@@ -122,10 +133,23 @@ void main(){
       return new Float32Array(a);
     }
     function subir(arr){ const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW); return b; }
+    const VSC = `attribute vec3 a_pos; attribute float a_h; attribute vec3 a_col; attribute float a_sh; attribute float a_id;
+uniform mat4 u_mvp; uniform float u_exag; uniform float u_pick; uniform float u_sel; uniform float u_hov; uniform vec3 u_dim;
+varying vec3 v_col;
+void main(){
+  gl_Position = u_mvp * vec4(a_pos.xy, a_pos.z * u_exag + a_h, 1.0);
+  if (u_pick > 0.5){ v_col = vec3(a_id / 255.0, 0.0, 0.0); return; }
+  vec3 base = a_col;
+  float isSel = step(abs(a_id - u_sel), 0.4), isHov = step(abs(a_id - u_hov), 0.4);
+  base = mix(base, u_dim, (1.0 - isSel) * step(-0.5, u_sel) * 0.55);
+  base = mix(base, vec3(1.0), isHov * 0.22 + isSel * 0.10);
+  v_col = base * a_sh;
+}`;
     function iniciarGL(){
       gl = cv.getContext('webgl', { antialias:true, alpha:false });
       if (!gl) return false;
       prog = programa(VS, FS); progL = programa(VSL, FSL);
+      if (cfg.columna) progC = programa(VSC, FS);
       let nLand = 0; for (let i = 0; i < cells.length; i++) if (cells[i] !== 255) nLand++;
       const A = new Float32Array(nLand * 6 * 5); let o = 0;
       const put = (r, c, id) => { const v = vid[r * vw + c]; A[o++] = wx(D.lon0 + c * H); A[o++] = wy(D.lat0 + r * H); A[o++] = zArr[v] / 1000; A[o++] = SHADE[v]; A[o++] = id; };
@@ -150,30 +174,77 @@ void main(){
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, fbTex, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, fbDepth);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     }
+    /* Columnas: cinco caras por municipio (tapa y cuatro lados) con su sombreado; la altura va en a_h, en km del mundo
+       (no se multiplica por la exageración del relieve). Se rehacen mientras suben o bajan. */
+    function construirColumnas(){
+      if (!gl || !progC) return;
+      const hw = cfg.columnaAncho || 1.7, out = []; nCol = 0;
+      MUNIS.forEach(mu => {
+        const h = hCur[mu.k]; if (h < 0.02) return;
+        const [x, y, z] = mu.ancla, c = COL.subarray(mu.k * 3, mu.k * 3 + 3);
+        const v = (px, py, ph, sh) => out.push(x + px, y + py, z, ph, c[0], c[1], c[2], sh, mu.k);
+        const quad = (a, b, d, e, sh) => { [a, b, d, a, d, e].forEach(p => v(p[0], p[1], p[2], sh)); };
+        const A = [-hw, -hw], B = [hw, -hw], C = [hw, hw], D = [-hw, hw];
+        quad([...A, h], [...B, h], [...C, h], [...D, h], 1.08);
+        quad([...A, 0], [...B, 0], [...B, h], [...A, h], 0.78); // sur
+        quad([...B, 0], [...C, 0], [...C, h], [...B, h], 0.62); // este
+        quad([...C, 0], [...D, 0], [...D, h], [...C, h], 0.74); // norte
+        quad([...D, 0], [...A, 0], [...A, h], [...D, h], 0.56); // oeste
+        nCol += 30;
+      });
+      if (!bufC) bufC = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, bufC); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(out), gl.DYNAMIC_DRAW);
+    }
+    function pedirColumnas(){
+      if (!progC) return;
+      const vals = MUNIS.map(mu => { const x = cfg.columna(mu); return x && x.v > 0 ? x.v : 0; }), mx = Math.max(1e-9, ...vals);
+      MUNIS.forEach((mu, k) => { hTar[k] = vals[k] ? Math.max(0.5, HCOL * Math.sqrt(vals[k] / mx)) : 0; if (reduce) hCur[k] = hTar[k]; });
+      construirColumnas();
+    }
+    function animarColumnas(){
+      if (!progC) return false;
+      let mueve = false;
+      for (let k = 0; k < N; k++){ const d = hTar[k] - hCur[k]; if (Math.abs(d) > 0.01){ hCur[k] += d * 0.14; mueve = true; } else hCur[k] = hTar[k]; }
+      if (mueve || nCol === 0) construirColumnas();
+      return mueve;
+    }
+    function dibujarColumnas(m, pick){
+      if (!progC || !nCol) return;
+      gl.useProgram(progC);
+      const L = n => gl.getUniformLocation(progC, n), loc = n => gl.getAttribLocation(progC, n);
+      gl.uniformMatrix4fv(L('u_mvp'), false, new Float32Array(m)); gl.uniform1f(L('u_exag'), cam.exag);
+      gl.uniform1f(L('u_pick'), pick ? 1 : 0); gl.uniform1f(L('u_sel'), sel); gl.uniform1f(L('u_hov'), hov); gl.uniform3fv(L('u_dim'), new Float32Array(APAG));
+      gl.bindBuffer(gl.ARRAY_BUFFER, bufC);
+      const spec = [['a_pos', 3, 0], ['a_h', 1, 12], ['a_col', 3, 16], ['a_sh', 1, 28], ['a_id', 1, 32]], locs = [];
+      spec.forEach(([n, size, off]) => { const l = loc(n); locs.push(l); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, size, gl.FLOAT, false, 36, off); });
+      gl.drawArrays(gl.TRIANGLES, 0, nCol);
+      locs.forEach(l => gl.disableVertexAttribArray(l));
+    }
     function dibujar(pick){
       const m = matriz();
       gl.bindFramebuffer(gl.FRAMEBUFFER, pick ? fbo : null);
       gl.viewport(0, 0, cv.width, cv.height);
-      if (pick) gl.clearColor(1, 0, 0, 1); else gl.clearColor(0.93, 0.95, 0.97, 1);
+      if (pick) gl.clearColor(1, 0, 0, 1); else gl.clearColor(FONDO[0], FONDO[1], FONDO[2], 1);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.useProgram(prog);
       const L = n => gl.getUniformLocation(prog, n), loc = n => gl.getAttribLocation(prog, n);
       gl.uniformMatrix4fv(L('u_mvp'), false, new Float32Array(m)); gl.uniform1f(L('u_exag'), cam.exag);
-      gl.uniform3fv(L('u_col'), COL); gl.uniform1f(L('u_sel'), sel); gl.uniform1f(L('u_hov'), hov); gl.uniform1f(L('u_pick'), pick ? 1 : 0); gl.uniform1f(L('u_k'), Math.min(1, cam.exag / 2));
+      gl.uniform3fv(L('u_col'), COL); gl.uniform3fv(L('u_dim'), new Float32Array(APAG)); gl.uniform1f(L('u_sel'), sel); gl.uniform1f(L('u_hov'), hov); gl.uniform1f(L('u_pick'), pick ? 1 : 0); gl.uniform1f(L('u_k'), Math.min(1, cam.exag / 2));
       gl.bindBuffer(gl.ARRAY_BUFFER, buf);
       const p = loc('a_pos'), s = loc('a_sh'), id = loc('a_id');
       gl.enableVertexAttribArray(p); gl.vertexAttribPointer(p, 3, gl.FLOAT, false, 20, 0);
       gl.enableVertexAttribArray(s); gl.vertexAttribPointer(s, 1, gl.FLOAT, false, 20, 12);
       gl.enableVertexAttribArray(id); gl.vertexAttribPointer(id, 1, gl.FLOAT, false, 20, 16);
       gl.drawArrays(gl.TRIANGLES, 0, nVert);
-      if (pick) return;
       gl.disableVertexAttribArray(s); gl.disableVertexAttribArray(id);
+      if (pick){ dibujarColumnas(m, true); return; }
       gl.useProgram(progL);
       const LL = n => gl.getUniformLocation(progL, n), pl = gl.getAttribLocation(progL, 'a_pos');
       gl.uniformMatrix4fv(LL('u_mvp'), false, new Float32Array(m)); gl.uniform1f(LL('u_exag'), cam.exag);
       const linea = (b, n, c, lift) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(pl); gl.vertexAttribPointer(pl, 3, gl.FLOAT, false, 12, 0); gl.uniform4fv(LL('u_c'), c); gl.uniform1f(LL('u_lift'), lift); gl.drawArrays(gl.LINES, 0, n); };
-      linea(bufMun, nMun, [0.15,0.2,0.28,0.42], 0.02); linea(bufOut, nOut, [0.06,0.09,0.15,0.95], 0.04);
-      if (nSel) linea(bufSel, nSel, [0.04,0.06,0.1,1], 0.08);
+      linea(bufMun, nMun, LIN.mun, 0.02); linea(bufOut, nOut, LIN.out, 0.04);
+      if (nSel) linea(bufSel, nSel, LIN.sel, 0.08);
+      dibujarColumnas(m, false);
     }
     function invalidar(){ if (!anim){ anim = true; requestAnimationFrame(cuadro); } }
     const ease = (a, b, t) => a + (b - a) * t;
@@ -181,6 +252,7 @@ void main(){
       let mueve = false;
       if (reduce) Object.assign(cam, goal);
       else for (const k of ['az','el','dist','exag','tx','ty','tz']){ const d = goal[k] - cam[k]; if (Math.abs(d) > 1e-3 * (k === 'dist' ? 40 : 1)){ cam[k] = ease(cam[k], goal[k], 0.12); mueve = true; } else cam[k] = goal[k]; }
+      if (animarColumnas()) mueve = true;
       if (gl && W > 1){ dibujar(false); etiquetas(); marcadores(); }
       anim = mueve || arrastrando; if (anim) requestAnimationFrame(cuadro);
     }
@@ -221,7 +293,8 @@ void main(){
         if (!ver) return;
         const r = Math.round(rMin + (rMax - rMin) * Math.sqrt(x.v / mx)), cls = (x.cls || '') + (mu.k === sel ? ' sel' : '') + (x.apagado ? ' apag' : '');
         if (el._r !== r){ el.style.width = el.style.height = (2 * r) + 'px'; el._r = r; }
-        if (el._v !== x.v){ el.textContent = x.v; el._v = x.v; }
+        const txt = x.t != null ? x.t : x.v; // x.t: texto del círculo si no es el número tal cual (opcional, 2026-11-30)
+        if (el._v !== txt){ el.textContent = txt; el._v = txt; }
         if (el.className !== cls) el.className = cls;
         el.style.transform = `translate(${(p[0] - r).toFixed(1)}px,${(p[1] - 2 * r - 6).toFixed(1)}px)`;
       });
@@ -278,7 +351,8 @@ void main(){
     });
     cv.addEventListener('pointerup', e => { arrastrando = false; cv.classList.remove('arrastra'); if (movido < 5){ const k = pickAt(e); elegir(k >= 0 ? (k === sel ? -1 : k) : -1); } invalidar(); });
     cv.addEventListener('pointerleave', () => { if (hov !== -1){ hov = -1; invalidar(); } tip.style.opacity = 0; });
-    cv.addEventListener('wheel', e => { e.preventDefault(); goal.dist = Math.max(45, Math.min(520, goal.dist * Math.exp(e.deltaY * 0.0012))); invalidar(); }, { passive:false });
+    // La rueda sola desplaza la página; con Ctrl (o el gesto de pellizco del panel táctil) acerca el mapa.
+    cv.addEventListener('wheel', e => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); goal.dist = Math.max(45, Math.min(520, goal.dist * Math.exp(e.deltaY * 0.0012))); invalidar(); }, { passive:false });
     cv.addEventListener('dblclick', () => { elegir(-1); vista('obl'); });
 
     // Sin WebGL: el mapa plano en 2D, con los mismos colores.
@@ -290,6 +364,7 @@ void main(){
     function colorear(){
       COL = new Float32Array(32 * 3);
       MUNIS.forEach(m => COL.set(cfg.color(m), m.k * 3));
+      pedirColumnas();
       if (gl) invalidar(); else planoCanvas();
     }
 
@@ -300,7 +375,7 @@ void main(){
       if (!reduce) Object.assign(cam, goal, { el: 1.5, exag: .12, az: 0, dist: goal.dist * 1.1 }); // entra desde el plano y se inclina
       else Object.assign(cam, goal);
       invalidar();
-      new ResizeObserver(() => { if (stage.clientWidth){ resize(); reencuadrar(); invalidar(); } }).observe(stage);
+      ro = new ResizeObserver(() => { if (stage.clientWidth){ resize(); reencuadrar(); invalidar(); } }); ro.observe(stage);
     }
     return {
       webgl: ok, munis: MUNIS,
@@ -309,5 +384,14 @@ void main(){
       acercar: f => { goal.dist = Math.max(45, Math.min(520, goal.dist * f)); invalidar(); },
       reencuadrar: () => { reencuadrar(); invalidar(); },
       elegido: () => sel,
+      hayColumnas: !!progC,
+      inclinar: el => { vistaActual = ''; goal.el = Math.max(0.12, Math.min(1.55, el)); invalidar(); },
+      inclinacion: () => goal.el,
+      estilo(o){ if (o.fondo) FONDO = o.fondo; if (o.apagado) APAG = o.apagado; if (o.lineas) Object.assign(LIN, o.lineas); invalidar(); },
+      destruir(){
+        if (ro) ro.disconnect(); ro = null;
+        if (gl){ const e = gl.getExtension('WEBGL_lose_context'); if (e) e.loseContext(); }
+        gl = null; anim = true; // anim = true: no se programan más cuadros
+      },
     };
   }

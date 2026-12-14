@@ -1,0 +1,128 @@
+/* app/css/sed.css — Pantallas de la Secretaría con la distribución del SIGE (2026-12-02).
+   1. Avance por municipio (.a2-, js/avance2.js).   2. Pantallas anteriores del Administrador: solo su aspecto, sin cambiar marcado ni reglas.
+   Va después de marco.css e inicio.css. */
+
+/* Las cifras tabulares de Public Sans parecen de máquina de escribir: en números grandes y textos se usan las normales. */
+.mk .sg-cifra b,.mk .sg-chip .c{font-variant-numeric:normal}
+
+/* ═══ 1. Avance por municipio ═══ */
+.a2-carga{padding:40px 0;text-align:center;color:var(--tenue)}
+.a2-vd{margin-bottom:16px}
+.don-vd .vd-kpi{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}.don-vd .vd-k-n.cif-plata{font-size:20px;white-space:nowrap} /* miles de millones: caben en la tarjeta de 210 px */
+@media (max-width:520px){.don-vd .vd-kpi{grid-template-columns:minmax(0,1fr)}}
+.a2-barra{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.a2-barra input{flex:1 1 190px;max-width:280px;min-width:0;height:40px;padding:0 16px;border:1px solid var(--borde-campo);border-radius:20px;background:var(--sup);font:inherit;font-size:14px;color:var(--tinta)}
+.a2-punto{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.a2-punto,.a2-b i{--c:var(--accion)}
+.a2-punto.sin,.a2-b i.sin{--c:#C2453A}.a2-punto.res,.a2-b i.res{--c:#C99A06}.a2-punto.pdf,.a2-b i.pdf{--c:#0F7F84}.a2-punto.des,.a2-b i.des{--c:#D0651B}.a2-punto.car,.a2-b i.car{--c:var(--accion)}
+.a2-et.sin{background:var(--no-f);color:#8F1B12}.a2-et.res{background:var(--ambar-f);color:var(--ambar-t)}.a2-et.pdf{background:#D6EEEF;color:#0B4F52}.a2-et.des{background:#FCE3D2;color:#7E3306}.a2-et.car{background:var(--ok-f);color:var(--ok-t)}
+.a2-hoja td{height:56px}
+.a2-hoja td small{display:block;font-size:12.5px;color:var(--tenue)}
+.a2-nom{padding:0;border:0;background:none;font:inherit;font-weight:700;color:inherit;cursor:pointer;text-align:left}
+.a2-hoja tr:has(.a2-nom:focus-visible){background:var(--suave2);box-shadow:inset 3px 0 0 var(--accion)}
+.a2-av{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.a2-b{flex:none;width:110px;height:8px;border-radius:9px;background:var(--pista);overflow:hidden}
+.a2-b i{display:block;height:100%;border-radius:9px;background:var(--c)}
+.a2-hoja em{display:none;font-style:normal}
+.a2-ult{white-space:nowrap;color:var(--tenue)}
+.a2-hoja .sg-btn svg{width:16px;height:16px}
+.a2-nada td{text-align:center;color:var(--tenue)}
+.a2-nota{margin:10px 0 0;font-size:13px;color:var(--tenue)}
+@media (max-width:700px){
+  .a2-barra input{flex:1 1 100%;max-width:none;height:44px}
+  .a2-barra .sg-chips{flex-wrap:nowrap;overflow-x:auto;margin:0 -14px;padding:2px 14px;scrollbar-width:none}
+  .a2-barra .sg-chip{flex:none}
+  .a2-hoja thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .a2-hoja,.a2-hoja tbody{display:block}
+  .a2-hoja tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--linea)}
+  .a2-hoja tbody td{display:block;height:auto;padding:0;border:0}
+  .a2-hoja .a2-ult{display:none}.a2-hoja em{display:inline}
+  .a2-hoja .a2-cert:has(.sg-tenue){display:none}
+  .a2-hoja .a2-rec{font-size:13px;color:var(--tenue)}
+  .a2-hoja .a2-b{width:64px}
+  .a2-hoja .a2-nom{min-height:28px;font-size:15.5px}
+  .a2-hoja .a2-nada{display:block}
+}
+
+/* ═══ 2. Pantallas anteriores del Administrador ═══
+   Panel sin caja: título, chips y una sola hoja con borde. «Registrar» conserva sus cajas porque son los pasos del formulario. */
+:is(#s-tablero,#s-sedes,#s-muni,#s-ficha,#s-verif,#s-cargas,#s-lotes,#s-confirmaciones,#s-hallazgos,#s-usuarios,#s-registrar){--mono:var(--f-ui);--f-mono:var(--f-ui);font-variant-numeric:normal}
+:is(#s-tablero,#s-sedes,#s-muni,#s-ficha,#s-verif,#s-cargas,#s-lotes,#s-confirmaciones,#s-hallazgos,#s-usuarios,#s-registrar) :is(.n,.mono,.dane,code,td,th,b,.ref){font-family:var(--f-ui);font-variant-numeric:normal}
+:is(#s-tablero,#s-sedes,#s-muni,#s-ficha,#s-verif,#s-cargas,#s-lotes,#s-confirmaciones,#s-hallazgos,#s-usuarios,#s-registrar) :is(code,.dane){background:none;padding:0;font-size:inherit}
+:is(#s-tablero,#s-sedes,#s-muni,#s-ficha,#s-verif,#s-cargas,#s-lotes,#s-confirmaciones,#s-hallazgos,#s-usuarios,#s-registrar) thead th{font-size:12.5px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--t2)}
+:is(#s-tablero,#s-sedes,#s-muni,#s-ficha,#s-verif,#s-cargas,#s-lotes,#s-confirmaciones,#s-hallazgos,#s-usuarios,#s-registrar) :is(.eyebrow,.hace,.leyenda,.pie){font-size:13px;letter-spacing:0}
+
+:is(#s-tablero,#s-sedes,#s-muni,#s-ficha,#s-verif,#s-cargas,#s-lotes,#s-confirmaciones,#s-hallazgos,#s-usuarios) .p{border:0;border-radius:0;background:none;box-shadow:none;margin-bottom:24px}
+:is(#s-tablero,#s-sedes,#s-muni,#s-ficha,#s-verif,#s-cargas,#s-lotes,#s-confirmaciones,#s-hallazgos,#s-usuarios) .p>header{border:0;padding:0 0 10px;min-height:40px}
+:is(#s-tablero,#s-sedes,#s-muni,#s-ficha,#s-verif,#s-cargas,#s-lotes,#s-confirmaciones,#s-hallazgos,#s-usuarios) .p>header h2{font-size:18px;font-weight:700;letter-spacing:0;color:var(--accion-osc)}
+:is(#s-tablero,#s-sedes,#s-muni,#s-ficha,#s-verif,#s-cargas,#s-lotes,#s-confirmaciones,#s-hallazgos,#s-usuarios) .p>.cuerpo{padding:0}
+:is(#s-tablero,#s-sedes,#s-muni,#s-ficha,#s-verif,#s-cargas,#s-lotes,#s-confirmaciones,#s-hallazgos,#s-usuarios) .p>.cuerpo.ras{border:1px solid var(--linea);border-radius:var(--r);overflow:auto hidden}
+:is(#s-tablero,#s-sedes,#s-muni,#s-ficha,#s-verif,#s-cargas,#s-lotes,#s-confirmaciones,#s-hallazgos,#s-usuarios) .p>:is(.chips,.usu-herr){padding:0 0 12px;border:0}
+:is(#s-tablero,#s-sedes,#s-muni,#s-ficha,#s-verif,#s-cargas,#s-lotes,#s-confirmaciones,#s-hallazgos,#s-usuarios) .p>.pie{border:0;padding:10px 0 0;background:none;max-width:100ch}
+:is(#s-tablero,#s-sedes,#s-muni,#s-ficha,#s-verif,#s-cargas,#s-lotes,#s-confirmaciones,#s-hallazgos,#s-usuarios) tbody tr:last-child td{border-bottom:0}
+:is(#s-tablero,#s-sedes,#s-muni,#s-ficha,#s-verif,#s-cargas,#s-lotes,#s-confirmaciones,#s-hallazgos,#s-usuarios) tbody tr.click:hover{background:var(--suave2);box-shadow:inset 3px 0 0 var(--accion)}
+
+/* Cifras: una sola franja que llena la fila, sin tarjetas sueltas */
+:is(#s-tablero,#s-sedes,#s-muni,#s-ficha,#s-verif,#s-cargas,#s-lotes,#s-confirmaciones,#s-hallazgos,#s-usuarios) :is(.franja,.cifras,.usu-cifras){display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;margin-bottom:20px;border:1px solid var(--linea);border-radius:16px;background:var(--sup);box-shadow:none;overflow:hidden}
+:is(#s-tablero,#s-sedes,#s-muni,#s-ficha,#s-verif,#s-cargas,#s-lotes,#s-confirmaciones,#s-hallazgos,#s-usuarios) :is(.franja>.c,.cifras>.cifra,.usu-cifras>*){margin:0 -1px -1px 0;padding:14px 18px;border:0;border-right:1px solid var(--linea);border-bottom:1px solid var(--linea);border-radius:0;background:none;box-shadow:none}
+:is(#s-tablero,#s-sedes,#s-muni,#s-ficha,#s-verif,#s-cargas,#s-lotes,#s-confirmaciones,#s-hallazgos,#s-usuarios) :is(.franja .c b,.cifra b){font-size:26px;line-height:1.15;letter-spacing:-.01em;white-space:nowrap}
+:is(#s-tablero,#s-sedes,#s-muni,#s-ficha,#s-verif,#s-cargas,#s-lotes,#s-confirmaciones,#s-hallazgos,#s-usuarios) .franja .c b .u{font-size:14px;opacity:1;color:var(--tenue);margin-left:3px}
+:is(#s-tablero,#s-sedes,#s-muni,#s-ficha,#s-verif,#s-cargas,#s-lotes,#s-confirmaciones,#s-hallazgos,#s-usuarios) :is(.franja .c>span,.cifra>span){font-size:13px;color:var(--t2)}
+#s-muni .p:first-child>header{position:absolute;width:1px;height:1px;min-height:0;overflow:hidden;clip-path:inset(50%)}
+@media (min-width:701px){#s-muni .cifras{display:flex}#s-muni .cifra{flex:1 1 0;min-width:0}#s-muni .cifra:last-child{flex:1 0 auto}}
+
+/* Tablero de presupuestos, ficha y municipios y certificados */
+:is(#s-tablero,#s-sedes,#s-muni,#s-ficha,#s-verif,#s-cargas,#s-lotes,#s-confirmaciones,#s-hallazgos,#s-usuarios) .p.soporte{border-top:0}
+:is(#s-tablero,#s-sedes,#s-muni,#s-ficha,#s-verif,#s-cargas,#s-lotes,#s-confirmaciones,#s-hallazgos,#s-usuarios) .p.soporte>.cuerpo{padding:0}
+:is(#s-tablero,#s-sedes,#s-muni,#s-ficha,#s-verif,#s-cargas,#s-lotes,#s-confirmaciones,#s-hallazgos,#s-usuarios) .lat{gap:32px}
+#s-confirmaciones .av-tile{border:1px solid var(--linea);border-radius:16px;box-shadow:none}
+#s-confirmaciones .av-anillo{flex:none;text-align:center}
+#s-confirmaciones .av-chip{display:grid;gap:0;justify-items:start;text-align:left}
+#s-confirmaciones .av-chip span{font-size:12px}
+@media (min-width:1200px){
+  #s-confirmaciones .av-pasos{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,2fr)}
+  #s-confirmaciones .av-paso:last-child .av-chips{display:grid;grid-template-columns:1fr 1fr}
+}
+#s-cargas #cargas-dropzone{border:1.5px dashed var(--linea2);border-radius:16px;padding:8px}
+
+/* Hallazgos: la acción queda siempre a la derecha */
+#s-hallazgos .hf{grid-template-columns:auto 190px minmax(0,1fr);gap:12px;align-items:center;padding:10px 14px;font-size:14px}
+#s-hallazgos .hf .ref{font-size:12.5px;overflow-wrap:anywhere}
+#s-hallazgos .hf{min-height:54px}
+#s-hallazgos .hf>span:last-child{position:relative;padding-right:160px}
+#s-hallazgos .hf .b{position:absolute;right:0;top:0;bottom:0;height:34px;margin:auto 0}
+
+@media (max-width:700px){
+  :is(#s-tablero,#s-sedes,#s-muni,#s-ficha,#s-verif,#s-cargas,#s-lotes,#s-confirmaciones,#s-hallazgos,#s-usuarios) :is(.franja,.cifras,.usu-cifras){grid-template-columns:repeat(2,minmax(0,1fr))}
+  :is(#s-tablero,#s-sedes,#s-muni,#s-ficha,#s-verif,#s-cargas,#s-lotes,#s-confirmaciones,#s-hallazgos,#s-usuarios) :is(.franja>.c,.cifras>.cifra,.usu-cifras>*){padding:10px 12px}
+  :is(#s-tablero,#s-sedes,#s-muni,#s-ficha,#s-verif,#s-cargas,#s-lotes,#s-confirmaciones,#s-hallazgos,#s-usuarios) :is(.franja>.c,.cifras>.cifra,.usu-cifras>*):last-child:nth-child(odd){grid-column:1/-1}
+  :is(#s-tablero,#s-sedes,#s-muni,#s-ficha,#s-verif,#s-cargas,#s-lotes,#s-confirmaciones,#s-hallazgos,#s-usuarios) :is(.franja .c b,.cifra b){font-size:22px}
+  :is(#s-tablero,#s-sedes,#s-muni,#s-ficha,#s-verif,#s-cargas,#s-lotes,#s-confirmaciones,#s-hallazgos,#s-usuarios,#s-registrar) :is(.b,.chip,.usu-chips button,.av-chip){min-height:44px}
+  :is(#s-sedes,#s-muni,#s-verif,#s-confirmaciones) table{min-width:860px}
+  :is(#s-lotes,#s-usuarios) table{min-width:640px}
+  :is(#s-ficha,#s-registrar) .kv{grid-template-columns:minmax(0,9.5em) minmax(0,1fr)}
+  :is(#s-ficha,#s-registrar) .kv dd>*{white-space:normal}
+  #s-hallazgos .hf{grid-template-columns:auto minmax(0,1fr)}
+  #s-hallazgos .hf>span:last-child{grid-column:1/-1;padding:0}
+  #s-hallazgos .hf .b{position:static;display:flex;height:auto;margin:8px 0 0!important}
+}
+:is(#s-ficha,#s-registrar) .rejilla>*{min-width:0}
+/* Dentro de la ventana del municipio ya hay título: del encabezado del corte queda el texto y el estado */
+.a2-vt .pt h1{display:none}
+
+/* Donantes (2026-12-04) */
+.don-h{margin:4px 0 8px;font:700 15px/1.3 var(--f-ui);color:var(--accion-osc)}
+.don-c{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:8px}
+.don-c li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:10px 14px;border:1px solid var(--linea);border-radius:12px;overflow-wrap:anywhere}
+.don-c small{grid-column:1/-1;font-size:13px;color:var(--tenue)}
+.don-c a{display:inline-block;padding:10px 0;margin:-10px 0}
+@media(max-width:560px){.don-c li{grid-template-columns:1fr}}
+
+/* ═══ Revisión visual 2026-12-10 — solo tamaños (el usuario prefirió el aspecto anterior; se conservan 12 px y 44 px) ═══ */
+#s-confirmaciones .av-entrega,#s-confirmaciones .av-chip span{font-size:12px}
+@media (max-width:768px){
+  :is(#s-usuarios,#s-confirmaciones) :is(button,select,input:not([type="checkbox"]):not([type="radio"])){min-height:44px}
+  .a2-barra .sg-chip{min-height:44px}
+  .a2-barra input{height:44px}
+  .a2-hoja .a2-nom{min-height:44px;display:inline-flex;align-items:center}
+}

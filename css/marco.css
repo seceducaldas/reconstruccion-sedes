@@ -1,0 +1,174 @@
+/* app/css/marco.css — Armazón de la app con la distribución del SIGE (2026-12-02, pedido del usuario).
+   Cabecera con membrete y buscador · menú plegable por grupos (estilo Gmail) · panel blanco · ventanas superpuestas ·
+   acordeones · barra inferior en celular. Va de ÚLTIMO entre las hojas de estilo. Prefijos: mk- (armazón), vt- (ventana),
+   ac- (acordeón), pt- (encabezado de pantalla). Usa los tokens de sige.css. El armado lo hace js/marco.js. */
+
+/* ═══ Rejilla ═══ */
+.shell.mk{display:grid;grid-template-columns:264px minmax(0,1fr);grid-template-rows:64px minmax(0,1fr);min-height:100vh;background:var(--fondo)}
+.shell.mk.oculto{display:none}
+.shell.mk.mk-plegado{grid-template-columns:88px minmax(0,1fr)}
+.mk .col{grid-column:2;grid-row:2;min-width:0;display:flex;flex-direction:column}
+.mk .lienzo{margin:0 16px 10px 0;border-radius:18px;background:var(--sup);padding:20px 28px 36px;min-height:calc(100vh - 64px - 54px);box-shadow:0 1px 2px rgba(31,42,37,.05);max-width:none}
+
+/* ═══ Cabecera ═══ */
+.mk-cab{grid-column:1/-1;grid-row:1;position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:14px;padding:0 18px 0 14px;background:var(--fondo)}
+.mk-cab>*{order:0}
+.mk-r{width:44px;height:44px;flex:none;border:0;border-radius:50%;background:none;display:grid;place-items:center;cursor:pointer;color:var(--t2);padding:0;box-shadow:none}
+.mk-r:hover{background:var(--suave)}
+.mk-r svg{width:22px;height:22px}
+.mk-marca{display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit;flex:none}
+.mk-marca>img{height:38px;width:auto;display:block}
+.mk-sis{display:flex;align-items:center;gap:10px;padding-left:14px;border-left:1px solid var(--linea2)}
+.mk-sis i{width:36px;height:36px;border-radius:10px;background:var(--accion);color:#fff;display:grid;place-items:center;flex:none}
+.mk-sis i svg{width:22px;height:22px}
+.mk-sis b{display:block;font-size:16px;line-height:1.1;color:var(--accion-osc);white-space:nowrap}
+.mk-sis small{display:block;font-size:12px;color:var(--tenue);white-space:nowrap}
+.mk-cab .buscador{order:0;flex:1;max-width:560px;margin:0 auto 0 12px;position:relative}
+.mk-cab .buscador input{width:100%;height:46px;border:1px solid transparent;border-radius:999px;background:#E4EAE6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%233B4842' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='9' cy='9' r='5.5'/%3E%3Cpath d='m13.5 13.5 4 4'/%3E%3C/svg%3E") 16px 50% no-repeat;padding:0 18px 0 46px;font:15px var(--f-ui);color:var(--tinta)}
+.mk-cab .buscador input:focus{background-color:#fff;border-color:var(--linea2);box-shadow:var(--sombra);outline:none}
+.mk-cab .buscador input::placeholder{color:var(--tenue);opacity:1}
+.mk-quien{margin-left:auto;display:flex;align-items:center;gap:8px;flex:none}
+.mk-yo{text-align:right;line-height:1.25;max-width:230px}
+.mk-yo b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mk-yo .rol{display:block;font-size:12.5px;color:var(--tenue);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mk-usuario{position:relative}
+.mk-usuario .av{width:44px;height:44px;border:0;border-radius:50%;background:var(--accion);color:#fff;font:700 14px var(--f-ui);cursor:pointer;display:grid;place-items:center;padding:0}
+.mk-usuario .av:hover{background:var(--accion-osc)}
+.mk-caja{position:absolute;right:0;top:calc(100% + 8px);width:290px;background:#fff;border:1px solid var(--linea);border-radius:16px;box-shadow:var(--sombra-alta);padding:8px;z-index:60}
+.mk-caja[hidden]{display:none}
+.mk-caja p{margin:0 0 6px;padding:10px 12px 12px;border-bottom:1px solid var(--linea);font-size:13px;color:var(--tenue);overflow-wrap:anywhere}
+.mk-caja p b{display:block;font-size:15px;color:var(--tinta)}
+.mk-caja button{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:none;font:600 14px var(--f-ui);color:var(--tinta);text-align:left;cursor:pointer;box-shadow:none}
+.mk-caja button:hover{background:var(--suave2)}
+.mk-caja button svg{width:20px;height:20px;color:var(--accion);flex:none}
+.mk-caja button.oculto{display:none}
+
+/* ═══ Menú: secciones siempre a la vista; plegado queda el riel de íconos ═══ */
+.mk-menu{grid-column:1;grid-row:2;position:sticky;top:64px;align-self:start;height:calc(100vh - 64px);display:flex;flex-direction:column;gap:2px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:4px 12px 14px;background:var(--fondo)}
+.mk-vista{position:relative;display:flex;align-items:center;gap:14px;min-height:44px;padding:6px 14px;border-radius:999px;color:var(--t2);text-decoration:none;font-size:14.5px;line-height:1.25;cursor:pointer}
+.mk-vista:hover{background:#E6ECE8;color:var(--tinta)}
+.mk-vista.sel{background:var(--suave);color:var(--accion-osc);font-weight:700}
+.mk-vista svg{width:20px;height:20px;flex:none}
+.mk-vista .tx{flex:1;min-width:0}
+.mk-c{font-size:12.5px;font-weight:600;color:var(--tenue);white-space:nowrap}
+.mk-c.p{min-width:22px;padding:2px 7px;border-radius:999px;background:var(--accion);color:#fff;text-align:center;font-weight:700}
+.mk-c.oculto,.mk-c:empty{display:none}
+.mk-grupo{margin-top:10px;padding-top:8px;border-top:1px solid var(--linea)}
+.mk-tit{margin:0;padding:6px 14px 4px;font:700 13px/1.3 var(--f-ui);color:var(--tenue)}
+.mk-paso{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#DDE5E0;color:var(--t2);font-size:12px;font-weight:700;flex:none}
+.mk-paso.ok{background:var(--accion);color:#fff}
+.mk-pie{margin-top:auto;padding:12px 0 0}
+.mk-tarjeta{background:#fff;border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.4;color:var(--tenue)}
+.mk-tarjeta b{display:block;color:var(--tinta);font-size:14px}
+.mk-tarjeta:empty{display:none}
+.mk-tarjeta .barra{height:6px;border-radius:9px;background:var(--pista);margin-top:8px;overflow:hidden}
+.mk-tarjeta .barra i{display:block;height:100%;border-radius:9px;background:var(--accion)}
+#riel-base{font-size:12px;color:var(--tenue);padding:8px 14px 0;line-height:1.4}
+@media (min-width:901px){
+  .mk-plegado .mk-menu{padding:4px 6px 14px;overflow:visible;gap:4px}
+  .mk-plegado .mk-menu{overflow-y:auto}
+  .mk-plegado .mk-vista{flex-direction:column;justify-content:center;gap:3px;min-height:54px;padding:4px 2px;text-align:center;font:600 12px/1.15 var(--f-ui);border-radius:14px}
+  .mk-plegado .mk-vista .tx{flex:none}
+  .mk-plegado .mk-tit,.mk-plegado .mk-pie,.mk-plegado #riel-base{display:none}
+  .mk-plegado .mk-c{position:absolute;top:2px;right:4px;font-size:12px}
+  .mk-plegado .mk-c:not(.p){display:none}
+  .mk-plegado .mk-grupo{margin:4px 0 0;padding-top:4px}
+}
+.mk-velo{display:none}
+
+/* ═══ Encabezado de pantalla: migas, título con ícono, texto y acciones ═══ */
+.mk .migas{font-size:13px;color:var(--tenue);margin:0 0 4px;display:flex;flex-wrap:wrap;gap:2px 6px;align-items:center;min-height:20px}
+.mk .migas a{color:var(--tenue)}
+.mk .migas .hoy{color:var(--tenue);font-weight:400}
+.mk .migas .sep{opacity:.6}
+.mk .cab-vista,.pt:not(.pri){display:flex;align-items:flex-start;gap:10px 18px;flex-wrap:wrap;margin:0 -28px 18px;padding:0 28px 14px;border-bottom:1px solid var(--linea)}
+.mk .cab-vista.oculto{display:none}
+.pt-tx{flex:1 1 320px;min-width:0}
+.pt:not(.pri) h1,.mk .cab-vista h1{display:flex;align-items:center;gap:12px;margin:0;font:700 25px/1.2 var(--f-ui);color:var(--accion-osc)}
+.pt:not(.pri) h1 svg{width:28px;height:28px;flex:none;color:var(--accion)}
+.pt:not(.pri) p,.mk .cab-vista p{margin:4px 0 0;font-size:14.5px;color:var(--tenue);max-width:80ch}
+.pt-acc{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+/* ═══ Acordeón: <details class="ac"><summary><span class="ac-n">1</span><span class="ac-t"><b>Título</b><small>Resumen</small></span></summary><div class="ac-c">…</div></details> ═══ */
+.ac{border:1px solid var(--linea);border-radius:14px;background:var(--sup);margin:0 0 10px}
+.ac>summary{display:flex;align-items:center;gap:14px;min-height:56px;padding:8px 16px;cursor:pointer;list-style:none;border-radius:14px}
+.ac>summary::-webkit-details-marker{display:none}
+.ac>summary:hover{background:var(--suave2)}
+.ac>summary::after{content:"";width:9px;height:9px;margin:-4px 4px 0 auto;border:solid var(--tenue);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform var(--t-rapida);flex:none}
+.ac[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
+.ac[open]>summary{border-radius:14px 14px 0 0}
+.ac-n{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--suave);color:var(--accion-osc);font-weight:700;font-size:14px;flex:none}
+.ac-n.ok{background:var(--accion);color:#fff}
+.ac-n.mal{background:var(--no-f);color:var(--no-t)}
+.ac-t{min-width:0}
+.ac-t b{display:block;font-size:15.5px}
+.ac-t small{display:block;font-size:13px;color:var(--tenue)}
+.ac-c{padding:12px 16px 16px;border-top:1px solid var(--linea)}
+
+/* ═══ Ventana superpuesta (ventana() en marco.js) ═══ */
+.vt{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:20px;background:rgba(20,40,30,.46);animation:vt-velo .18s ease-out}
+.vt-caja{display:flex;flex-direction:column;width:min(var(--vt-ancho,860px),100%);max-height:calc(100vh - 40px);background:var(--sup);border-radius:20px;box-shadow:0 24px 60px rgba(10,30,20,.34);overflow:hidden;animation:vt-sube .24s var(--curva);outline:none}
+.vt-cab{display:flex;align-items:flex-start;gap:12px;padding:16px 14px 14px 24px;border-bottom:1px solid var(--linea)}
+.vt-cab>div{flex:1;min-width:0}
+.vt-cab h2{margin:0;font:700 20px/1.25 var(--f-ui);color:var(--accion-osc)}
+.vt-cab p{margin:3px 0 0;font-size:13.5px;color:var(--tenue)}
+.vt-cuerpo{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:18px 24px 22px}
+.vt-pie{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 24px;border-top:1px solid var(--linea);background:var(--sup2)}
+.vt-pie:empty{display:none}
+.vt-pie .flex{flex:1}
+@keyframes vt-velo{from{opacity:0}}
+@keyframes vt-sube{from{opacity:0;transform:translateY(18px) scale(.985)}}
+
+/* ═══ Barra inferior (celular) ═══ */
+.mk-inf{display:none}
+
+@media (max-width:1180px){.mk-yo{display:none}}
+@media (max-width:1040px){.mk-sis small{display:none}}
+@media (max-width:900px){
+  .shell.mk,.shell.mk.mk-plegado{grid-template-columns:minmax(0,1fr);grid-template-rows:60px minmax(0,1fr)}
+  .mk .col{grid-column:1;padding-bottom:68px}
+  .mk-cab{gap:8px;padding:0 10px 0 6px}
+  .mk-marca>img{height:32px}
+  .mk-sis{display:none}
+  .mk .lienzo{margin:0 8px 8px;padding:14px 14px 24px;border-radius:16px;min-height:calc(100vh - 140px)}
+  .mk .cab-vista,.pt:not(.pri){margin:0 -14px 14px;padding:0 14px 12px}
+  .pt:not(.pri) h1,.mk .cab-vista h1{font-size:21px}
+  .mk-menu{position:fixed;z-index:60;top:0;left:0;bottom:0;align-self:stretch;height:auto;width:min(310px,86vw);padding:16px 12px;border-radius:0 18px 18px 0;transform:translateX(-102%);visibility:hidden;transition:transform var(--t-media) var(--curva),visibility 0s var(--t-media)}
+  .menu-abierto .mk-menu{transform:none;visibility:visible;transition:transform var(--t-media) var(--curva);box-shadow:var(--sombra-alta)}
+  .menu-abierto .mk-velo{display:block;position:fixed;inset:0;z-index:55;background:rgba(20,40,30,.46)}
+  .mk-inf{position:fixed;z-index:45;left:0;right:0;bottom:0;display:flex;background:#fff;border-top:1px solid var(--linea);padding:4px 4px max(4px,env(safe-area-inset-bottom))}
+  .mk-inf a{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;font-size:12px;font-weight:600;color:var(--t2);text-decoration:none;border-radius:12px}
+  .mk-inf svg{width:22px;height:22px;padding:3px 14px;box-sizing:content-box;border-radius:999px}
+  .mk-inf a.sel{color:var(--accion-osc)}
+  .mk-inf a.sel svg{background:var(--suave)}
+  .vt{padding:0;place-items:end stretch}
+  .vt-caja{width:100%;max-height:94vh;max-height:94dvh;border-radius:20px 20px 0 0}
+  .vt-cab{padding:14px 8px 12px 16px}.vt-cuerpo{padding:14px 16px 18px}.vt-pie{padding:10px 16px max(10px,env(safe-area-inset-bottom))}
+}
+/* En celular, abajo y a lo ancho: junto a Copi tapaba el título y a 320 px se salía. */
+@media (max-width:900px){.mk-cab .copi-globo{position:fixed;top:auto;left:12px!important;right:12px!important;bottom:84px;width:auto;max-width:none;border-radius:14px}}
+@media (min-width:901px){.mk-cab .copi-globo{top:50%;right:calc(100% + 8px);transform:translateY(-50%);border-radius:14px 14px 4px 14px}}
+/* Pantallas anteriores: franja de cifras clara y botones secundarios con borde, como en las nuevas */
+.mk .b.sec,.vt .b.sec{border:1px solid var(--linea2);border-radius:999px}
+.mk .franja{background:var(--sup);border:1px solid var(--linea)}
+.mk .franja .c{border-color:var(--linea)}
+.mk .franja .c b{color:var(--tinta)}.mk .franja .c>span{color:var(--tenue);font-size:13px}
+.mk .franja .c.er b{color:var(--no-t)}.mk .franja .c.al b{color:var(--ambar-t)}.mk .franja .c.ok b{color:var(--ok-t)}
+.mk .franja .c.na b,.mk .franja .c.na span{color:var(--tenue)}
+.mk .franja .esq{background-image:linear-gradient(90deg,var(--sup2),var(--linea),var(--sup2))}
+@media (max-width:560px){
+  .mk-cab .buscador{margin:0;min-width:0}
+  .mk-cab .buscador input{height:44px;padding:0 10px 0 40px;background-position:12px 50%}
+  /* Solo la lupa; al tocarla, el buscador ocupa la cabecera */
+  .mk-cab .buscador{flex:0 0 44px;margin-left:auto}
+  .mk-cab .buscador input{padding:0 0 0 43px}
+  .mk-cab:has(.buscador:focus-within,.busca-res:not(.oculto)) :is(.mk-marca,.mk-quien){display:none}
+  .mk-cab .buscador:is(:focus-within,:has(.busca-res:not(.oculto))){flex:1 1 auto;margin:0 4px 0 0}
+  .mk-cab .buscador:is(:focus-within,:has(.busca-res:not(.oculto))) input{padding:0 12px 0 42px}
+  .mk-cab .busca-res{left:0;right:0;width:auto;max-width:none;min-width:0}
+}
+body.plan-pc .mk-cab,body.plan-pc .mk-menu,body.plan-pc .mk-inf,body.plan-pc .mk .migas{display:none!important}
+body.plan-pc .shell.mk{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+body.plan-pc .mk .col{grid-column:1;grid-row:1;padding:0}
+@media (prefers-reduced-motion:reduce){.vt,.vt-caja{animation:none}.mk-menu,.ac>summary::after{transition:none!important}}
+@media print{.mk-cab,.mk-menu,.mk-inf,.vt{display:none!important}.shell.mk{display:block}}

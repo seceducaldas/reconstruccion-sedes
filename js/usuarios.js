@@ -22,11 +22,13 @@
 
   // Municipios del catálogo (los 26 de la campaña), escritos como en el catálogo, con tilde.
   function municipiosCatalogo(){
-    const lista = SEDES ? SEDES.map(s => s.municipio) : (CONF ? CONF.municipios.map(m => m.municipio) : []);
+    const lista = SEDES && SEDES.length ? SEDES.map(s => s.municipio) : CONF ? CONF.municipios.map(m => m.municipio)
+      : USUARIOS_LISTA.filter(u => u.tipo === 'alcalde').map(u => u.alcance); // sin sedes cargadas: los municipios que ya tienen alcaldía
     return [...new Set(lista.filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
   }
 
   async function cargarUsuarios(){
+    cerrarClaveTemporal();
     const tbody = document.getElementById('usuarios-tbody');
     let r;
     try { r = await backend('listarUsuarios', { token: sesion.token }); }
@@ -52,7 +54,7 @@
     const munis = municipiosCatalogo();
     const conAlcalde = new Set(act.filter(u => usuGrupo(u) === 'alcalde').map(u => u.alcance));
     const sinAlcalde = munis.filter(m => !conAlcalde.has(m));
-    const rect = lista.filter(u => usuGrupo(u) === 'rector'), sed = lista.filter(u => usuGrupo(u) === 'interno');
+    const sed = lista.filter(u => usuGrupo(u) === 'interno'); // sin la cifra de rectores: no entran desde S4 (2026-12-10)
     const correosAlcalde = act.filter(u => usuGrupo(u) === 'alcalde').length;
     // Municipios con alcalde activo: verde si todos tienen; en rosa, y con sus nombres, si a alguno le falta.
     const alcaldes = munis.length
@@ -60,8 +62,7 @@
           <p>${sinAlcalde.length ? `Sin alcalde activo: <strong>${sinAlcalde.map(esc).join(', ')}</strong>.` : `Todos tienen al menos un correo activo (${correosAlcalde} correo${correosAlcalde === 1 ? '' : 's'}).`}</p></div>`
       : `<div class="uc"><span>Alcaldes activos</span><b>${correosAlcalde}</b><p>Correos de alcalde que pueden entrar.</p></div>`;
     cont.innerHTML =
-      `<div class="uc"><span>Usuarios activos</span><b>${formatNum(act.length, 0)}<small>de ${formatNum(lista.length, 0)}</small></b><p>Pueden entrar hoy con su correo.</p></div>` + alcaldes +
-      `<div class="uc"><span>Rectores activos</span><b>${rect.filter(usuActivo).length}<small>de ${rect.length}</small></b><p>Responsables de sede con tipo rector.</p></div>` +
+      `<div class="uc"><span>Usuarios activos</span><b>${formatNum(act.length, 0)}<small>de ${formatNum(lista.length, 0)}</small></b><p>Pueden entrar hoy.</p></div>` + alcaldes +
       `<div class="uc"><span>Personal de la Secretaría</span><b>${sed.filter(usuActivo).length}<small>activos</small></b><p>Administrador, Verificador y Consulta.</p></div>`;
   }
 
@@ -92,11 +93,22 @@
       return `<tr class="${activo ? '' : 'inactivo'}">
         <td><strong>${esc(u.nombre)}</strong><br><span class="hace">${esc(u.correo)}</span></td>
         <td><span class="usu-rol">${esc(ROL_TXT[u.rol] || u.rol)}</span></td>
-        <td>${ambito}</td>
+        <td>${ambito}${u.rol === 'VERIFICADOR' ? `<label class="usu-area">Autorización de sedes<select data-correo="${esc(u.correo)}" onchange="cambiarAreaUsuarioUI(this.dataset.correo, this)">${USU_AREAS.map(([k, t]) => `<option value="${k}"${String(u.area || '') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>` : ''}</td>
         <td><span class="est ${activo ? 'e-apr c-car' : 'e-pend'}">${activo ? 'Activo' : 'Inactivo'}</span></td>
-        <td><button class="b ${activo ? 'sec ' : ''}mini" type="button" onclick="toggleActivoUsuarioUI('${esc(u.correo)}', ${!activo}, this)">${activo ? 'Desactivar' : 'Activar'}</button></td>
+        <td><div class="usu-acc">${activo && usuGrupo(u) === 'alcalde' && u.usuario ? `<button class="b sec mini" type="button" data-usuario="${esc(u.usuario)}" onclick="claveTemporalUsuarioUI(this.dataset.usuario, this)">Clave temporal</button>` : ''}<button class="b ${activo ? 'sec ' : ''}mini" type="button" data-correo="${esc(u.correo)}" onclick="toggleActivoUsuarioUI(this.dataset.correo, ${!activo}, this)">${activo ? 'Desactivar' : 'Activar'}</button></div></td>
       </tr>`;
     }).join('');
+  }
+
+  // Qué hace cada verificador en «Autorización de sedes». El Administrador hace todo.
+  const USU_AREAS = [['', 'Solo sube soportes'], ['INFRAESTRUCTURA', 'Infraestructura: da el concepto'], ['PLANEACION', 'Planeación: decide y certifica']];
+  async function cambiarAreaUsuarioUI(correo, sel){
+    const u = USUARIOS_LISTA.find(x => x.correo === correo), antes = String(u.area || '');
+    sel.disabled = true;
+    let r; try { r = await backend('actualizarUsuario', { token: sesion.token, correo, area: sel.value }); } catch (err) { r = { ok: false, error: err.message }; }
+    sel.disabled = false;
+    if (!r.ok){ sel.value = antes; return avisar(r.error || 'No se pudo guardar.', 'error'); }
+    u.area = sel.value; avisar('Guardado.', 'ok');
   }
 
   function filtrarUsuarios(cambio){
@@ -158,7 +170,10 @@
     try {
       const r = await backend('crearUsuario', cuerpo);
       if (!r.ok){ err.textContent = r.error || 'No se pudo crear el usuario.'; err.classList.remove('oculto'); return; }
-      avisar(`Usuario ${cuerpo.correo} creado. Ya puede entrar con su correo.`, 'ok');
+      // La alcaldía entra con usuario y contraseña (D-58): sin clave temporal todavía no puede entrar.
+      avisar(r.usuario
+        ? `Alcaldía creada (usuario ${r.usuario}). Genere su clave temporal con el botón «Clave temporal» y entréguela por el canal de la Secretaría.`
+        : `Usuario ${cuerpo.correo} creado. Ya puede entrar con su correo.`, 'ok');
       document.getElementById('usuario-form').classList.add('oculto');
       document.getElementById('uf-correo').value = '';
       document.getElementById('uf-nombre').value = '';
@@ -191,4 +206,59 @@
       avisar(nuevoActivo ? `${correo} quedó activo.` : `${correo} quedó inactivo.`, 'ok');
     } catch (e) { avisar('No se pudo confirmar la respuesta del servidor. Pulse «Actualizar» y revise si el cambio quedó hecho antes de repetirlo.', 'error'); soltar(); return; }
     cargarUsuarios();
+  }
+
+  /* F5 — Clave temporal para una alcaldía. La clave solo vive en este panel (no en localStorage ni en variables):
+     se borra al cerrarlo, al cambiar de pantalla (pintar() llama a cerrarClaveTemporal) o al recargar la lista. */
+  async function claveTemporalUsuarioUI(usuario, btn){
+    const ok = await confirmar({
+      titulo: 'Clave temporal',
+      html: `<p class="nota-dlg">Se generará una clave temporal para <b>${esc(usuario)}</b>. La anterior deja de servir. ¿Continuar?</p>`,
+      aceptar: 'Generar clave', peligro: true,
+    });
+    if (!ok) return;
+    cerrarClaveTemporal();
+    const soltar = ocupar(btn, 'Generando…');
+    let r;
+    try { r = await backend('generarClaveTemporal', { token: sesion.token, usuario }); }
+    catch (e) { soltar(); return avisar('No se pudo confirmar la respuesta del servidor. Si la clave se generó, la anterior ya no sirve: genere una nueva.', 'error'); }
+    soltar();
+    if (!r || !r.ok || !r.clave) return avisar((r && r.error) || 'No se pudo generar la clave temporal.', 'error');
+    if (vista !== 'usuarios') return; // cambió de pantalla mientras esperaba: la clave no se muestra
+    const panel = document.getElementById('usuario-clave');
+    if (!panel) return avisar('No se pudo mostrar la clave: recargue la página (caché antiguo) y genere otra.', 'error');
+    panel.innerHTML = `<h3>Clave temporal de <span class="usu-clave-u"></span></h3>
+      <div class="usu-clave-fila"><code class="usu-clave-v" id="usuario-clave-v"></code>
+        <button class="b mini" type="button" id="usuario-clave-copiar">Copiar</button></div>
+      <p>Entréguela por el canal de la Secretaría. Al entrar, la alcaldía debe cambiarla.</p>
+      <button class="b sec mini" type="button" id="usuario-clave-cerrar">Cerrar</button>`;
+    panel.querySelector('.usu-clave-u').textContent = r.usuario || usuario;
+    panel.querySelector('#usuario-clave-v').textContent = r.clave;
+    panel.querySelector('#usuario-clave-copiar').addEventListener('click', copiarClaveTemporal);
+    panel.querySelector('#usuario-clave-cerrar').addEventListener('click', cerrarClaveTemporal);
+    panel.onkeydown = e => { if (e.key === 'Escape') cerrarClaveTemporal(); };
+    panel.classList.remove('oculto');
+    panel.focus();
+    panel.scrollIntoView({ block: 'nearest' });
+  }
+
+  async function copiarClaveTemporal(){
+    const v = document.getElementById('usuario-clave-v');
+    if (!v) return;
+    try { await navigator.clipboard.writeText(v.textContent); avisar('Clave copiada.', 'ok'); }
+    catch (e) {
+      const sel = window.getSelection(), rg = document.createRange();
+      rg.selectNodeContents(v); sel.removeAllRanges(); sel.addRange(rg);
+      avisar('No se pudo copiar sola: la clave quedó seleccionada, copie con Ctrl+C.', 'info');
+    }
+  }
+
+  function cerrarClaveTemporal(){
+    const panel = document.getElementById('usuario-clave');
+    if (!panel || panel.classList.contains('oculto')) return;
+    panel.innerHTML = '';
+    panel.classList.add('oculto');
+    if (typeof vista !== 'undefined' && vista === 'usuarios'){
+      const b = document.querySelector('#usuarios-tbody button[data-usuario]'); if (b) b.focus();
+    }
   }

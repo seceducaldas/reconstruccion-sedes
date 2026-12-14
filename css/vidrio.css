@@ -1,0 +1,40 @@
+/* app/css/vidrio.css — Franja de cristal verde con tarjetas de cifras (2026-12-10). Sale de la Bitácora (.bit-vidrio, .bit-k),
+   que el usuario pidió llevar a otras pantallas. Prefijo .vd-. Usa los tokens de sige.css (--f-ui, --t-rapida).
+   Estructura:
+     <div class="vd">                                   franja verde
+       <div class="vd-kpi">                             tarjetas (se acomodan solas: 2 a 6 por fila)
+         <button class="vd-k" type="button">           o <div class="vd-k"> si no filtra ni lleva a ningún lado
+           <span class="vd-k-i">svg</span><span class="vd-k-n">52</span>
+           <span class="vd-k-l">Etiqueta</span><span class="vd-k-s">sobre qué conjunto se cuenta</span>
+         </button>
+       </div>
+       <div class="vd-pie">filtros o texto opcional</div>
+     </div>
+   .vd-alerta marca una tarjeta de aviso (borde y cifra rosados, siempre con texto que lo diga). .vd-on, la tarjeta elegida. */
+.vd{display:grid;gap:16px;padding:20px 18px 18px;border-radius:18px;color:#fff;min-width:0;
+  background:radial-gradient(120% 140% at 0% 0%,#2f6f4f 0%,#1d4a35 55%,#14352a 100%);box-shadow:0 1px 2px rgba(31,42,37,.1),0 14px 30px rgba(20,53,42,.22)}
+.vd *{min-width:0}
+.vd-tit{margin:0;font:700 18px/1.25 var(--f-ui);color:#fff}
+.vd-sub{margin:2px 0 0;font-size:13px;color:#d5e6dc}
+.vd-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.vd-k{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:44px;padding:14px 14px 12px;text-align:left;color:#fff;font:inherit;
+  border-radius:14px;border:1px solid rgba(255,255,255,.28);background:linear-gradient(160deg,rgba(255,255,255,.2),rgba(255,255,255,.07));
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:inset 0 1px 0 rgba(255,255,255,.3);transition:transform var(--t-rapida,160ms),background var(--t-rapida,160ms)}
+button.vd-k,a.vd-k{cursor:pointer;text-decoration:none}
+button.vd-k:hover,a.vd-k:hover{background:linear-gradient(160deg,rgba(255,255,255,.3),rgba(255,255,255,.12));transform:translateY(-1px)}
+.vd-k:focus-visible{outline:3px solid #F2B705;outline-offset:2px}
+.vd-k.vd-on{background:#fff;color:#14352a;box-shadow:inset 0 0 0 2px #F2B705}
+.vd-k.vd-on .vd-k-s{color:#3d5a4b}
+.vd-k-i svg{width:20px;height:20px;display:block}
+.vd-k-n{font:700 30px/1.1 var(--f-ui);font-variant-numeric:tabular-nums}
+.vd-k-n small{font-size:15px;font-weight:600;color:#d5e6dc;margin-left:4px}
+.vd-k-l{font-size:14px;font-weight:600}
+.vd-k-s{font-size:12px;line-height:1.3;color:#d5e6dc}
+.vd-k.vd-alerta{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 0 2px #ffb4a8}
+.vd-k.vd-alerta .vd-k-n{color:#ffd5cd}
+.vd-barra{height:6px;width:100%;margin-top:6px;border-radius:3px;background:rgba(255,255,255,.2);overflow:hidden}
+.vd-barra i{display:block;height:100%;background:#F2B705;border-radius:3px}
+.vd-pie{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:end;font-size:13px;color:#e3efe8}
+@media (max-width:520px){.vd{padding:16px 12px 14px;border-radius:14px}.vd-kpi{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.vd-k-n{font-size:26px}}
+@media (prefers-reduced-motion:reduce){.vd-k{transition:none}button.vd-k:hover,a.vd-k:hover{transform:none}}
+@media (forced-colors:active){.vd,.vd-k{border:1px solid CanvasText}}

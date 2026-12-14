@@ -18,13 +18,20 @@
     // No son lectura, pero son idempotentes: reintentar es seguro. volcarCarga no
     // duplica lo ya volcado; guardar lo mismo no crea filas; generar con las mismas
     // respuestas devuelve la misma certificación; el mismo PDF no se carga dos veces.
-    'volcarCarga', 'guardarConfirmaciones', 'generarCertificado', 'subirCertificado']);
+    'volcarCarga', 'guardarConfirmaciones', 'generarCertificado', 'subirCertificado',
+    // Plan del 2026-11-30. Lectura: tabla, historial, cortes y tablero. Idempotentes: guardar lo mismo no crea filas
+    // (guardarCorte2, guardarCambiosPlan), generar con lo mismo devuelve la misma certificación y el mismo PDF no se carga dos veces.
+    'listarPlan', 'historialPlan', 'resumenCorte1', 'tableroPlan', 'listarCorte2', 'avanceCorte2', 'descargarCertificado2',
+    'guardarCorte2', 'guardarCambiosPlan', 'generarCertificado2', 'subirCertificado2',
+    // Ideas 9.4 a 9.6 (2026-12-09): solo lectura. registrarLlamada y guardarCifrasOficio no: repetirlas crea otra fila.
+    'listaLlamadas', 'cifrasOficio', 'resumenLunes']);
   const BACKEND_INTENTOS = 3;
   // Un pedido colgado dejaba la pantalla en "Cargando…" para siempre.
   const BACKEND_TIEMPO_MS = 60 * 1000;
   // Un PDF de 10 MB viaja como ~13 MB: en una conexión rural de 1 Mbps son casi
   // dos minutos solo de subida. Estas acciones esperan más.
-  const TIEMPO_ACCION_MS = { subirCertificado: 5 * 60 * 1000, descargarCertificado: 3 * 60 * 1000 };
+  const TIEMPO_ACCION_MS = { subirCertificado: 5 * 60 * 1000, descargarCertificado: 3 * 60 * 1000,
+    subirCertificado2: 5 * 60 * 1000, descargarCertificado2: 3 * 60 * 1000 };
   async function backend(accion, datos){
     const cuerpo = JSON.stringify(Object.assign({ accion }, datos));
     const espera = TIEMPO_ACCION_MS[accion] || BACKEND_TIEMPO_MS;
@@ -79,12 +86,13 @@
   // o le cambiaron rol/alcance (Auth.gs::verificarToken). En vez de dejar cada
   // pantalla mostrando su propio error, se cierra la sesión y se explica.
   function revisarSesionVencida(accion, r){
-    if (!sesion || r.ok !== false || r.error !== 'Sesión inválida o vencida') return;
+    if (!sesion || r.ok !== false || (r.error !== 'Sesión inválida o vencida' && r.error !== MSG_SIN_ACCESO)) return;
     if (accion === 'solicitarCodigo' || accion === 'validarCodigo') return;
+    const sinAcc = r.error === MSG_SIN_ACCESO;
     setTimeout(() => {
       if (!sesion) return;
       cerrarSesion();
-      errorLogin('Su sesión venció o sus permisos cambiaron. Pida un código nuevo para volver a entrar.');
+      avisar(sinAcc ? MSG_SIN_ACCESO : 'Su sesión venció o sus permisos cambiaron. Pida un código nuevo para volver a entrar.', 'error');
     }, 0);
   }
 

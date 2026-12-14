@@ -18,9 +18,27 @@
     usuarios: ['usuarios', 's-usuarios', '<span>Administración</span><span class="sep">›</span><span class="hoy">Usuarios</span>'],
     lotes:    ['lotes', 's-lotes', '<span>Administración</span><span class="sep">›</span><span class="hoy">Lotes</span>'],
     // D-48: la pantalla del alcalde y el avance que ve la Secretaría.
-    confirmacion:  ['confirmacion', 's-confirmacion', '<span class="hoy">Confirmación de sedes</span>'],
     confirmaciones:['confirmaciones', 's-confirmaciones', ''],
+    // Plan del 2026-11-30: corte 2, tabla del plan, tablero y primer corte (modulos.js los dibuja).
+    tablero3d:['tablero3d', 's-tablero3d', '<span class="hoy">Tablero</span>'],
+    plan:     ['plan', 's-plan', '<span class="hoy">Tabla del plan</span>'],
+    corte2:   ['corte2', 's-corte2', '<span class="hoy">Corte 2</span>'],
+    avance2:  ['avance2', 's-avance2', '<span>Seguimiento</span><span class="sep">›</span><span class="hoy">Avance por municipio</span>'],
+    corte1:   ['corte1', 's-corte1', '<span class="hoy">Primer corte</span>'],
+    historia: ['historia', 's-historia', '<span class="hoy">Historia de la reconstrucción</span>'],
+    clave:    ['clave', 's-clave', '<span class="hoy">Cambiar contraseña</span>'],
+    // Plan por fases del 2026-12-04: autorización de sedes, donantes, mapa y bitácora.
+    autoriza: ['autoriza', 's-autoriza', '<span class="hoy">Autorización de sedes</span>'],
+    donantes: ['donantes', 's-donantes', '<span class="hoy">Donantes</span>'],
+    adopte:   ['adopte', 's-adopte', '<span class="hoy">Adopte una sede</span>'],
+    bitacora: ['bitacora', 's-bitacora', '<span class="hoy">Bitácora</span>'],
+    // Ideas 9.4, 9.5 y 9.6 (2026-12-09): lista de llamadas, cifras para oficios y resumen de los lunes.
+    llamadas: ['llamadas', 's-llamadas', '<span class="hoy">Lista de llamadas</span>'],
+    cifras:   ['cifras', 's-cifras', '<span class="hoy">Cifras para oficios</span>'],
+    resumen:  ['resumen', 's-resumen', '<span class="hoy">Resumen de los lunes</span>'],
   };
+  // Vistas nuevas: traen su propio título, así que se oculta el encabezado general.
+  const VISTAS_MODULO = ['tablero3d', 'plan', 'corte2', 'avance2', 'corte1', 'historia', 'clave', 'autoriza', 'donantes', 'adopte', 'bitacora', 'llamadas', 'cifras', 'resumen'];
 
   /* D-48: campaña de confirmación de sedes por los alcaldes. Encendida, el
      alcalde entra directo a su pantalla y no ve nada más, y la Secretaría ve
@@ -41,6 +59,18 @@
   // Si el oficio sale con otra fecha, se cambia aquí.
   const CONFIRMACION_FECHA_OFICIO = '29 de septiembre de 2026'; // fecha de envío del oficio (H-27, resuelto 2026-09-29)
   const VE_CAMPANA = CAMPANA_CONFIRMACION ? ['confirmaciones'] : [];
+  /* Corte 2 (D-56, D-65): la Secretaría entra a su Inicio y ve el tablero, la tabla del plan, el avance del corte 2 y el primer corte;
+     la alcaldía entra a su Inicio con los dos cortes. El servidor aplica lo mismo (Codigo.gs, CORTE_ACTIVO = 2). */
+  const VE_CORTE2_SED = ['inicio', 'tablero3d', 'plan', 'avance2', 'corte1', 'historia', 'autoriza', 'donantes', 'adopte', 'llamadas', 'cifras'];
+  /* Presupuestos (2026-12-04): oculto por decisión del usuario, sin borrar nada. Con true vuelven sus pantallas al menú del
+     Administrador, el buscador de sedes y la consulta de sedes con presupuesto. */
+  const VER_PRESUPUESTOS = false;
+  /* Menú por tarea (2026-12-10): cada actor ve lo que le toca, en este orden. Solo decide qué se MUESTRA; el servidor valida cada acción. */
+  const VE_INFRA = ['inicio', 'autoriza', 'plan', 'tablero3d', 'historia'];
+  const VE_PLANEA = ['inicio', 'autoriza', 'avance2', 'llamadas', 'donantes', 'plan', 'tablero3d', 'cifras', 'historia', 'corte1'];
+  const VE_VERIF = ['inicio', 'avance2', 'llamadas', 'autoriza', 'plan', 'tablero3d', 'cifras', 'historia', 'corte1'];
+  const VE_CONSULTA = ['inicio', 'avance2', 'plan', 'tablero3d', 'cifras', 'historia', 'corte1'];
+  const VE_PRESUPUESTOS = VER_PRESUPUESTOS ? ['sedes','tablero','muni','ficha','registrar','verif','cargas','lotes','hallazgos'] : [];
 
   /* Los 4 roles del sistema (D-20). `ve` es la lista blanca de pantallas y la
      primera es la de entrada (Inicio para todos); `interno` si es personal de
@@ -51,42 +81,53 @@
      con los datos reales de la sesión al entrar. */
   const ROLES = {
     admin:    { ext:false, rot:'Administrador',
-                ve:['inicio','sedes','tablero','muni','ficha','registrar','verif','cargas','lotes','hallazgos','usuarios', ...VE_CAMPANA],
-                interno:true,  edita:true,  verifica:true },
+                ve:[...VE_CORTE2_SED, ...VE_PRESUPUESTOS, 'usuarios', 'bitacora', 'resumen', ...VE_CAMPANA],
+                interno:true,  edita:true,  verifica:true, sinSedes: !VER_PRESUPUESTOS },
     // D-51: durante la campaña Verificador y Consulta solo ven «Confirmación de
     // alcaldes» (las demás pantallas no están en uso) y no piden las sedes de
     // presupuesto. Al apagar la campaña vuelve su lista completa.
     // D-54: y el Inicio de la campaña (mapa y cifras), que es su pantalla de entrada.
-    verif:    { ext:false, rot:'Verificador · todo el departamento',
-                ve: CAMPANA_CONFIRMACION ? ['inicio', ...VE_CAMPANA] : ['inicio','sedes','tablero','muni','ficha','verif','cargas','hallazgos'],
+    verif:    { ext:false, rot:'Verificador',
+                ve: [...VE_VERIF, ...VE_PRESUPUESTOS, ...VE_CAMPANA],
                 interno:true,  edita:false, verifica:true, sinSedes: CAMPANA_CONFIRMACION },
-    resp:     { ext:true,  rot:'Responsable de sede',
-                ve:['inicio','sedes','muni','ficha','registrar'],
-                interno:false, edita:true,  verifica:false },
+    // Verificador con área (Usuarios.area): Infraestructura da el concepto; Planeación decide y firma.
+    infra:    { ext:false, rot:'Infraestructura',
+                ve: [...VE_INFRA, ...VE_PRESUPUESTOS], // sin los certificados del corte 1: no son su trabajo
+                interno:true,  edita:false, verifica:true, sinSedes: CAMPANA_CONFIRMACION },
+    planea:   { ext:false, rot:'Planeación',
+                ve: [...VE_PLANEA, ...VE_PRESUPUESTOS, ...VE_CAMPANA],
+                interno:true,  edita:false, verifica:true, sinSedes: CAMPANA_CONFIRMACION },
     // D-51: igual que el Verificador durante la campaña.
     consulta: { ext:false, rot:'Consulta · solo lectura',
-                ve: CAMPANA_CONFIRMACION ? ['inicio', ...VE_CAMPANA] : ['inicio','sedes','tablero','muni','ficha'],
+                ve: [...VE_CONSULTA, ...(VER_PRESUPUESTOS ? ['sedes','tablero','muni','ficha'] : []), ...VE_CAMPANA],
                 interno:true,  edita:false, verifica:false, sinSedes: CAMPANA_CONFIRMACION },
     // D-48: el alcalde durante la campaña. En el servidor sigue siendo
     // RESPONSABLE_SEDE; aquí solo cambia lo que se le muestra. No pide las
     // sedes de presupuesto (sinSedes): su pantalla trae las suyas.
     alcalde:  { ext:true,  rot:'Alcalde',
-                ve:['confirmacion'],
+                ve:['inicio', 'corte2', 'autoriza', 'corte1', 'historia', 'plan', 'tablero3d', 'clave'],
                 interno:false, edita:false, verifica:false, sinSedes:true },
   };
 
   let vista = 'login', rol = 'admin';
-  // D-54: con la campaña encendida, el Inicio de la Secretaría es el de la campaña (iniciocampana.js), no el de presupuestos.
-  const inicioDeCampana = () => CAMPANA_CONFIRMACION && !!ROLES[rol].interno && typeof pintarInicioCampana === 'function';
+  // 2026-12-02: con el corte 2 abierto, el Inicio de la Secretaría es inicio_sed.js.
+  const inicioSedNuevo = () => !!ROLES[rol].interno && typeof pintarInicioSed === 'function';
 
   /* Backend real (D-19). Único punto que cambia si el despliegue cambia de
      URL — ver backend/README.md. */
-  const BACKEND_URL = 'https://script.google.com/macros/s/AKfycbx9OAZL4bpxxFjTtS54F6S2dL4wLJTlFaIFsqlHJKX3FXcF0oxeNFmXGJL1SNVzgr1R0A/exec';
+  // Solo en el equipo local: ?backend=<dirección /exec> prueba la app contra la copia de pruebas (2026-12-03).
+  const BACKEND_PRUEBAS = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('backend') || '';
+  const BACKEND_URL = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(BACKEND_PRUEBAS) ? BACKEND_PRUEBAS
+    : 'https://script.google.com/macros/s/AKfycbx9OAZL4bpxxFjTtS54F6S2dL4wLJTlFaIFsqlHJKX3FXcF0oxeNFmXGJL1SNVzgr1R0A/exec';
 
+  // El Verificador se reparte por su área (Usuarios.area): INFRAESTRUCTURA → infra, PLANEACION → planea, sin área → verif.
+  const claveDeVerificador = area => ({ INFRAESTRUCTURA: 'infra', PLANEACION: 'planea' })[String(area || '').trim().toUpperCase()] || 'verif';
   const ROL_BACKEND_A_CLAVE = {
     ADMINISTRADOR: 'admin', VERIFICADOR: 'verif',
-    RESPONSABLE_SEDE: 'resp', CONSULTA: 'consulta',
+    RESPONSABLE_SEDE: 'alcalde', CONSULTA: 'consulta', // el responsable que no es alcalde (rector) ya no entra: sesion.js::aplicarSesion
   };
+  // 2026-12-10 (S4): mismo texto que backend/Codigo.gs::MSG_SIN_ACCESO.
+  const MSG_SIN_ACCESO = 'Este usuario ya no tiene acceso al aplicativo. Si cree que es un error, escriba a la Secretaría de Educación.';
 
   let sesion = null; // {token, rol, nombre, alcance} una vez logueado de verdad
   let correoActual = '';
@@ -235,6 +276,8 @@
   // esperando al backend.
   function refrescarSedesSiHaceFalta(){
     if (!sesion || cargandoSedes) return;
+    // Sin sedes (alcalde, y Verificador y Consulta en campaña) cargarSedes resuelve al instante y repintar aquí no acabaría nunca.
+    if (ROLES[rol].sinSedes) return;
     if (!sedesSucias && Date.now() - sedesCargadasEn < REFRESCO_SEDES_MS) return;
     if (sedesFalloEn && Date.now() - sedesFalloEn < REINTENTO_SEDES_MS) return;
     const antes = vista;
@@ -294,6 +337,27 @@
       : `Las ${n} sede${pl} de su alcance.`;
   }
 
+  /* Traídas de registrar.js por S5 (D-72): las usan pantallas activas aunque Presupuestos no se cargue. */
+  function parseCOP(str){
+    if (typeof str === 'number') return str;
+    let s = String(str == null ? '' : str).trim().replace(/\$/g, '').replace(/\s/g, '');
+    if (!s) return 0;
+    s = s.replace(/\./g, '').replace(',', '.');
+    const n = parseFloat(s);
+    return isNaN(n) ? 0 : n;
+  }
+  function formatNum(n, decimales){
+    return Number(n || 0).toLocaleString('es-CO', { minimumFractionDigits: decimales || 0, maximumFractionDigits: decimales || 0 });
+  }
+
+  const ESTADOS_PRESUPUESTO = {
+    BORRADOR: ['e-pend', 'En diligenciamiento (borrador)'],
+    RADICADO: ['e-rad', 'Radicado'],
+    EN_VERIFICACION: ['e-ver', 'En verificación'],
+    REQUIERE_AJUSTE: ['e-rad', 'Requiere ajuste'],
+    APROBADO: ['e-apr', 'Aprobado'],
+  };
+
   function estadoBadge(s){
     const p = s && s.presupuesto;
     if (!p) return '<span class="est e-pend">Sin presupuesto</span>';
@@ -339,7 +403,6 @@
     return badge + esc(s.tipo_censo || 'Sin clasificar en el censo');
   }
 
-  function irInicio(){ vista = 'inicio'; muniActual = null; daneActual = null; pintar(); }
   function irSedes(){ vista = 'sedes'; muniActual = null; daneActual = null; pintar(); }
   function irMuni(m){ if (m !== muniActual) muniFiltro = 'todas'; vista = 'muni'; muniActual = m; pintar(); }
   function irFicha(dane){
@@ -369,7 +432,7 @@
   // pintarRiel(). Antes esta función volvía a mostrar todo lo [data-sed] del
   // riel y Consulta veía Verificación, Cargas, Lotes, Hallazgos y Usuarios.
   function aplicarVisibilidadRol(R){
-    document.querySelectorAll('[data-sed]').forEach(e => { if (!e.closest('.riel')) e.classList.toggle('oculto', !R.interno); });
+    document.querySelectorAll('[data-sed]').forEach(e => { if (!e.closest('#riel')) e.classList.toggle('oculto', !R.interno); });
     document.querySelectorAll('.ext-solo').forEach(e => e.classList.toggle('oculto', R.interno));
     document.querySelectorAll('[data-edita]').forEach(e => e.classList.toggle('oculto', !R.edita));
   }

@@ -1,0 +1,384 @@
+/* app/css/sige.css — aspecto del SIGE para «Reconstrucción de sedes» (2026-11-30, D-64).
+   Adaptado de sige/backend/static/css/sige.css y base.css (referencia de adaptación: trabajoRegionalizacion/app/css/kit.css).
+   Solo CSS: no cambia el marcado de index.html. Se carga DESPUÉS de estilos.css y claro.css y:
+     1. redefine las variables de esos dos archivos con los tokens del SIGE, para que las pantallas viejas hereden
+        los colores sin rehacerse;
+     2. declara los tokens del SIGE con sus nombres, para los módulos nuevos;
+     3. le da al armazón existente (cabecera, riel, lienzo, botones, chips, tablas, diálogo, avisos, ingreso) el aspecto del SIGE;
+     4. ofrece clases utilitarias `sg-*` y un modo oscuro SOLO para el tablero.
+   Quitar su <link> devuelve el aspecto anterior.
+
+   ─── TOKENS (en :root y en .device) ──────────────────────────────────────────────────────────────────────────────
+   Superficies  --fondo  --sup  --sup2  --suave  --suave2  --linea  --linea2
+   Texto        --tinta  --tenue  --t2 (texto de encabezados de tabla)
+   Acción       --accion  --accion-osc  --sobre-accion (texto sobre --accion)  --foco
+   Estados      --ok-f/--ok-t  --no-f/--no-t  --ambar-f/--ambar-t  --gris-f/--gris-t        (f = fondo, t = texto)
+   Forma        --r (12px)  --r-pill (999px)  --sombra  --sombra-alta  --t-rapida  --t-media  --curva
+   Tipo         --f-ui (Public Sans)  --mono
+   Medidas      --alto-cab (68px)  --ancho-menu (248px)
+   Campos       --borde-campo (borde de entrada, 3:1 sobre el fondo del campo)
+   Los nombres viejos (--t1 --t2 --t3 --verde --v7 --v8 --contorno --panel --borde --tx --tx-sec --ok --err --alerta …)
+   siguen existiendo y apuntan a estos.
+
+   ─── CLASES sg-* ─────────────────────────────────────────────────────────────────────────────────────────────────
+   .sg-panel             panel blanco redondeado, con título grande en color, para envolver una pantalla nueva
+     .sg-titulo          título grande en color (h1/h2)          .sg-sub   línea de apoyo bajo el título
+     .sg-ruta            migas pequeñas sobre el título
+   .sg-chips > .sg-chip  filtros en fila; .sg-chip.on (o aria-pressed="true") = seleccionado; <span class="c"> = conteo
+   .sg-hoja              tabla tipo hoja: <div class="sg-tabla"><table class="sg-hoja">…; filas con tr.click o
+                         [data-dane] son clicables; td.num / th.num alinean a la derecha; tr.total resalta
+   .sg-ficha             tarjeta con borde (h2 + contenido); .sg-ficha dl.sg-datos = rótulo/valor
+   .sg-cifra             número grande con su texto: <div class="sg-cifra"><b>975</b><span>sedes</span></div>;
+                         <div class="sg-cifras"> las alinea en fila
+   .sg-btn               botón; variantes .prim (verde) .sec (blanco con borde) .peligro (rojo); .mini = más bajo
+   .sg-campo             etiqueta + entrada: <label class="sg-campo"><span>Nombre</span><input></label>
+   .sg-etiqueta          estado en forma de pastilla; variantes .ok .no .ambar .gris
+   .sg-grid              rejilla bento de 12 columnas; hijos con .c1 … .c12 (ocupan N columnas); .f2/.f3 ocupan 2/3 filas;
+                         en pantallas angostas todo pasa a una columna
+   .sg-aviso             recuadro de aviso; variantes .ok .no .ambar
+   .sg-vacio             estado vacío centrado
+   .sg-tenue             texto secundario                       .sg-n   cifra con ancho fijo (tabular)
+   .sg-oculto-visual     solo para lectores de pantalla
+
+   Modo oscuro, solo para el tablero: poner data-tema="oscuro" en el contenedor (la sección del tablero). Redefine los
+   mismos tokens, así que todo lo anterior (y las pantallas viejas dentro de él) se ve bien sin cambios.
+   data-tema="claro" devuelve el modo claro dentro de un contenedor oscuro. El botón que alterna el tema lo pone el tablero. */
+
+@font-face{font-family:"Public Sans";font-weight:400;font-style:normal;font-display:swap;src:url("../letras/public-sans/PublicSans-Regular.woff2") format("woff2")}
+@font-face{font-family:"Public Sans";font-weight:600;font-style:normal;font-display:swap;src:url("../letras/public-sans/PublicSans-SemiBold.woff2") format("woff2")}
+@font-face{font-family:"Public Sans";font-weight:700;font-style:normal;font-display:swap;src:url("../letras/public-sans/PublicSans-Bold.woff2") format("woff2")}
+
+/* ═══ 1. Tokens ═══ */
+:root,.device{
+  --fondo:#F3F6F4; --sup:#FFFFFF; --sup2:#F6F8F7; --suave:#D9ECE1; --suave2:#EAF4EE; --linea:#E3E8E5; --linea2:#C9D2CD;
+  --tinta:#1F2A25; --tenue:#56635C; --t2:#3B4842;
+  --accion:#1E6B45; --accion-osc:#165537; --sobre-accion:#FFFFFF; --foco:#1F5F8B;
+  --ok-f:#E3F2E8; --ok-t:#1E6B45; --no-f:#FDE8E7; --no-t:#B42318; --ambar-f:#FBE3B4; --ambar-t:#6B4200; --gris-f:#E8EEEA; --gris-t:#3B4842;
+  --borde-campo:#6B7872; --oro-token:#F2B705;
+  --mono:"Cascadia Mono",Consolas,"Liberation Mono",ui-monospace,monospace;
+  --r:12px; --r-pill:999px; --t-rapida:160ms; --t-media:240ms; --curva:cubic-bezier(.2,.7,.2,1);
+  --sombra:0 1px 3px rgba(31,42,37,.10); --sombra-alta:0 6px 24px rgba(0,0,0,.18);
+  --alto-cab:68px; --ancho-menu:248px;
+  --f-ui:"Public Sans",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --campo-bg:#FFFFFF; --pista:#E3E8E5; --mapa-linea:#FFFFFF;
+}
+/* Alias: los nombres viejos de estilos.css/claro.css apuntan a los tokens. Se repite en el contenedor oscuro porque
+   una variable que apunta a otra se resuelve donde se declara. */
+.device,[data-tema="oscuro"],[data-tema="claro"]{
+  --panel:var(--sup); --borde:var(--linea); --borde-f:var(--linea2); --contorno:var(--linea2);
+  --tx:var(--tinta); --tx-sec:var(--tenue); --tx-inv:#FFFFFF; --t1:var(--tinta); --t3:var(--tenue);
+  --gris:var(--borde-campo); --gris-osc:var(--t2); --rail:#24352D; --rail-alto:#2F463B;
+  --verde:var(--accion); --verde-cl:var(--accion-osc); --v7:var(--accion); --v8:var(--accion-osc); --v1:var(--suave); --v0:var(--suave2);
+  --oro:var(--oro-token); --oro-osc:var(--ambar-t); --oro0:var(--ambar-f); --oro-suave:rgba(242,183,5,.14);
+  --ok:var(--ok-t); --ok-bg:var(--ok-f); --alerta:var(--ambar-t); --alerta-bg:var(--ambar-f); --err:var(--no-t); --err-bg:var(--no-f);
+  --neutro:var(--gris-t); --neutro-bg:var(--gris-f);
+  --f-tit:var(--f-ui); --f-num:var(--f-ui); --f-mono:var(--mono);
+  --r-tile:16px; --r-ctl:12px; --sombra-1:var(--sombra); --sombra-2:var(--sombra-alta);
+  --curvas:none; --curvas-inv:none;
+}
+
+/* ═══ 2. Base ═══ */
+body{background:var(--fondo);color:var(--tinta);font-family:var(--f-ui)}
+.device{font-family:var(--f-ui);font-size:15px;line-height:1.45;color:var(--tinta);background:var(--fondo)}
+.device h1,.device h2,.device h3{font-family:var(--f-ui);font-weight:700;letter-spacing:0}
+a{color:var(--foco)}
+.device a:focus-visible,.device button:focus-visible,.device input:focus-visible,.device select:focus-visible,
+.device textarea:focus-visible,.device [tabindex]:focus-visible,.device summary:focus-visible{outline:3px solid var(--foco);outline-offset:2px;border-radius:6px}
+.riel a:focus-visible,.riel button:focus-visible{outline-color:var(--foco)}
+.n,.device .mono,.dane{font-family:var(--mono)}
+.device .mono{font-size:.92em}
+
+/* Texto mínimo de 12 px en lo que estilos.css dejaba más chico */
+.eyebrow,.riel .grupo,.pri,.orig,.cap .cn,.cap .cok,.cap .cer,.cap .cal,.cap .ctr,.espera,.sig,.pf .no,.paso-sec .no,.lista-rad .m,
+.tot .pct,.perm.lim,.foto .ph,.foto small,.seg-tx,.leyenda,.riel .base .mono,.sel-lote{font-size:12px}
+#s-ini-campana .eyebrow,.ic-lbl{font-size:12px}
+.riel .base,.pie-inst,.hace,.busca-item span,.dane{font-size:12px}
+
+/* ═══ 3. Armazón: cabecera con membrete y buscador, riel de módulos, panel blanco ═══ */
+@media (min-width:881px){
+  .shell{grid-template-columns:var(--ancho-menu) minmax(0,1fr);background:var(--fondo)}
+  .riel{background:transparent;box-shadow:none;padding:0 8px 16px 0;gap:0;color:var(--tinta)}
+  .riel .marca{height:var(--alto-cab);flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;
+    padding:0 16px 0 18px;margin:0 0 8px;border:0}
+  .riel .marca img{height:36px;width:auto;max-width:100%}
+  .riel .marca span{font-size:12px;font-weight:700;letter-spacing:.07em;color:var(--accion-osc);white-space:nowrap}
+  .top{height:var(--alto-cab);padding:0 20px 0 4px;gap:14px;background:var(--fondo);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
+  .lienzo{margin:0 16px 12px 0;border-radius:16px;background:var(--sup);padding:22px 28px 36px;min-height:calc(100vh - var(--alto-cab) - 64px)}
+  .pie-inst{margin:0 16px 8px 0;padding:6px 8px}
+  .migas{max-width:36%;overflow:hidden;white-space:nowrap;flex-wrap:nowrap;text-overflow:ellipsis}
+}
+@media (min-width:881px) and (max-width:1100px){ .migas{display:none} }
+@media (min-width:881px) and (max-width:1250px){ .yo > span:last-child{display:none} }
+.riel a{border-radius:0 20px 20px 0;border-left:0;min-height:40px;padding:0 14px 0 18px;gap:14px;font-size:14.5px;font-weight:500;color:var(--tinta)}
+.riel a:hover{background:rgba(31,42,37,.06);color:var(--tinta)}
+.riel a.sel{background:var(--suave);color:var(--accion-osc);font-weight:700;box-shadow:none}
+.riel a svg{width:20px;height:20px;color:var(--tenue);opacity:1}
+.riel a.sel svg{color:var(--accion)}
+.riel .grupo{font-weight:700;letter-spacing:.08em;color:var(--tenue);padding:14px 14px 4px 18px}
+.riel .base{color:var(--tenue);border-top:0;padding:14px 14px 0 18px}
+.riel a .cand:not(.oculto){margin-left:auto;font-size:12px !important;font-weight:700 !important;line-height:18px;padding:0 7px !important;border-radius:9px !important;
+  background:var(--ambar-f) !important;color:var(--ambar-t) !important}
+.riel a .cand.oculto{display:none}
+.riel a.bloq{opacity:.45}
+
+.top{background:var(--fondo);border-bottom:0}
+.migas{font-size:13px;color:var(--tenue)}
+.migas a,.migas .sep{color:var(--tenue)}
+.migas a:hover{color:var(--foco)}
+.migas .hoy{font-family:var(--f-ui);font-size:13px;font-weight:700;color:var(--tinta)}
+.top > .flex{display:none}
+.buscador{order:-1;flex:1 1 280px;min-width:0;max-width:720px;margin-left:12px}
+.buscador input{width:100%;height:48px;border:0;border-radius:24px;background-color:#E4EBE7;box-shadow:none;font-size:15px;padding:0 16px 0 44px;
+  background-position:16px center;background-size:18px;color:var(--tinta);transition:background-color var(--t-rapida),box-shadow var(--t-rapida)}
+.buscador input::placeholder{color:#55625B;opacity:1}
+.buscador input:focus{width:100%;background-color:#fff;border:0;box-shadow:0 1px 6px rgba(0,0,0,.14)}
+.busca-res{border:0;border-radius:14px;box-shadow:var(--sombra-alta);right:auto;left:0;width:min(480px,92vw)}
+.busca-item{border-radius:10px;min-height:44px}
+.busca-item:hover,.busca-item.act{background:var(--suave2)}
+.yo{margin-left:auto;gap:10px}
+.yo .av{width:38px;height:38px;background:var(--accion);color:#fff;font-size:13px;font-weight:700}
+.yo .av.ext{background:var(--t2);color:#fff}
+.yo b{font-size:13.5px;color:var(--tinta)}
+.yo .rol{font-size:12px;color:var(--tenue)}
+
+/* Título de cada pantalla: grande y en color */
+.cab-vista{margin:0 0 18px;padding:0 0 14px;border-bottom:1px solid var(--linea);background:none}
+.cab-vista h1{font-family:var(--f-ui);font-size:26px;font-weight:700;line-height:1.2;letter-spacing:0;color:var(--accion-osc)}
+.cab-vista p{margin:6px 0 0;font-size:14px;color:var(--tenue)}
+.sel-lote{font-size:12px;font-weight:700;text-transform:none;letter-spacing:0;color:var(--tenue)}
+
+/* Menú del usuario (para el botón de Copi y la sesión; copiado del SIGE) */
+.menu-usuario{position:relative}
+.menu-usuario .caja{position:absolute;right:0;top:calc(100% + 8px);background:var(--sup);border-radius:14px;box-shadow:var(--sombra-alta);padding:14px;min-width:260px;display:none;z-index:70}
+.menu-usuario.abierto .caja{display:block}
+.menu-usuario .caja p{margin:0 0 10px;font-size:13px;color:var(--tenue)}
+.menu-usuario .caja b{display:block;color:var(--tinta);font-size:14px}
+.tog-copi{display:flex;gap:8px;align-items:center;font-size:14px;margin:0 0 12px;cursor:pointer;line-height:1.3}
+
+/* ═══ 4. Paneles, botones, estados ═══ */
+.p{background:var(--sup);border:1px solid var(--linea);border-radius:var(--r);box-shadow:none}
+.p > header{border-bottom:1px solid var(--linea)}
+.p > header h2{font-family:var(--f-ui);font-size:17px;font-weight:700;color:var(--accion-osc)}
+.p .pie{border-top:1px solid var(--linea);color:var(--tenue)}
+.p.soporte{border-top:2px solid var(--linea2)}
+.eyebrow{letter-spacing:.06em;text-transform:none;font-weight:600;color:var(--tenue)}
+.franja{border-top:0;border-radius:var(--r)}
+.cifras{border-radius:var(--r);background:var(--linea);border-color:var(--linea)}
+.cifra{background:var(--sup2)}
+.cifra b,.franja .c b{font-family:var(--f-ui);font-weight:700;letter-spacing:0}
+.soltar{border-radius:var(--r)}
+
+.b,.sg-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 18px;border-radius:20px;border:1px solid transparent;
+  font:inherit;font-size:14px;font-weight:600;line-height:1.2;cursor:pointer;text-decoration:none;white-space:nowrap;
+  background:var(--accion);color:var(--sobre-accion);box-shadow:none;transition:background var(--t-rapida),box-shadow var(--t-rapida),transform .08s}
+.b:hover,.sg-btn:hover{background:var(--accion-osc);box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.b.sec,.sg-btn.sec{background:var(--sup);color:var(--tinta);border-color:var(--linea2);box-shadow:none}
+.b.sec:hover,.sg-btn.sec:hover{background:var(--sup2);box-shadow:none}
+.b.mini,.sg-btn.mini{min-height:34px;padding:0 13px;font-size:13px}
+.b[hidden],.sg-btn[hidden]{display:none}
+.menu-movil{display:none}
+.b:disabled,.sg-btn:disabled,.sg-btn[disabled]{background:var(--gris-f);color:var(--gris-t);opacity:.7;cursor:not-allowed;box-shadow:none;border-color:transparent}
+.b.peligro,.sg-btn.peligro{background:var(--no-t);color:#fff}
+.b.peligro:hover,.sg-btn.peligro:hover{background:#8F1B12}
+.b.peligro-tx{color:var(--no-t);border-color:var(--no-t)}
+.sg-btn.prim{background:var(--accion);color:var(--sobre-accion)}
+
+.est{border-left:0;border-radius:999px;font-size:12px;font-weight:700}
+.chips{padding:10px 16px;border-bottom:1px solid var(--linea);gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 13px;border-radius:17px;border:1px solid var(--linea2);background:var(--sup);
+  font-size:13.5px;font-weight:500;color:var(--tinta)}
+.chip b{color:var(--tenue);font-weight:400}
+.chip:hover{background:var(--sup2)}
+.chip[aria-pressed="true"],#s-confirmacion .chip[aria-pressed="true"],#s-usuarios .chip[aria-pressed="true"]{background:var(--suave);border-color:var(--suave);color:var(--accion-osc);font-weight:700}
+.chip[aria-pressed="true"] b,#s-confirmacion .chip[aria-pressed="true"] b,#s-usuarios .chip[aria-pressed="true"] b{color:var(--accion-osc)}
+#s-confirmacion .chip,#s-usuarios .chip{background:var(--sup);border:1px solid var(--linea2);color:var(--tinta);font-size:13.5px;font-weight:500;padding:0 13px}
+#s-confirmacion .chip:hover,#s-usuarios .chip:hover{background:var(--sup2)}
+#s-confirmacion .chip b,#s-usuarios .chip b{color:var(--tenue)}
+.chip:focus-visible{outline-color:var(--foco)}
+
+/* Tablas: hojas con filas clicables */
+thead th{background:var(--sup2);font-size:12.5px;font-weight:700;text-transform:none;letter-spacing:0;color:var(--t2);padding:0 12px;height:40px;border-bottom:1px solid var(--linea2)}
+tbody td{padding:8px 12px;border-bottom:1px solid var(--linea);font-size:14px}
+tbody tr.click,tbody tr[data-dane]{cursor:pointer}
+tbody tr.click:hover,tbody tr[data-dane]:hover{background:var(--suave2);box-shadow:inset 3px 0 0 var(--accion)}
+tbody tr.sel td{background:var(--suave2)}
+.scroll.alto thead th{box-shadow:inset 0 -1px 0 var(--linea2)}
+.vacio svg{color:var(--accion)}
+
+/* Campos */
+.campo label,.sg-campo > span{font-size:13px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--tinta);display:block;margin-bottom:5px}
+.campo input,.campo select,.campo textarea,.sg-campo input,.sg-campo select,.sg-campo textarea,.sel-lote select,.filtros select,.filtros input,.campo-v textarea,.au input{
+  width:100%;min-height:44px;border:1px solid var(--borde-campo);border-radius:8px;padding:0 12px;font:inherit;font-size:15px;background:var(--campo-bg);color:var(--tinta)}
+.campo textarea,.sg-campo textarea,.campo-v textarea{padding:10px 12px;min-height:80px}
+.sel-lote select,.filtros select,.filtros input{width:auto;min-height:36px;font-size:14px}
+.campo input:focus,.campo select:focus,.sg-campo input:focus,.sg-campo select:focus,.sg-campo textarea:focus,.campo-v textarea:focus,.au input:focus{
+  outline:3px solid var(--foco);outline-offset:1px;border-color:var(--foco)}
+table.edit input,table.edit select{min-height:34px;border-radius:6px;border-color:var(--borde-campo);background:var(--campo-bg);color:var(--tinta)}
+.sg-campo{display:block}
+
+/* Diálogo y avisos */
+.dlg-fondo{background:rgba(20,30,25,.5)}
+.dlg{border-radius:16px;box-shadow:0 12px 48px rgba(0,0,0,.35);background:var(--sup);color:var(--tinta)}
+.dlg h3{font-family:var(--f-ui);font-size:18px;font-weight:700;color:var(--accion-osc)}
+.aviso{background:var(--sup);border:0;border-left:4px solid var(--accion-token,var(--oro));border-radius:12px;box-shadow:var(--sombra-alta)}
+.aviso.ok{border-left-color:var(--ok-t)}
+.aviso.error{border-left-color:var(--no-t)}
+.saltar{border:2px solid var(--foco);border-radius:10px}
+
+/* Mapa 3D y tarjetas flotantes heredan el tono del SIGE */
+.ic-flota,.ic-vidrio{font-family:var(--f-ui)}
+
+/* ═══ 5. Pantalla de ingreso ═══ */
+#v-login .login{background:var(--fondo)}
+#v-login .mast{background:linear-gradient(160deg,#FFFFFF 0%,var(--suave2) 60%,var(--suave) 100%);color:var(--tinta)}
+#v-login .mast .eyebrow{color:var(--accion-osc);font-size:12px;font-weight:700;letter-spacing:.06em}
+#v-login .mast h1{font-family:var(--f-ui);font-weight:700;color:var(--accion-osc)}
+#v-login .mast .fecha{border-left-color:var(--accion);color:var(--t2)}
+#v-login .mast > svg g{stroke:var(--accion)}
+#v-login .contacto{color:var(--t2);border-top-color:var(--linea2)}
+#v-login .contacto b{color:var(--accion-osc);font-size:12px;letter-spacing:.06em}
+#v-login .contacto a{color:var(--accion-osc);border-bottom-color:var(--accion)}
+#v-login .acceso{background:transparent}
+#v-login .form{background:var(--sup);border-radius:16px;box-shadow:var(--sombra)}
+#v-login .form h2{font-size:22px;color:var(--accion-osc)}
+#v-login .form .b{min-height:44px;width:100%;border-radius:22px}
+.login-pasos li{font-size:12px}
+.login-pasos li.act,.login-pasos li.hecho{color:var(--accion-osc)}
+.login-pasos li::before{background:var(--linea2)}
+.login-pasos li.act::before,.login-pasos li.hecho::before{background:var(--accion)}
+
+/* ═══ 6. Celular ═══ */
+@media (max-width:880px){
+  .menu-movil{display:inline-flex}
+  .riel{background:var(--sup);box-shadow:var(--sombra-alta);padding:0 8px 16px 0}
+  .riel .marca{height:auto;padding:16px 16px 12px 18px;margin-bottom:6px;flex-direction:column;align-items:flex-start;gap:6px;border:0}
+  .riel .marca img{height:36px;width:auto}
+  .riel .marca span{font-size:12px;letter-spacing:.07em;color:var(--accion-osc)}
+  .riel a{min-height:44px}
+  .top{padding:8px 12px;gap:8px;background:var(--fondo);height:auto;min-height:56px}
+  .buscador{order:5;max-width:none;margin-left:0}
+  .lienzo{margin:0 8px 8px;border-radius:14px;background:var(--sup);padding:16px 14px 24px}
+  .pie-inst{margin:0 8px 8px;padding:8px}
+  .cab-vista h1{font-size:22px}
+  .b,.sg-btn{min-height:44px}
+  .b.mini,.sg-btn.mini{min-height:44px}
+  .chip,.sg-chip{min-height:44px}
+  .menu-movil{min-height:44px}
+  .riel a .cand{min-height:0}
+  .sel-lote select,.filtros select,.filtros input{min-height:44px}
+  table.edit input,table.edit select{min-height:44px}
+  .dlg{border-radius:14px}
+}
+@media (max-width:480px){
+  .yo > span:last-child{display:none}
+}
+
+/* ═══ 7. Clases sg-* para los módulos nuevos ═══ */
+.sg-panel{background:var(--sup);border-radius:16px;color:var(--tinta);padding:18px 24px 24px;min-width:0}
+.sg-titulo{margin:0;font-family:var(--f-ui);font-size:26px;line-height:1.2;font-weight:700;color:var(--accion-osc);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.sg-sub{margin:6px 0 0;color:var(--tenue);font-size:14px}
+.sg-ruta{font-size:13px;color:var(--tenue);display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:4px}
+.sg-ruta a{color:var(--tenue);text-decoration:none}
+.sg-ruta a:hover{color:var(--foco);text-decoration:underline}
+.sg-panel > .sg-titulo{padding-bottom:12px;border-bottom:1px solid var(--linea);margin-bottom:16px}
+
+.sg-chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.sg-chip{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 13px;border-radius:17px;border:1px solid var(--linea2);background:var(--sup);
+  font:inherit;font-size:13.5px;color:var(--tinta);cursor:pointer;white-space:nowrap;text-decoration:none}
+.sg-chip:hover{background:var(--sup2)}
+.sg-chip.on,.sg-chip[aria-pressed="true"]{background:var(--suave);border-color:var(--suave);font-weight:700;color:var(--accion-osc)}
+.sg-chip .c{font-variant-numeric:tabular-nums;color:var(--tenue);font-weight:400}
+.sg-chip.on .c,.sg-chip[aria-pressed="true"] .c{color:var(--accion-osc)}
+
+.sg-tabla{overflow-x:auto}
+table.sg-hoja{width:100%;border-collapse:collapse;font-size:14px}
+.sg-hoja th{position:sticky;top:0;background:var(--sup2);text-align:left;font-size:12.5px;font-weight:700;color:var(--t2);padding:0 12px;height:40px;
+  border-bottom:1px solid var(--linea2);white-space:nowrap;text-transform:none;letter-spacing:0}
+.sg-hoja td{padding:0 12px;height:48px;border-bottom:1px solid var(--linea);vertical-align:middle}
+.sg-hoja th.num,.sg-hoja td.num{text-align:right;font-variant-numeric:tabular-nums}
+.sg-hoja tbody tr{transition:background var(--t-rapida),box-shadow var(--t-rapida)}
+.sg-hoja tbody tr.click,.sg-hoja tbody tr[data-dane]{cursor:pointer}
+.sg-hoja tbody tr.click:hover,.sg-hoja tbody tr[data-dane]:hover{background:var(--suave2);box-shadow:inset 3px 0 0 var(--accion)}
+.sg-hoja tr.total td{font-weight:700;background:var(--sup2)}
+.sg-hoja td a{color:inherit;font-weight:600;text-decoration:none}
+.sg-hoja td a:hover{color:var(--foco);text-decoration:underline}
+
+.sg-ficha{border:1px solid var(--linea);border-radius:var(--r);padding:16px 18px;background:var(--sup);min-width:0}
+.sg-ficha h2,.sg-ficha h3{margin:0 0 10px;font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;color:var(--tinta)}
+dl.sg-datos{display:grid;grid-template-columns:minmax(0,1fr);gap:2px 14px;margin:0;font-size:14px}
+.sg-ficha{container-type:inline-size}
+@container (min-width:340px){dl.sg-datos{grid-template-columns:minmax(110px,150px) minmax(0,1fr);gap:8px 14px}}
+dl.sg-datos dt{color:var(--tenue)}
+dl.sg-datos dd{margin:0 0 8px;font-weight:600;overflow-wrap:anywhere}
+@container (min-width:340px){dl.sg-datos dd{margin:0}}
+
+.sg-cifras{display:flex;gap:10px;flex-wrap:wrap}
+.sg-cifra{flex:1;min-width:130px;background:var(--sup2);border-radius:10px;padding:12px 14px;min-width:0}
+.sg-cifras > .sg-cifra{min-width:130px}
+.sg-cifra b{display:block;font-size:28px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums;color:var(--tinta)}
+.sg-cifra span{display:block;font-size:13px;color:var(--tenue);margin-top:2px}
+.sg-cifra small{display:block;font-size:12px;color:var(--tenue);margin-top:2px}
+
+.sg-etiqueta{display:inline-flex;align-items:center;gap:6px;min-height:26px;padding:0 11px;border-radius:13px;font-size:13px;font-weight:600;white-space:nowrap;background:var(--gris-f);color:var(--gris-t)}
+.sg-etiqueta.ok{background:var(--ok-f);color:var(--ok-t)}
+.sg-etiqueta.no{background:var(--no-f);color:var(--no-t)}
+.sg-etiqueta.ambar{background:var(--ambar-f);color:var(--ambar-t)}
+.sg-etiqueta.gris{background:var(--gris-f);color:var(--gris-t)}
+
+.sg-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
+.sg-grid > *{grid-column:span 12;min-width:0}
+.sg-grid > .c1{grid-column:span 1}.sg-grid > .c2{grid-column:span 2}.sg-grid > .c3{grid-column:span 3}.sg-grid > .c4{grid-column:span 4}
+.sg-grid > .c5{grid-column:span 5}.sg-grid > .c6{grid-column:span 6}.sg-grid > .c7{grid-column:span 7}.sg-grid > .c8{grid-column:span 8}
+.sg-grid > .c9{grid-column:span 9}.sg-grid > .c10{grid-column:span 10}.sg-grid > .c11{grid-column:span 11}.sg-grid > .c12{grid-column:span 12}
+.sg-grid > .f2{grid-row:span 2}.sg-grid > .f3{grid-row:span 3}
+@media (max-width:860px){
+  .sg-grid{grid-template-columns:minmax(0,1fr)}
+  .sg-grid > *{grid-column:auto !important;grid-row:auto !important}
+}
+
+.sg-aviso{border-radius:10px;padding:12px 16px;font-size:14px;line-height:1.5;border:1px solid var(--linea);background:var(--sup2)}
+.sg-aviso.ok{background:var(--ok-f);color:var(--ok-t);border-color:transparent}
+.sg-aviso.no{background:var(--no-f);color:var(--no-t);border-color:transparent}
+.sg-aviso.ambar{background:var(--ambar-f);color:var(--ambar-t);border-color:transparent}
+.sg-vacio{padding:48px 24px;text-align:center;color:var(--tenue)}
+.sg-vacio b{display:block;color:var(--tinta);font-size:17px;margin-bottom:4px}
+.sg-tenue{color:var(--tenue)}
+.sg-n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.sg-oculto-visual{position:absolute !important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ═══ 8. Modo oscuro (solo el tablero): data-tema="oscuro" en su contenedor ═══
+   Tinte verde noche, inspirado en el tablero oscuro del Inventario TIC; los textos y acentos se aclaran para conservar AA. */
+[data-tema="oscuro"]{
+  --fondo:#0E1713; --sup:#15211B; --sup2:#1B2A23; --suave:#254236; --suave2:#1D3228; --linea:#2A3A32; --linea2:#41554A;
+  --tinta:#E8F0EB; --tenue:#A9B9B0; --t2:#C9D6CE;
+  --accion:#5FBF8C; --accion-osc:#8FD9B0; --sobre-accion:#08140E; --foco:#8CC4F0;
+  --ok-f:#17382A; --ok-t:#7ED6A4; --no-f:#431F1C; --no-t:#FFA79F; --ambar-f:#42330F; --ambar-t:#F4CB72; --gris-f:#26352D; --gris-t:#C5D2CA;
+  --borde-campo:#8A9B91; --oro-token:#F2B705; --campo-bg:#101B16; --pista:#2A3A32; --mapa-linea:#0E1713;
+  --rail:#1B2A23; --rail-alto:#254236;
+  --sombra:0 1px 2px rgba(0,0,0,.3),0 12px 28px rgba(0,0,0,.22); --sombra-alta:0 8px 30px rgba(0,0,0,.5);
+  background:var(--fondo);color:var(--tinta);color-scheme:dark;
+}
+[data-tema="claro"]{color-scheme:light}
+[data-tema="oscuro"] .p,[data-tema="oscuro"] .sg-ficha,[data-tema="oscuro"] .sg-panel{background:var(--sup);border-color:var(--linea)}
+[data-tema="oscuro"] .cab-vista h1{color:var(--accion-osc)}
+[data-tema="oscuro"] .b{color:var(--sobre-accion)}
+[data-tema="oscuro"] .b.sec,[data-tema="oscuro"] .sg-btn.sec{background:var(--sup2);color:var(--tinta);border-color:var(--linea2)}
+[data-tema="oscuro"] .b.peligro,[data-tema="oscuro"] .sg-btn.peligro{background:#C93A2E;color:#fff}
+[data-tema="oscuro"] .b:disabled,[data-tema="oscuro"] .sg-btn:disabled{background:var(--gris-f);color:var(--gris-t)}
+[data-tema="oscuro"] thead th,[data-tema="oscuro"] .sg-hoja th{background:var(--sup2);color:var(--t2)}
+[data-tema="oscuro"] .cifra,[data-tema="oscuro"] .sg-cifra{background:var(--sup2)}
+[data-tema="oscuro"] .chip,[data-tema="oscuro"] .sg-chip{background:var(--sup2);color:var(--tinta);border-color:var(--linea2)}
+[data-tema="oscuro"] .chip:hover,[data-tema="oscuro"] .sg-chip:hover{background:var(--suave2)}
+[data-tema="oscuro"] .chip[aria-pressed="true"],[data-tema="oscuro"] .sg-chip.on,[data-tema="oscuro"] .sg-chip[aria-pressed="true"]{background:var(--suave);border-color:var(--accion);color:var(--accion-osc)}
+[data-tema="oscuro"] a{color:var(--foco)}
+[data-tema="oscuro"] .esq{background:linear-gradient(90deg,#1B2A23 0%,#26352D 45%,#1B2A23 90%);background-size:300% 100%}
+
+/* ═══ 9. Respeto a «reducir movimiento» y a la impresión ═══ */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:1ms !important;animation-iteration-count:1 !important;transition-duration:1ms !important;scroll-behavior:auto !important}
+}
+@media print{
+  .shell{display:block}
+  .riel,.top,.menu-movil{display:none !important}
+  .lienzo{margin:0;border-radius:0;padding:0}
+}

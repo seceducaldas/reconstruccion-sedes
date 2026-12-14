@@ -18,6 +18,11 @@
   }
   function borrarLocal(){
     try { sessionStorage.removeItem(CLAVE_SESION); sessionStorage.removeItem(CLAVE_VISTA); } catch (err) {}
+    // Borrador del corte 2 (corte2.js): lleva datos personales de rectores y no debe sobrevivir al cierre de sesión.
+    try { clearTimeout(c2Temporizador); } catch (err) {} // un guardado pendiente lo volvería a escribir (si corte2.js aún no cargó, no existe)
+    try {
+      Object.keys(sessionStorage).filter(k => k.indexOf('c2_borrador_') === 0).forEach(k => sessionStorage.removeItem(k));
+    } catch (err) {}
   }
 
   // Vencimiento que viene firmado dentro del token (payload base64url).
@@ -42,22 +47,18 @@
     return !!lista.length && !lista.every(x => /^\d{12}$/.test(x));
   }
 
+  // S4 (2026-12-10): el responsable de sede que no es alcalde (rector) ya no tiene pantallas.
+  const sinAcceso = datos => !!datos && datos.rolBackend === 'RESPONSABLE_SEDE' && !esAlcalde(datos);
+
   function aplicarSesion(datos){
-    let clave = ROL_BACKEND_A_CLAVE[datos.rolBackend];
+    if (sinAcceso(datos)) return null;
+    const clave = datos.rolBackend === 'VERIFICADOR' ? claveDeVerificador(datos.area) : ROL_BACKEND_A_CLAVE[datos.rolBackend];
     if (!clave) return null;
-    if (CAMPANA_CONFIRMACION && esAlcalde(datos)) clave = 'alcalde';
     sesion = datos;
     rol = clave;
     ROLES[clave].nom = datos.nombre;
     ROLES[clave].ini = iniciales(datos.nombre);
     if (clave === 'alcalde') ROLES.alcalde.rot = `Alcalde · ${datos.alcance}`;
-    if (clave === 'resp'){
-      // Alcalde: el alcance es el municipio. Rector: lista de DANE de sede.
-      const lista = String(datos.alcance || '').split('|').map(x => x.trim()).filter(Boolean);
-      ROLES.resp.rot = lista.length && lista.every(x => /^\d{12}$/.test(x))
-        ? `Responsable de sede · ${lista.length} sede${lista.length === 1 ? '' : 's'}`
-        : `Responsable de sede · ${datos.alcance}`;
-    }
     return clave;
   }
 
@@ -66,7 +67,7 @@
     if (!g || !g.sesion || !g.sesion.token) return false;
     if (Date.now() > venceToken(g.sesion.token)) { borrarLocal(); return false; }
     correoActual = g.correo || '';
-    if (!aplicarSesion(g.sesion)) { borrarLocal(); return false; }
+    if (!aplicarSesion(g.sesion)) { const sin = sinAcceso(g.sesion); borrarLocal(); if (sin) avisar(MSG_SIN_ACCESO, 'error'); return false; }
     const v = leerLocal(CLAVE_VISTA) || {};
     vista = RUTA[v.vista] && v.vista !== 'login' ? v.vista : ROLES[rol].ve[0];
     muniActual = v.muniActual || null;
