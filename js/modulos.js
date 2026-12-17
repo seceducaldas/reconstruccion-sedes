@@ -1,5 +1,5 @@
 /* app/js/modulos.js — Navegación de los módulos del plan del 2026-11-30: ingreso nuevo (D-58), tablero (D-62), tabla del
-   plan (D-60), corte 2 y su avance (D-57, D-63), primer corte (D-56), cambio de contraseña y Copi (D-64).
+   plan (D-60), corte 2 y su avance (D-57, D-63), cortes (D-79), cambio de contraseña y Copi (D-64).
    Cada módulo vive en su archivo y se dibuja en su contenedor de index.html; aquí solo se decide cuándo.
    Script clásico: comparte el ámbito global con los demás; va justo antes de arranque.js. */
 
@@ -7,7 +7,7 @@
   let ingresoPintado = false; // la pantalla de ingreso se dibuja una vez por visita
   let copiListo = false;
 
-  const COPI_PANTALLA = { inicio: 'inicio', tablero3d: 'tablero', plan: 'tabla', corte2: 'corte2', avance2: 'corte2', corte1: 'corte1', historia: 'historia',
+  const COPI_PANTALLA = { inicio: 'inicio', tablero3d: 'tablero', plan: 'tabla', corte2: 'corte2', avance2: 'corte2', cortes: 'cortes', historia: 'historia',
     autoriza: 'autoriza', donantes: 'donantes', adopte: 'donantes', bitacora: 'bitacora',
     llamadas: 'llamadas', cifras: 'cifras', resumen: 'resumen' };
   const contModulo = id => document.getElementById(id);
@@ -17,7 +17,7 @@
     plan: () => pintarPlan(contModulo('cont-plan')),
     corte2: () => pintarCorte2(contModulo('cont-corte2')),
     avance2: () => pintarAvanceCorte2(contModulo('cont-avance2')),
-    corte1: () => pintarCorte1(contModulo('cont-corte1')),
+    cortes: () => pintarCortes(contModulo('cont-cortes')),
     historia: () => pintarHistoria(contModulo('cont-historia')),
     autoriza: () => pintarAutoriza(contModulo('cont-autoriza')),
     donantes: () => pintarDonantes(contModulo('cont-donantes')),
@@ -67,10 +67,12 @@
       aceptar: 'Salir sin guardar', peligro: true });
   }
 
-  // Gancho de los módulos (inicio_alcalde.js y otros) para ir a otra pantalla.
+  // Gancho de los módulos (inicio_alcalde.js y otros) para ir a otra pantalla. «cortes:c2» abre «Cortes» en esa pestaña (c1, c2 o dif).
   async function irA(v){
+    const [pantalla, pestana] = String(v).split(':'); v = pantalla;
     if (!sesion || !ROLES[rol].ve.includes(v)) { avisar('Esa pantalla no está disponible para su usuario.', 'info'); return; }
     if (!(await puedeSalirDeModulo(v))) return;
+    if (v === 'cortes' && pestana) ctAbrir(pestana);
     if (v === 'sedes' || v === 'inicio') { muniActual = null; daneActual = null; }
     vista = v;
     window.scrollTo(0, 0);

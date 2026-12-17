@@ -1,26 +1,53 @@
-/* Presentación de Copi para la alcaldía (2026-12-02).
-   La primera vez que entra un alcalde se abre a pantalla completa y hay que verla para continuar. Si el video no carga, se deja
-   seguir: los cuatro pasos quedan escritos al lado. Se vuelve a ver desde el menú del usuario (#btn-intro).
-   El video lo hace trabajoVideoReconstruccion/tools. INTRO_FRASES son los tiempos de su voz_intro/linea.json: si se rehace la
-   narración, se actualizan aquí.
+/* Presentaciones de Copi (2026-12-02; dos guías desde el 2026-12-17).
+   - Alcaldía: la primera vez que entra se abre a pantalla completa y hay que verla para continuar (cinco pasos del certificado).
+   - Planeación (verificador con área PLANEACION, D-82): se abre sola la primera vez y es obligatoria, como la de la alcaldía (2026-12-17); después se repite desde el menú y se puede cerrar.
+   Si el video no carga, se deja seguir: los pasos quedan escritos al lado. Se vuelve a ver desde el menú del usuario (#btn-intro).
+   Los videos los hace trabajoVideoReconstruccion/tools (voz_intro_alcaldia5, voz_planeacion). INTRO_GUIAS[...].frases son los
+   tiempos de su linea.json: si se rehace la narración, se actualizan aquí.
    Vista por usuario en localStorage «reco-intro-vista» (lista separada por «|»; «1» = no abrir nunca, para las capturas). */
-  const INTRO_CLAVE = 'reco-intro-vista', INTRO_VIDEO = 'video/intro_alcaldia.mp4?v=29', INTRO_POSTER = 'video/intro_alcaldia.jpg?v=29';
-  const INTRO_FRASES = [                                  // [inicio, fin, paso, subtítulo]
-    [0.60, 5.71, 0, '¡Hola! Soy Copi. En un minuto le muestro qué debe hacer aquí y dónde está cada cosa.'],
-    [6.16, 13.13, 0, 'La Secretaría de Educación necesita saber cómo van las obras en las sedes educativas de su municipio. Son cuatro pasos.'],
-    [13.88, 21.53, 1, 'Paso uno: abra cada sede y responda si tiene una obra. Si la tiene, cuente quién aporta, cuánto y en qué va.'],
-    [21.98, 26.61, 2, 'Paso dos: revise los datos de cada rector y corrija los que hayan cambiado.'],
-    [27.06, 32.98, 3, 'Paso tres: descargue la certificación en Word y pase el contenido al formato oficial de su alcaldía.'],
-    [33.43, 38.85, 4, 'Y paso cuatro: fírmela, escanéela y cárguela aquí en PDF. ¡Con eso termina!'],
-    [39.60, 44.87, 5, 'En el menú de la izquierda está todo: primero su tarea, y debajo lo que puede consultar.'],
-    [45.32, 50.93, 5, 'Puede guardar por partes y volver cuando quiera. Y si tiene dudas, haga clic en mí. ¡Empecemos!'],
-  ];
-  const INTRO_PASOS = [
-    ['Responder las sedes', 'Si tiene una obra, diga quién aporta, cuánto y en qué va.'],
-    ['Confirmar los rectores', 'Corrija los datos que hayan cambiado.'],
-    ['Descargar el Word', 'Pase el contenido al formato oficial de su alcaldía.'],
-    ['Firmar y cargar', 'Escanee la certificación firmada y súbala en PDF. Con eso termina.'],
-  ];
+  const INTRO_CLAVE = 'reco-intro-vista';
+  const INTRO_GUIAS = {
+    alcalde: {
+      video: 'video/intro_alcaldia.mp4?v=30', poster: 'video/intro_alcaldia.jpg?v=30', dur: 53.4, obligatoria: true,
+      titulo: 'Antes de empezar, vea qué debe hacer', aria: 'Copi explica los cinco pasos',
+      frases: [                                           // [inicio, fin, paso, subtítulo]
+        [0.60, 4.32, 0, '¡Hola! Soy Copi. En un minuto le muestro qué debe hacer aquí.'],
+        [4.77, 12.54, 0, 'La Secretaría de Educación necesita saber cómo van las obras en las sedes de su municipio. Son cinco pasos, en un solo certificado.'],
+        [13.29, 19.03, 1, 'Paso uno: diga quién responde: su nombre, su cargo, su teléfono y su correo.'],
+        [19.48, 27.09, 2, 'Paso dos: abra cada sede y responda si tiene una obra. Si la tiene, cuente quién aporta, cuánto y en qué va.'],
+        [27.54, 32.31, 3, 'Paso tres: revise los datos de cada rector y corrija los que hayan cambiado.'],
+        [32.76, 37.12, 4, 'Paso cuatro: escriba cuánto costaría reconstruir todas sus sedes.'],
+        [37.87, 44.67, 5, 'Y paso cinco: descargue el certificado, el alcalde lo firma y usted lo carga aquí en PDF. ¡Con eso termina!'],
+        [45.12, 50.96, 6, 'Puede guardar por partes y volver cuando quiera. Si tiene dudas, haga clic en mí. ¡Empecemos!'],
+      ],
+      pasos: [
+        ['Quién responde', 'Su nombre, su cargo, su teléfono y su correo.'],
+        ['Las sedes', 'Si tiene una obra, diga quién aporta, cuánto y en qué va.'],
+        ['Los rectores', 'Corrija los datos que hayan cambiado.'],
+        ['El valor estimado', 'Cuánto costaría reconstruir todas sus sedes.'],
+        ['El certificado', 'Descárguelo, el alcalde lo firma y usted lo carga en PDF.'],
+      ] },
+    planea: {
+      video: 'video/intro_planeacion.mp4?v=30', poster: 'video/intro_planeacion.jpg?v=30', dur: 43.3, obligatoria: true,
+      titulo: 'Copi le muestra la aplicación', aria: 'Copi muestra las pantallas de Planeación',
+      frases: [
+        [0.60, 5.13, 0, '¡Hola! Soy Copi. En un minuto le muestro cómo seguir la reconstrucción desde aquí.'],
+        [5.78, 11.01, 1, 'En Inicio está lo del día: cuántas alcaldías ya certificaron y cuáles van atrasadas.'],
+        [11.46, 17.59, 2, 'En Avance por municipio ve en qué va cada alcaldía, y la Lista de llamadas le dice a quién llamar hoy.'],
+        [18.04, 23.94, 3, 'En la Tabla del plan puede corregir los datos del plan y de los rectores. Cada cambio queda registrado.'],
+        [24.39, 32.26, 4, 'El Tablero de Caldas muestra todo el departamento: una torre por municipio y un ladrillo por sede. Con un clic baja hasta la sede.'],
+        [33.01, 36.88, 5, 'En Cortes compara el primer corte con el segundo y ve qué cambió.'],
+        [37.33, 40.83, 6, 'Si tiene dudas, haga clic en mí. ¡Manos a la obra!'],
+      ],
+      pasos: [
+        ['Inicio', 'Cuántas alcaldías certificaron y cuáles van atrasadas.'],
+        ['Avance y llamadas', 'En qué va cada alcaldía y a quién llamar hoy.'],
+        ['Tabla del plan', 'Corrija datos del plan y de los rectores; todo queda registrado.'],
+        ['Tablero de Caldas', 'Una torre por municipio y un ladrillo por sede.'],
+        ['Cortes', 'Qué cambió entre el primer y el segundo corte.'],
+      ] },
+  };
+  const introGuia = () => INTRO_GUIAS[rol] || null;
   let introVentana = null;
 
   const introQuien = () => String((typeof correoActual === 'string' && correoActual) || (sesion && sesion.nombre) || 'alcaldia').toLowerCase();
@@ -36,7 +63,8 @@
 
   /* Se llama al entrar y al retomar la sesión. */
   function introSiFalta(){
-    if (sesion && rol === 'alcalde' && !introVista()) introAbrir(true);
+    const g = introGuia();
+    if (sesion && g && !introVista()) introAbrir(g.obligatoria);
   }
   function introCerrar(){
     if (!introVentana) return;
@@ -46,30 +74,31 @@
   }
 
   function introAbrir(obligatoria){
+    const G = introGuia(); if (!G) return;
     introCerrar();
     const d = document.createElement('dialog');
     d.className = 'intro'; d.setAttribute('aria-labelledby', 'intro-tit');
     d.innerHTML = `
       <div class="intro-caja">
         <header class="intro-cab">
-          <h2 id="intro-tit">${obligatoria ? 'Antes de empezar, vea qué debe hacer' : 'Presentación de Copi'}</h2>
+          <h2 id="intro-tit">${obligatoria || !G.obligatoria ? G.titulo : 'Presentación de Copi'}</h2>
           ${obligatoria ? '' : `<button type="button" class="intro-x" aria-label="Cerrar">${ic('cerrar')}</button>`}
         </header>
         <div class="intro-cine">
-          <video playsinline preload="auto" poster="${INTRO_POSTER}" src="${INTRO_VIDEO}" aria-label="Copi explica los cuatro pasos"></video>
+          <video playsinline preload="auto" poster="${G.poster}" src="${G.video}" aria-label="${G.aria}"></video>
           <button type="button" class="intro-play"><i aria-hidden="true"></i><span>Ver la explicación (1 minuto)</span></button>
         </div>
-        <div class="intro-barra"><progress max="1" value="0" aria-label="Avance del video"></progress><span class="intro-t">0:53</span>
-          <button type="button" class="intro-pausa" hidden>Pausar</button></div>
+        <div class="intro-barra"><progress max="1" value="0" aria-label="Avance del video"></progress><span class="intro-t">${introHora(G.dur)}</span>
+          <button type="button" class="intro-pausa intro-atras" hidden aria-label="Devolver 10 segundos">‹ 10 s</button><button type="button" class="intro-pausa" hidden>Pausar</button></div>
         <p class="intro-sub" aria-hidden="true"></p>
-        <ol class="intro-pasos">${INTRO_PASOS.map(([t, s], i) => `<li data-paso="${i + 1}"><i aria-hidden="true">${i + 1}</i><span><b>${t}</b><small>${s}</small></span></li>`).join('')}</ol>
+        <ol class="intro-pasos">${G.pasos.map(([t, s], i) => `<li data-paso="${i + 1}"><i aria-hidden="true">${i + 1}</i><span><b>${t}</b><small>${s}</small></span></li>`).join('')}</ol>
         <footer class="intro-pie"><p class="intro-nota" role="status"></p>
           <button type="button" class="sg-btn prim intro-sigue">${obligatoria ? 'Empezar' : 'Cerrar'}</button></footer>
       </div>`;
-    const $ = s => d.querySelector(s), v = $('video'), play = $('.intro-play'), pausa = $('.intro-pausa'), sigue = $('.intro-sigue'), nota = $('.intro-nota'), sub = $('.intro-sub');
+    const $ = s => d.querySelector(s), v = $('video'), play = $('.intro-play'), pausa = $('.intro-pausa:not(.intro-atras)'), atras = $('.intro-atras'), sigue = $('.intro-sigue'), nota = $('.intro-nota'), sub = $('.intro-sub');
     let libre = !obligatoria, visto = 0, reloj = 0;
     const liberar = tx => { libre = true; sigue.disabled = false; nota.textContent = tx || ''; clearTimeout(reloj); };
-    const falla = () => { if (introVentana !== d) return; v.pause(); d.classList.add('sin-video'); liberar('El video no cargó. Lea los cuatro pasos y continúe.'); };
+    const falla = () => { if (introVentana !== d) return; v.pause(); d.classList.add('sin-video'); liberar('El video no cargó. Lea los pasos y continúe.'); };
     sigue.disabled = !libre;
     if (!libre) nota.textContent = 'Podrá empezar cuando termine el video.';
 
@@ -81,7 +110,8 @@
     play.addEventListener('click', tocar);
     v.addEventListener('click', () => v.paused ? tocar() : v.pause());
     pausa.addEventListener('click', () => v.paused ? tocar() : v.pause());
-    v.addEventListener('play', () => { play.hidden = true; pausa.hidden = false; pausa.textContent = 'Pausar'; });
+    atras.addEventListener('click', () => { v.currentTime = Math.max(0, v.currentTime - 10); });   // devolver siempre se puede; adelantar, solo hasta lo ya visto
+    v.addEventListener('play', () => { play.hidden = true; pausa.hidden = false; atras.hidden = false; pausa.textContent = 'Pausar'; });
     v.addEventListener('pause', () => { pausa.textContent = 'Seguir'; });
     v.addEventListener('error', falla);
     let parado = 0;
@@ -89,15 +119,15 @@
     v.addEventListener('playing', () => clearTimeout(parado));
     v.addEventListener('seeking', () => { if (!libre && v.currentTime > visto + 1) v.currentTime = visto; });
     v.addEventListener('timeupdate', () => {
-      const t = v.currentTime, dur = v.duration || 53.3;
+      const t = v.currentTime, dur = v.duration || G.dur;
       if (!v.seeking) visto = Math.max(visto, t);
       $('progress').value = t / dur; $('.intro-t').textContent = introHora(Math.max(0, dur - t));
-      const f = INTRO_FRASES.find(x => t >= x[0] - 0.15 && t <= x[1] + 0.4);
+      const f = G.frases.find(x => t >= x[0] - 0.15 && t <= x[1] + 0.4);
       const tx = f ? f[3] : ''; if (f && sub.textContent !== tx) sub.textContent = tx;
-      const paso = (INTRO_FRASES.filter(x => t >= x[0] - 0.3).pop() || [0, 0, 0])[2];
+      const paso = (G.frases.filter(x => t >= x[0] - 0.3).pop() || [0, 0, 0])[2];
       d.querySelectorAll('.intro-pasos li').forEach(li => { const n = +li.dataset.paso; li.classList.toggle('on', n === paso); li.classList.toggle('hecho', paso > n); });
     });
-    v.addEventListener('ended', () => { liberar('Listo. Puede volver a verla desde el menú de su usuario.'); pausa.hidden = true; play.hidden = false; play.querySelector('span').textContent = 'Ver otra vez'; sigue.focus(); });
+    v.addEventListener('ended', () => { liberar('Listo. Puede volver a verla desde el menú de su usuario.'); pausa.hidden = true; atras.hidden = true; play.hidden = false; play.querySelector('span').textContent = 'Ver otra vez'; sigue.focus(); });
     const salirDe = () => { if (!libre) return; introMarcar(); introCerrar(); };
     sigue.addEventListener('click', salirDe);
     if ($('.intro-x')) $('.intro-x').addEventListener('click', salirDe);

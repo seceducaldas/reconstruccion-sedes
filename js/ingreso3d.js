@@ -4,6 +4,8 @@
    ingEscena3D(caja, {quieta, centroX}) → {destruir(), celebrar(), encuadrar()}
      caja     elemento donde se pone el lienzo (lo llena; el fondo CSS de la caja es el respaldo).
      quieta   true = un solo cuadro, el final, sin animación (prefers-reduced-motion).
+     guia     (Historia, 2026-12-16) función(dt) que manda la escena: {t, luces, am, caida, limpia, grua, sismo, az, el, dist, cambia}.
+     subir    (Tablero) función que devuelve cuánto se sube la escena, en fracción del alto.
      centroX  función que devuelve en qué fracción del ancho (0 a 1) debe quedar la escuela, según dónde esté la tarjeta.
 
    Qué se ve: el relieve de Caldas en bloques (data/caldas3d.json), mirado desde el norte, con el Nevado del Ruiz al fondo y
@@ -15,7 +17,7 @@
     const DUR = 7.6;                       // segundos que tarda en armarse
     const tirar = [];                      // lo que hay que soltar al salir
     let vivo = true, T = null, ren = null, esc = null, cam = null, raf = 0, reloj = 0, ultimo = 0, perdido = false, respaldo = 0;
-    let mx = 0, my = 0, sx = 0, sy = 0, fiesta = -9, pr = 1, lentos = 0, medidos = 0, cuadro = null;
+    let mx = 0, my = 0, sx = 0, sy = 0, fiesta = -9, tv = 20, pr = 1, lentos = 0, medidos = 0, cuadro = null;
     const ESC = { x: 0, y: 0, z: 0 };      // centro del patio de la escuela
 
     /* ── utilidades ── */
@@ -286,7 +288,7 @@
     }
 
     function hacerCielo(){
-      const S = { am: U.am, t: U.t, dsol: { value: new T.Vector3(-.13, .02, -1).normalize() } };
+      const S = { am: U.am, t: U.ta, dsol: { value: new T.Vector3(-.13, .02, -1).normalize() } };
       const cielo = new T.Mesh(new T.SphereGeometry(400, 32, 20), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: S,
         vertexShader: 'varying vec3 d; void main(){ d=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
         fragmentShader: `varying vec3 d; uniform float am,t; uniform vec3 dsol;
@@ -303,7 +305,7 @@
       const tx = ruido(); U.tirar.push(tx); U.nubes = [];
       const gn = new T.PlaneGeometry(700, 700).rotateX(-Math.PI / 2);
       for (let k = 0; k < 4; k++){
-        const m = new T.Mesh(gn, new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { tx: { value: tx }, t: U.t, am: U.am, k: { value: k / 3 }, dsol: S.dsol },
+        const m = new T.Mesh(gn, new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { tx: { value: tx }, t: U.ta, am: U.am, k: { value: k / 3 }, dsol: S.dsol },
           vertexShader: 'varying vec3 w; void main(){ vec4 p=modelMatrix*vec4(position,1.); w=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }',
           fragmentShader: `varying vec3 w; uniform sampler2D tx; uniform float t,am,k; uniform vec3 dsol;
             void main(){ vec2 p=w.xz*.0085; float a=texture2D(tx,p+vec2(t*.0016,t*.0007)).r, b=texture2D(tx,p*2.7-vec2(t*.0021,0.)).r; float n=a*.68+b*.32;
@@ -318,7 +320,7 @@
       // Polvo dorado cerca de la cámara
       const n = 70, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) p.set([(azar() - .5) * 34, 4 + azar() * 12, -6 + azar() * 22], i * 3);
       const gp = new T.BufferGeometry(); gp.setAttribute('position', new T.BufferAttribute(p, 3));
-      polvo = new T.Points(gp, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { t: U.t, tam: U.tam, am: U.am, tex: { value: U.brillo } },
+      polvo = new T.Points(gp, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { t: U.ta, tam: U.tam, am: U.am, tex: { value: U.brillo } },
         vertexShader: 'uniform float t,tam; varying float a; void main(){ vec3 q=position; q.x+=sin(t*.23+position.z)*1.4; q.y+=sin(t*.31+position.x*2.)*.8; a=.35+.65*abs(sin(t*.6+position.x*3.)); vec4 p=modelViewMatrix*vec4(q,1.); gl_Position=projectionMatrix*p; gl_PointSize=tam*150./-p.z; }',
         fragmentShader: 'uniform sampler2D tex; uniform float am; varying float a; void main(){ float g=texture2D(tex,gl_PointCoord).a; gl_FragColor=vec4(vec3(1.,.8,.4)*g*a*am*.55,1.); }' }));
       polvo.frustumCulled = false; polvo.renderOrder = 8; esc.add(polvo);
@@ -335,7 +337,7 @@
       pr = Math.min(window.devicePixelRatio || 1, 1.75);
       ren.setPixelRatio(pr); ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap; ren.toneMapping = T.AgXToneMapping; ren.toneMappingExposure = 1.12;
       m4 = new T.Matrix4(); q4 = new T.Quaternion(); eu = new T.Euler(); v1 = new T.Vector3(); v2 = new T.Vector3();
-      Object.assign(U, { t: { value: 0 }, am: { value: 0 }, tam: { value: 1 }, fiesta: { value: 0 }, bruma: { value: new T.Vector3() }, brillo: brillo(), tirar: [], grupo: new T.Group() }); U.tirar.push(U.brillo);
+      Object.assign(U, { t: { value: 0 }, ta: { value: 0 }, am: { value: 0 }, tam: { value: 1 }, fiesta: { value: 0 }, bruma: { value: new T.Vector3() }, brillo: brillo(), tirar: [], grupo: new T.Group() }); U.tirar.push(U.brillo);
       esc = new T.Scene(); esc.fog = new T.Fog(0x2c5747, 34, 150);
       cam = new T.PerspectiveCamera(30, 1, .5, 900);
       hemi = new T.HemisphereLight(0xcfe6d6, 0x3d5a41, 1); esc.add(hemi);
@@ -348,6 +350,8 @@
       cv.addEventListener('webglcontextlost', alPerder); cv.addEventListener('webglcontextrestored', alVolver);
       addEventListener('resize', encuadrar); document.addEventListener('visibilitychange', alVer);
       if (!quieta) addEventListener('pointermove', alMover, { passive: true });
+      // Fuera de la vista (página desplazada) no se gasta: se retoma al volver.
+      if (window.IntersectionObserver){ U.io = new IntersectionObserver(e => { U.fuera = !e[e.length - 1].isIntersecting; if (!U.fuera){ ultimo = 0; pedir(); } }); U.io.observe(caja); }
       if (window.ResizeObserver){ U.ro = new ResizeObserver(encuadrar); U.ro.observe(caja); }
       encuadrar();
       if (quieta){ reloj = 40; pose(0); ren.render(esc, cam); caja.classList.add('con3d'); }
@@ -359,7 +363,7 @@
       const w = caja.clientWidth, h = caja.clientHeight; if (!w || !h) return;
       ren.setPixelRatio(pr); ren.setSize(w, h, false); cam.aspect = w / h; U.tam.value = h * pr / 760 * (w < 700 ? 1.5 : 1);
       const cx = op.centroX ? op.centroX(w) : .5;
-      cam.setViewOffset(w, h, Math.round((.5 - cx) * w), 0, w, h);
+      cam.setViewOffset(w, h, Math.round((.5 - cx) * w), Math.round((op.subir ? op.subir(w) : 0) * h), w, h);   // subir: fracción del alto
       U.cerca = w / h * cx * 2;                                        // ancho libre a la izquierda de la tarjeta, en altos de pantalla
       if (caja.classList.contains('con3d')){ pose(0); ren.render(esc, cam); }   // cambiar el tamaño borra el lienzo: se pinta de una vez
     }
@@ -369,14 +373,14 @@
     const alVolver = () => { perdido = false; caja.classList.remove('sin3d'); caja.classList.add('con3d'); if (quieta) encuadrar(); else pedir(); };
     // Si el navegador frena las animaciones (panel lateral, ahorro de energía), el respaldo pinta igual cada 350 ms.
     function pedir(){
-      if (raf || !vivo || perdido || document.hidden || quieta) return;
+      if (raf || !vivo || perdido || document.hidden || quieta || U.fuera) return;
       raf = requestAnimationFrame(bucle); clearTimeout(respaldo);
       respaldo = setTimeout(() => { if (raf){ cancelAnimationFrame(raf); bucle(performance.now()); } }, 350);
     }
     function bucle(ms){
       raf = 0; if (!vivo || perdido || document.hidden) return;
       const dt = ultimo ? (ms - ultimo) / 1000 : .034;                    // más de .03: con .016 el ahorro de abajo se saltaba todos los cuadros al volver a la pestaña
-      if (reloj > DUR + 2 && dt < .03 && fiesta < -5){ pedir(); return; }  // ya armada, basta con ~30 cuadros por segundo
+      if ((op.guia ? U.quieto : reloj > DUR + 2) && dt < .03 && fiesta < -5){ pedir(); return; }  // ya armada, basta con ~30 cuadros por segundo
       ultimo = ms; reloj += Math.min(dt, medidos > 6 ? 1.5 : .12);     // al comienzo el equipo compila: no se salta nada
       pose(Math.min(dt, .12)); ren.render(esc, cam);
       // Equipo lento: menos resolución y, si no alcanza, sombras fijas
@@ -386,8 +390,9 @@
 
     /* ── un cuadro ── */
     function pose(dt){
-      const t = reloj, fin = t > DUR + 1.6;
-      U.t.value = t; const am = U.am.value = suave(.6, 8, t); const f = U.fiesta.value = lim(1 - Math.abs(t - fiesta - .7) / .9, 0, 1);
+      const g = op.guia ? op.guia(dt) : null; if (g){ tv += dt; reloj = g.t; U.quieto = !g.cambia && !g.sismo; }
+      const t = reloj, ta = g ? tv : t, tt = g ? 40 : t, fin = !g && t > DUR + 1.6;   // t arma la escuela; ta mueve nubes y bandera; tt, el terreno
+      U.t.value = g ? g.luces : t; U.ta.value = ta; const am = U.am.value = g ? g.am : suave(.6, 8, t); const f = U.fiesta.value = lim(1 - Math.abs(t - fiesta - .7) / .9, 0, 1);
       // Luz: de la madrugada al amanecer
       esc.fog.color.set(0x3a6250).lerp(U.niebla || (U.niebla = C('#F0C078')), am); esc.fog.near = 36; esc.fog.far = 205 - 10 * am;
       sol.intensity = .35 + am * 4.9; sol.color.set(0x9fc7b8).lerp(U.cSol || (U.cSol = C('#FFC27A')), suave(0, .7, am));
@@ -396,43 +401,57 @@
       // Terreno: sube en onda desde la escuela
       if (!U.terListo){
         const a = terreno.instanceMatrix.array; let falta = false;
-        for (let i = 0; i < terY.length; i++){ const q = lim((t - terD[i] + .25) / 1.1, 0, 1); if (q < 1) falta = true; a[i * 16 + 13] = terY[i] - 7 * Math.pow(1 - q, 3); }
+        for (let i = 0; i < terY.length; i++){ const q = lim((tt - terD[i] + .25) / 1.1, 0, 1); if (q < 1) falta = true; a[i * 16 + 13] = terY[i] - 7 * Math.pow(1 - q, 3); }
         terreno.instanceMatrix.needsUpdate = true; U.terListo = !falta;
       }
-      if (!fin || !U.armada){
-        piezas.forEach((p, i) => {
+      if (g && g.cambia) escombros(g);
+      if (g ? !U.armada : (!fin || !U.armada)){
+        if (!g) piezas.forEach((p, i) => {
           if (p.ok) return; const q = lim((t - p.t0) / p.dur, 0, 1), e = rebota(q); if (q >= 1) p.ok = 1;
           eu.set(p.rx + (1 - q) * .5, p.ry + (1 - q) * .7, 0); q4.setFromEuler(eu); const s = q <= 0 ? 0 : Math.min(1, q * 3.2);
           m4.compose(v1.set(p.x, p.y + (1 - e) * p.caida, p.z), q4, v2.set(p.w * s, p.h * s, p.d * s)); mallaP.setMatrixAt(i, m4);
         }); mallaP.instanceMatrix.needsUpdate = true;
-        casD.forEach((p, i) => { const s = rebota(lim((t - p.t0 + .5) / .6, 0, 1)); m4.makeScale(p.w * s, p.al * s, p.w * s); m4.setPosition(p.x, p.y - p.al / 2 * (1 - s), p.z); casitas.setMatrixAt(i, m4); }); casitas.instanceMatrix.needsUpdate = true;
-        arbD.forEach((p, i) => { const s = p.s * rebota(lim((t - p.t0) / .7, 0, 1)); m4.makeScale(s, s * 1.1, s); m4.setPosition(p.x, p.y + .95 * s, p.z); arboles[0].setMatrixAt(i, m4); m4.makeScale(s, s, s); m4.setPosition(p.x, p.y + .3 * s, p.z); arboles[1].setMatrixAt(i, m4); }); arboles.forEach(m => m.instanceMatrix.needsUpdate = true);
-        U.armada = fin;
+        casD.forEach((p, i) => { const s = rebota(lim((tt - p.t0 + .5) / .6, 0, 1)); m4.makeScale(p.w * s, p.al * s, p.w * s); m4.setPosition(p.x, p.y - p.al / 2 * (1 - s), p.z); casitas.setMatrixAt(i, m4); }); casitas.instanceMatrix.needsUpdate = true;
+        arbD.forEach((p, i) => { const s = p.s * rebota(lim((tt - p.t0) / .7, 0, 1)); m4.makeScale(s, s * 1.1, s); m4.setPosition(p.x, p.y + .95 * s, p.z); arboles[0].setMatrixAt(i, m4); m4.makeScale(s, s, s); m4.setPosition(p.x, p.y + .3 * s, p.z); arboles[1].setMatrixAt(i, m4); }); arboles.forEach(m => m.instanceMatrix.needsUpdate = true);
+        U.armada = fin || !!g;
       }
       // Ventanas y luz del corredor
-      const lz = suave(5.2, 7.4, t); if (t > 3.2 && !U.vid){ U.vid = 1; U.grupo.children.forEach(m => { if (m.userData.vid) m.visible = true; }); }
+      const lz = g && g.caida ? 0 : suave(5.2, 7.4, t); const vd = t > 3.2 && !(g && g.caida > .3); if (vd !== !!U.vid){ U.vid = vd; U.grupo.children.forEach(m => { if (m.userData.vid) m.visible = vd; }); }
       vidrios.color.setRGB(.05 + 1.05 * lz, .09 + .62 * lz, .07 + .16 * lz); luz.intensity = lz * (13 + 10 * f);
       // Bandera: sube y ondea
-      const sb = suave(5.9, 7.5, t); bandera.visible = t > 5.8; bandera.position.y = 1.6 + 3.35 * sb;
-      if (bandera.visible){ const a = bandera.geometry.attributes.position.array; for (let i = 0; i < a.length; i += 3){ const x = banPos[i], k = x / 2.4; a[i + 2] = Math.sin(x * 2.5 - t * 4.2) * .26 * k + Math.sin(x * 5 - t * 6 + banPos[i + 1]) * .05 * k; a[i + 1] = banPos[i + 1] - k * k * .18 + Math.sin(x * 2 - t * 4.2) * .05 * k; } bandera.geometry.attributes.position.needsUpdate = true; bandera.geometry.computeVertexNormals(); }
+      const sb = suave(5.9, 7.5, t); bandera.visible = t > 5.8 && !(g && g.caida > .02); bandera.position.y = 1.6 + 3.35 * sb;
+      if (bandera.visible){ const a = bandera.geometry.attributes.position.array; for (let i = 0; i < a.length; i += 3){ const x = banPos[i], k = x / 2.4; a[i + 2] = Math.sin(x * 2.5 - ta * 4.2) * .26 * k + Math.sin(x * 5 - ta * 6 + banPos[i + 1]) * .05 * k; a[i + 1] = banPos[i + 1] - k * k * .18 + Math.sin(x * 2 - t * 4.2) * .05 * k; } bandera.geometry.attributes.position.needsUpdate = true; bandera.geometry.computeVertexNormals(); }
       // Grúa
-      const sg = sale(lim((t - .2) / 1.5, 0, 1)); grua.position.y = -11 * (1 - sg);
-      U.brazo.rotation.y = fin ? -.35 + Math.sin(t * .22) * .5 : -.2 + Math.sin(t * 1.05) * .42;
-      const lc = 2.6 + Math.sin(t * (fin ? .4 : 1.5)) * 1.1; carga.position.x = 5.6 + Math.sin(t * .5) * 1.5; U.cable.scale.y = lc; U.bq.position.y = -lc - .2; carga.rotation.z = Math.sin(t * 1.3) * .03;
+      const sg = g ? g.grua : sale(lim((t - .2) / 1.5, 0, 1)); grua.visible = sg > .01; grua.position.y = -11 * (1 - sg);
+      U.brazo.rotation.y = fin || g ? -.35 + Math.sin(ta * .22) * .5 : -.2 + Math.sin(t * 1.05) * .42;
+      const lc = 2.6 + Math.sin(ta * (fin || g ? .4 : 1.5)) * 1.1; carga.position.x = 5.6 + Math.sin(ta * .5) * 1.5; U.cable.scale.y = lc; U.bq.position.y = -lc - .2; carga.rotation.z = Math.sin(ta * 1.3) * .03;
       // Aves
-      aves.forEach(a => { const u = a.userData, k = ((t * 1.1 + 9) % 70) - 22; a.position.set(26 - k * 1.1 + u.dx, 14.5 + u.dy + Math.sin(t * .5 + u.f) * .4, -22 + u.dz); a.rotation.y = 1.4; const p = a.geometry.attributes.position; const y = Math.sin(t * 7 + u.f) * .34; p.setY(1, y); p.setY(5, y); p.needsUpdate = true; });
+      aves.forEach(a => { const u = a.userData, k = ((ta * 1.1 + 9) % 70) - 22; a.position.set(26 - k * 1.1 + u.dx, 14.5 + u.dy + Math.sin(ta * .5 + u.f) * .4, -22 + u.dz); a.rotation.y = 1.4; const p = a.geometry.attributes.position; const y = Math.sin(t * 7 + u.f) * .34; p.setY(1, y); p.setY(5, y); p.needsUpdate = true; });
       // Cámara: se acerca mientras se arma y sigue un poco al mouse
       const e = sale(lim(t / (DUR + 1), 0, 1)), k = 1 - Math.exp(-dt * 2.4); sx += (mx - sx) * k; sy += (my - sy) * k;
-      const abre = lim(1.5 / (U.cerca || 1.5), .86, 1.75), dist = (31 + 12 * (1 - e)) * abre - f * 2.2;
-      const az = .2 + (1 - e) * .34 + Math.sin(t * .09) * .022 + sx * .05, el = .15 + (1 - e) * .12 - sy * .02;
+      const abre = lim(1.5 / (U.cerca || 1.5), .86, 1.75), dist = (g ? g.dist : 31 + 12 * (1 - e)) * abre - f * 2.2;
+      const az = (g ? g.az : .2 + (1 - e) * .34) + Math.sin(ta * .09) * .022 + sx * .05, el = (g ? g.el : .15 + (1 - e) * .12) - sy * .02;
       v1.set(0, ESC.y + 5.6, -1);
       cam.position.set(v1.x + Math.sin(az) * Math.cos(el) * dist, v1.y + Math.sin(el) * dist - 1.2, v1.z + Math.cos(az) * Math.cos(el) * dist); cam.lookAt(v1);
+      if (g && g.sismo){ const s = g.sismo; cam.position.x += Math.sin(ta * 47) * .22 * s; cam.position.y += Math.sin(ta * 61 + 1) * .16 * s; cam.rotation.z += Math.sin(ta * 39) * .008 * s; U.grupo.position.x = ESC.x + Math.sin(ta * 53) * .1 * s; }
+    }
+
+    /* La escuela de la Historia: caida = cuánto se desplomó (0 a 1); limpia = cuánto se retiró de los escombros. */
+    function escombros(g){
+      piezas.forEach((p, i) => {
+        if (!p.r) p.r = [azar(), azar(), azar(), azar()];
+        const q = lim((g.t - p.t0) / p.dur, 0, 1), e = rebota(q), s = (q <= 0 ? 0 : Math.min(1, q * 3.2)) * (1 - g.limpia);
+        // Se cae lo alto: la cubierta y la parte de arriba de los muros; lo bajo queda en pie.
+        const alto = lim((p.y - .9 + p.r[0] * 1.1) / 1.6, 0, 1), k = suave(p.r[1] * .45, .55 + p.r[1] * .45, g.caida) * alto, piso = .12 + p.r[2] * .55;
+        eu.set(p.rx + (1 - q) * .5 + k * (p.r[0] - .5) * 3, p.ry + (1 - q) * .7 + k * (p.r[3] - .5) * 2.4, k * (p.r[2] - .5) * 2.6); q4.setFromEuler(eu);
+        m4.compose(v1.set(p.x + k * (p.r[3] - .5) * 2.2, p.y + (1 - e) * p.caida + (piso - p.y) * k * k, p.z + k * (p.r[0] - .35) * 2.6), q4, v2.set(p.w * s, p.h * s, p.d * s)); mallaP.setMatrixAt(i, m4);
+      }); mallaP.instanceMatrix.needsUpdate = true;
     }
 
     function destruir(){
       if (!vivo) return; vivo = false; clearTimeout(respaldo); cancelAnimationFrame(raf); raf = 0;
       removeEventListener('resize', encuadrar); removeEventListener('pointermove', alMover); document.removeEventListener('visibilitychange', alVer);
-      if (U.ro) U.ro.disconnect();
+      if (U.ro) U.ro.disconnect(); if (U.io) U.io.disconnect();
       if (esc) esc.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.isLight && o.dispose) o.dispose(); });
       (U.tirar || []).forEach(x => x.dispose());
       if (ren){ cuadro.removeEventListener('webglcontextlost', alPerder); cuadro.removeEventListener('webglcontextrestored', alVolver); ren.dispose(); ren.forceContextLoss(); }

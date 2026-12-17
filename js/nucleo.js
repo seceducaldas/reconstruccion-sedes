@@ -17,14 +17,12 @@
     hallazgos:['hallazgos', 's-hallazgos', '<span>Administración</span><span class="sep">›</span><span class="hoy">Hallazgos</span>'],
     usuarios: ['usuarios', 's-usuarios', '<span>Administración</span><span class="sep">›</span><span class="hoy">Usuarios</span>'],
     lotes:    ['lotes', 's-lotes', '<span>Administración</span><span class="sep">›</span><span class="hoy">Lotes</span>'],
-    // D-48: la pantalla del alcalde y el avance que ve la Secretaría.
-    confirmaciones:['confirmaciones', 's-confirmaciones', ''],
     // Plan del 2026-11-30: corte 2, tabla del plan, tablero y primer corte (modulos.js los dibuja).
     tablero3d:['tablero3d', 's-tablero3d', '<span class="hoy">Tablero</span>'],
     plan:     ['plan', 's-plan', '<span class="hoy">Tabla del plan</span>'],
-    corte2:   ['corte2', 's-corte2', '<span class="hoy">Corte 2</span>'],
+    corte2:   ['corte2', 's-corte2', '<span class="hoy">Su tarea</span>'],
     avance2:  ['avance2', 's-avance2', '<span>Seguimiento</span><span class="sep">›</span><span class="hoy">Avance por municipio</span>'],
-    corte1:   ['corte1', 's-corte1', '<span class="hoy">Primer corte</span>'],
+    cortes:   ['cortes', 's-cortes', '<span class="hoy">Cortes</span>'],
     historia: ['historia', 's-historia', '<span class="hoy">Historia de la reconstrucción</span>'],
     clave:    ['clave', 's-clave', '<span class="hoy">Cambiar contraseña</span>'],
     // Plan por fases del 2026-12-04: autorización de sedes, donantes, mapa y bitácora.
@@ -38,7 +36,7 @@
     resumen:  ['resumen', 's-resumen', '<span class="hoy">Resumen de los lunes</span>'],
   };
   // Vistas nuevas: traen su propio título, así que se oculta el encabezado general.
-  const VISTAS_MODULO = ['tablero3d', 'plan', 'corte2', 'avance2', 'corte1', 'historia', 'clave', 'autoriza', 'donantes', 'adopte', 'bitacora', 'llamadas', 'cifras', 'resumen'];
+  const VISTAS_MODULO = ['tablero3d', 'plan', 'corte2', 'avance2', 'cortes', 'historia', 'clave', 'autoriza', 'donantes', 'adopte', 'bitacora', 'llamadas', 'cifras', 'resumen'];
 
   /* D-48: campaña de confirmación de sedes por los alcaldes. Encendida, el
      alcalde entra directo a su pantalla y no ve nada más, y la Secretaría ve
@@ -58,18 +56,23 @@
   // Fecha del oficio de la jefatura que cita el certificado (texto aprobado).
   // Si el oficio sale con otra fecha, se cambia aquí.
   const CONFIRMACION_FECHA_OFICIO = '29 de septiembre de 2026'; // fecha de envío del oficio (H-27, resuelto 2026-09-29)
-  const VE_CAMPANA = CAMPANA_CONFIRMACION ? ['confirmaciones'] : [];
   /* Corte 2 (D-56, D-65): la Secretaría entra a su Inicio y ve el tablero, la tabla del plan, el avance del corte 2 y el primer corte;
      la alcaldía entra a su Inicio con los dos cortes. El servidor aplica lo mismo (Codigo.gs, CORTE_ACTIVO = 2). */
-  const VE_CORTE2_SED = ['inicio', 'tablero3d', 'plan', 'avance2', 'corte1', 'historia', 'autoriza', 'donantes', 'adopte', 'llamadas', 'cifras'];
+  // «Autorización de sedes» (en la alcaldía, «Soportes y autorización») está apartada para todos desde 2026-12-16 (D-77): la prioridad es la
+  // certificación del corte. El módulo, sus datos y el servidor siguen intactos; con true vuelve a los menús, al Inicio y a la lista de llamadas.
+  const VER_AUTORIZACION = false;
+  // El perfil de Infraestructura está inhabilitado desde 2026-12-16 (D-81): de las áreas solo sigue Planeación. Con true vuelve (y en el
+  // servidor, INFRA_ACTIVA de Auth.gs).
+  const INFRA_ACTIVA = false;
+  const VE_CORTE2_SED = ['inicio', 'tablero3d', 'plan', 'avance2', 'cortes', 'historia', 'autoriza', 'donantes', 'llamadas', 'cifras']; // 'adopte' oculto hasta producción (2026-12-17)
   /* Presupuestos (2026-12-04): oculto por decisión del usuario, sin borrar nada. Con true vuelven sus pantallas al menú del
      Administrador, el buscador de sedes y la consulta de sedes con presupuesto. */
   const VER_PRESUPUESTOS = false;
   /* Menú por tarea (2026-12-10): cada actor ve lo que le toca, en este orden. Solo decide qué se MUESTRA; el servidor valida cada acción. */
   const VE_INFRA = ['inicio', 'autoriza', 'plan', 'tablero3d', 'historia'];
-  const VE_PLANEA = ['inicio', 'autoriza', 'avance2', 'llamadas', 'donantes', 'plan', 'tablero3d', 'cifras', 'historia', 'corte1'];
-  const VE_VERIF = ['inicio', 'avance2', 'llamadas', 'autoriza', 'plan', 'tablero3d', 'cifras', 'historia', 'corte1'];
-  const VE_CONSULTA = ['inicio', 'avance2', 'plan', 'tablero3d', 'cifras', 'historia', 'corte1'];
+  const VE_PLANEA = ['inicio', 'autoriza', 'avance2', 'llamadas', 'donantes', 'plan', 'tablero3d', 'cifras', 'historia', 'cortes'];
+  const VE_VERIF = ['inicio', 'avance2', 'llamadas', 'autoriza', 'plan', 'tablero3d', 'cifras', 'historia', 'cortes'];
+  const VE_CONSULTA = ['inicio', 'avance2', 'plan', 'tablero3d', 'cifras', 'historia', 'cortes'];
   const VE_PRESUPUESTOS = VER_PRESUPUESTOS ? ['sedes','tablero','muni','ficha','registrar','verif','cargas','lotes','hallazgos'] : [];
 
   /* Los 4 roles del sistema (D-20). `ve` es la lista blanca de pantallas y la
@@ -81,33 +84,34 @@
      con los datos reales de la sesión al entrar. */
   const ROLES = {
     admin:    { ext:false, rot:'Administrador',
-                ve:[...VE_CORTE2_SED, ...VE_PRESUPUESTOS, 'usuarios', 'bitacora', 'resumen', ...VE_CAMPANA],
+                ve:[...VE_CORTE2_SED, ...VE_PRESUPUESTOS, 'usuarios', 'bitacora', 'resumen'],
                 interno:true,  edita:true,  verifica:true, sinSedes: !VER_PRESUPUESTOS },
     // D-51: durante la campaña Verificador y Consulta solo ven «Confirmación de
     // alcaldes» (las demás pantallas no están en uso) y no piden las sedes de
     // presupuesto. Al apagar la campaña vuelve su lista completa.
     // D-54: y el Inicio de la campaña (mapa y cifras), que es su pantalla de entrada.
     verif:    { ext:false, rot:'Verificador',
-                ve: [...VE_VERIF, ...VE_PRESUPUESTOS, ...VE_CAMPANA],
+                ve: [...VE_VERIF, ...VE_PRESUPUESTOS],
                 interno:true,  edita:false, verifica:true, sinSedes: CAMPANA_CONFIRMACION },
     // Verificador con área (Usuarios.area): Infraestructura da el concepto; Planeación decide y firma.
     infra:    { ext:false, rot:'Infraestructura',
                 ve: [...VE_INFRA, ...VE_PRESUPUESTOS], // sin los certificados del corte 1: no son su trabajo
                 interno:true,  edita:false, verifica:true, sinSedes: CAMPANA_CONFIRMACION },
     planea:   { ext:false, rot:'Planeación',
-                ve: [...VE_PLANEA, ...VE_PRESUPUESTOS, ...VE_CAMPANA],
+                ve: [...VE_PLANEA, ...VE_PRESUPUESTOS],
                 interno:true,  edita:false, verifica:true, sinSedes: CAMPANA_CONFIRMACION },
     // D-51: igual que el Verificador durante la campaña.
     consulta: { ext:false, rot:'Consulta · solo lectura',
-                ve: [...VE_CONSULTA, ...(VER_PRESUPUESTOS ? ['sedes','tablero','muni','ficha'] : []), ...VE_CAMPANA],
+                ve: [...VE_CONSULTA, ...(VER_PRESUPUESTOS ? ['sedes','tablero','muni','ficha'] : [])],
                 interno:true,  edita:false, verifica:false, sinSedes: CAMPANA_CONFIRMACION },
     // D-48: el alcalde durante la campaña. En el servidor sigue siendo
     // RESPONSABLE_SEDE; aquí solo cambia lo que se le muestra. No pide las
     // sedes de presupuesto (sinSedes): su pantalla trae las suyas.
     alcalde:  { ext:true,  rot:'Alcalde',
-                ve:['inicio', 'corte2', 'autoriza', 'corte1', 'historia', 'plan', 'tablero3d', 'clave'],
+                ve:['inicio', 'corte2', 'autoriza', 'cortes', 'historia', 'plan', 'tablero3d', 'clave'],
                 interno:false, edita:false, verifica:false, sinSedes:true },
   };
+  if (!VER_AUTORIZACION) Object.values(ROLES).forEach(R => { R.ve = R.ve.filter(v => v !== 'autoriza'); });
 
   let vista = 'login', rol = 'admin';
   // 2026-12-02: con el corte 2 abierto, el Inicio de la Secretaría es inicio_sed.js.

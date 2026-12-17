@@ -39,11 +39,13 @@
       else if (m.etapa === 'falta_cargar') f.push('Respondió todo. Falta cargar el certificado firmado.');
       else if (m.etapa === 'desactualizada') f.push('Cambió datos después de cargar el certificado. Debe cargar uno nuevo.');
     }
-    if (m.sin_soporte > 0) f.push(m.sin_soporte === 1 ? '1 sede sin autorización sigue sin soporte.' : `${llmNum(m.sin_soporte)} sedes sin autorización siguen sin soporte.`);
+    if (VER_AUTORIZACION && m.sin_soporte > 0) f.push(m.sin_soporte === 1 ? '1 sede sin autorización sigue sin soporte.' : `${llmNum(m.sin_soporte)} sedes sin autorización siguen sin soporte.`);
     return f;
   }
 
-  function llmMensaje(m){
+  // Mensaje con el nombre de quien lo recibe (el secretario de educación) y de quien lo envía (la sesión). 2026-12-17.
+  const llmQuien = () => (typeof sesion !== 'undefined' && sesion && sesion.nombre) ? llmNombre(sesion.nombre) : '';
+  function llmMensaje(m, para){
     const ab = llmDatos.abierto, N = m.sedes, r = m.respondidas, I = m.instituciones, k = m.rectores_confirmados, L = [];
     if (ab){
       if ((m.etapa === 'sin_empezar' || m.etapa === 'respondiendo') && N - r > 0) L.push(`• Responder ${llmNum(N - r)} de ${llmNum(N)} sedes.`);
@@ -51,9 +53,10 @@
       if (m.etapa === 'falta_cargar') L.push('• Descargar el certificado, pasarlo a su formato, firmarlo y cargarlo en PDF.');
       if (m.etapa === 'desactualizada') L.push('• Cargar un certificado nuevo: los datos cambiaron después de cargar el anterior.');
     }
-    if (m.sin_soporte > 0) L.push(m.sin_soporte === 1 ? '• Subir el soporte de 1 sede que sigue sin autorización.' : `• Subir el soporte de ${llmNum(m.sin_soporte)} sedes que siguen sin autorización.`);
+    if (VER_AUTORIZACION && m.sin_soporte > 0) L.push(m.sin_soporte === 1 ? '• Subir el soporte de 1 sede que sigue sin autorización.' : `• Subir el soporte de ${llmNum(m.sin_soporte)} sedes que siguen sin autorización.`);
     if (!L.length) return '';
-    return `Cordial saludo. Le escribe la Secretaría de Educación de Caldas sobre la reconstrucción de las sedes educativas de ${llmNombre(m.municipio)}.\n\n`
+    const yo = llmQuien();
+    return `Cordial saludo${para ? ', ' + para : ''}. Le escribe ${yo ? yo + ', de ' : ''}la Secretaría de Educación de Caldas, sobre la reconstrucción de las sedes educativas de ${llmNombre(m.municipio)}.\n\n`
       + (ab ? 'Para el segundo corte falta:' : 'Falta:') + '\n' + L.join('\n') + '\n\n'
       + (ab ? `El corte cierra el ${llmDia(llmDatos.cierre, true)}. ` : '')
       + `Entre en ${LLM_URL_APP} con el usuario de su alcaldía.\nSi necesita ayuda, responda este mensaje.`;
@@ -106,15 +109,19 @@
     const e = LLM_ETAPAS[m.etapa] || LLM_ETAPAS.sin_empezar, faltas = llmFaltas(m, llmDatos.abierto), id = esc(m.municipio);
     const ul = m.llamadas[0];
     const ultima = ul ? `Última llamada: ${esc(hace(ul.fecha))}, ${esc(ul.resultado)}, por ${esc(ul.por || 'sin nombre')}` : 'Sin llamadas anotadas';
-    const abierta = llmAbiertas.has(m.municipio), anota = llmAnotando.has(m.municipio), msg = llmMensaje(m);
+    const abierta = llmAbiertas.has(m.municipio), anota = llmAnotando.has(m.municipio), se = m.secretario, msg = llmMensaje(m, se && se.nombre);
+    const tel = se && (se.celular || se.telefono), asunto = `Reconstrucción de sedes educativas de ${llmNombre(m.municipio)}: lo que falta`;
+    const contacto = se ? `<p class="llm-contacto">${esc(se.cargo || 'Secretario(a) de Educación')}: <b>${esc(se.nombre)}</b>${tel ? ` · <a href="tel:${esc((se.celular || se.telefono).replace(/[^\d+]/g, ''))}">${esc(se.celular || se.telefono)}</a>` : ''}${se.correo ? ` · ${esc(se.correo)}` : ''}</p>` : '';
+    const wa = se && se.celular ? `https://wa.me/57${se.celular}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+    const correo = se && se.correo && msg ? `<a class="sg-btn sec" href="mailto:${encodeURIComponent(se.correo)}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(msg)}" aria-label="Escribir un correo a ${esc(se.nombre)}">${ic('documento')}Correo</a>` : '';
     const hist = abierta ? `<ul class="llm-hist" aria-label="Llamadas anteriores">${m.llamadas.map(x => `<li><b>${esc(llmFechaHora(x.fecha))}</b> · ${esc(x.resultado)} · ${esc(x.por || 'sin nombre')}${x.nota ? `<span>${esc(x.nota)}</span>` : ''}</li>`).join('')}</ul>` : '';
     return `<article class="sg-ficha llm-f${m.pendiente ? '' : ' llm-ok'}" data-m="${id}" aria-label="${esc(llmNombre(m.municipio))}">
       <div class="llm-cab"><div class="llm-nom"><h2>${esc(llmNombre(m.municipio))}</h2><small>${esc(m.alcalde ? llmNombre(m.alcalde) : 'Sin alcalde registrado')}</small></div>
         <span class="sg-etiqueta a2-et ${e[0]}">${e[1]}</span></div>
-      <ul class="llm-faltas">${faltas.length ? faltas.map(x => `<li>${esc(x)}</li>`).join('') : '<li class="llm-aldia">Al día.</li>'}</ul>
+      ${contacto}<ul class="llm-faltas">${faltas.length ? faltas.map(x => `<li>${esc(x)}</li>`).join('') : '<li class="llm-aldia">Al día.</li>'}</ul>
       <p class="llm-ult">${ultima}${m.total_llamadas > 1 ? ` <button type="button" class="llm-link" data-llm-hist="${id}" aria-expanded="${abierta}">${abierta ? 'Ocultar las anteriores' : 'Ver las anteriores'}</button>` : ''}</p>${hist}
       <div class="llm-acc">${msg ? `<button type="button" class="sg-btn sec" data-llm-copiar="${id}">${ic('documento')}Copiar mensaje</button>
-        <a class="sg-btn sec" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Abrir WhatsApp<span class="sg-oculto-visual"> (se abre en otra pestaña)</span></a>` : ''}
+        <a class="sg-btn sec" href="${wa}" target="_blank" rel="noopener">${se && se.celular ? 'WhatsApp' : 'Abrir WhatsApp'}<span class="sg-oculto-visual">${se && se.celular ? ' a ' + esc(se.nombre) : ''} (se abre en otra pestaña)</span></a>${correo}` : ''}
         ${llmPuedeAnotar() ? `<button type="button" class="sg-btn prim" data-llm-anotar="${id}" aria-expanded="${anota}">${ic('telefono')}Anotar llamada</button>` : ''}</div>
       ${anota ? llmForm(m) : ''}</article>`;
   }
@@ -171,7 +178,7 @@
     else if ((x = q('[data-llm-cancelar]'))){ const m = x.dataset.llmCancelar; llmAnotando.delete(m); llmRefrescar(m, '[data-llm-anotar]'); }
     else if ((x = q('[data-llm-copiar]'))){
       const m = llmDatos.municipios.find(y => y.municipio === x.dataset.llmCopiar);
-      llmCopiar(llmMensaje(m)).then(ok => avisar(ok ? 'Mensaje copiado. Péguelo en WhatsApp o en un correo.' : 'No se pudo copiar. Use «Abrir WhatsApp».', ok ? 'ok' : 'error'));
+      llmCopiar(llmMensaje(m, m.secretario && m.secretario.nombre)).then(ok => avisar(ok ? 'Mensaje copiado. Péguelo en WhatsApp o en un correo.' : 'No se pudo copiar. Use «Abrir WhatsApp».', ok ? 'ok' : 'error'));
     }
   }
   // Vuelve a dibujar solo la ficha tocada y devuelve el foco al control que se usó (o al campo del formulario).

@@ -5,8 +5,7 @@
   /* ─── Encabezado de vista: título, contexto, selector de lote y acciones ─── */
   const TITULO_VISTA = { inicio: 'Inicio', tablero: 'Tablero', verif: 'Verificación técnica', cargas: 'Cargas', lotes: 'Lotes',
     hallazgos: 'Hallazgos', usuarios: 'Usuarios y roles', registrar: 'Registrar presupuesto', ficha: 'Ficha de sede',
-    confirmaciones: 'Corte 1 · seguimiento',
-    tablero3d: 'Tablero', plan: 'Tabla del plan', corte2: 'Corte 2', avance2: 'Avance por municipio', corte1: 'Primer corte', historia: 'Historia de la reconstrucción', clave: 'Cambiar contraseña',
+    tablero3d: 'Tablero', plan: 'Tabla del plan', corte2: 'Certificación', avance2: 'Avance por municipio', cortes: 'Cortes', historia: 'Historia de la reconstrucción', clave: 'Cambiar contraseña',
     autoriza: 'Autorización de sedes', donantes: 'Donantes', adopte: 'Adopte una sede', llamadas: 'Lista de llamadas', cifras: 'Cifras para oficios',
     bitacora: 'Bitácora', resumen: 'Resumen de los lunes' };
   const CONTEXTO_VISTA = {
@@ -50,11 +49,7 @@
       contexto = !SEDES ? 'Consultando el servidor…' : `${R.rot} · datos de ${hace(sedesCargadasEn ? new Date(sedesCargadasEn) : null)}`;
     }
     // La alcaldía no carga sedes de presupuesto: su contexto es el municipio.
-    if (vista === 'inicio' && rol === 'alcalde') contexto = `Alcaldía de ${(sesion && sesion.alcance) || ''} · corte 2 abierto hasta el 15 de diciembre de 2026, 11:59 p. m.`;
-    if (vista === 'confirmaciones'){
-      titulo = avMuni ? `Confirmación de ${avMuni}` : titulo;
-      contexto = !CONF ? 'Consultando el servidor…' : `Respuestas y certificaciones de los alcaldes · plazo: ${CONFIRMACION_PLAZO || 'en ampliación'}${typeof CONFIRMACION_PLAZO_ORIGINAL !== 'undefined' ? ` (original: ${CONFIRMACION_PLAZO_ORIGINAL})` : ''} · datos de ${hace(new Date(confCargadoEn))}`;
-    }
+    if (vista === 'inicio' && rol === 'alcalde') contexto = `Alcaldía de ${(sesion && sesion.alcance) || ''} · certificación abierta hasta el 30 de diciembre de 2026, 11:59 p. m.`;
     const s = (vista === 'ficha' || vista === 'registrar') && SEDES && SEDES.find(x => String(x.dane_sede) === String(daneActual));
     if (s) contexto = `${s.municipio} · DANE ${s.dane_sede}`;
     if (conSedes){
@@ -73,17 +68,15 @@
     document.getElementById('cab-contexto').textContent = contexto;
     document.getElementById('cab-lote-caja').classList.toggle('oculto', !conSedes);
     if (conSedes) pintarSelectorUniverso();
-    document.getElementById('cab-exportar').classList.toggle('oculto', !((conSedes && SEDES) || (vista === 'verif' && VERIF && VERIF.length) ||
-      (vista === 'confirmaciones' && CONF)));
+    document.getElementById('cab-exportar').classList.toggle('oculto', !((conSedes && SEDES) || (vista === 'verif' && VERIF && VERIF.length)));
     document.getElementById('cab-actualizar').classList.toggle('oculto',
-      !(conSedes || ['inicio', 'verif', 'hallazgos', 'usuarios', 'lotes', 'ficha', 'confirmaciones'].includes(vista)));
+      !(conSedes || ['inicio', 'verif', 'hallazgos', 'usuarios', 'lotes', 'ficha'].includes(vista)));
   }
 
   async function actualizarVista(){
     const soltar = ocupar(document.getElementById('cab-actualizar'), 'Actualizando…');
     try {
       if (vista === 'verif') await cargarBandejaVerificacion();
-      else if (vista === 'confirmaciones') { await cargarConfirmaciones(); pintar(); }
       else if (vista === 'hallazgos') await cargarHallazgos();
       else if (vista === 'usuarios') await cargarUsuarios();
       else {

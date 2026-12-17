@@ -50,7 +50,7 @@
   function pintarCifrasUsuarios(){
     const cont = document.getElementById('usuarios-cifras');
     if (!cont) return;
-    const lista = USUARIOS_LISTA, act = lista.filter(usuActivo);
+    const lista = USUARIOS_LISTA, act = lista.filter(u => usuActivo(u) && !usuSinInfra(u));
     const munis = municipiosCatalogo();
     const conAlcalde = new Set(act.filter(u => usuGrupo(u) === 'alcalde').map(u => u.alcance));
     const sinAlcalde = munis.filter(m => !conAlcalde.has(m));
@@ -63,7 +63,7 @@
       : `<div class="uc"><span>Alcaldes activos</span><b>${correosAlcalde}</b><p>Correos de alcalde que pueden entrar.</p></div>`;
     cont.innerHTML =
       `<div class="uc"><span>Usuarios activos</span><b>${formatNum(act.length, 0)}<small>de ${formatNum(lista.length, 0)}</small></b><p>Pueden entrar hoy.</p></div>` + alcaldes +
-      `<div class="uc"><span>Personal de la Secretaría</span><b>${sed.filter(usuActivo).length}<small>activos</small></b><p>Administrador, Verificador y Consulta.</p></div>`;
+      `<div class="uc"><span>Personal de la Secretaría</span><b>${sed.filter(u => usuActivo(u) && !usuSinInfra(u)).length}<small>activos</small></b><p>Administrador, Verificador y Consulta.</p></div>`;
   }
 
   function pintarTablaUsuarios(){
@@ -86,15 +86,15 @@
     if (n) n.textContent = filas.length === usuarios.length ? formatNum(usuarios.length, 0) : `${formatNum(filas.length, 0)} de ${formatNum(usuarios.length, 0)}`;
     if (!filas.length){ tbody.innerHTML = '<tr><td colspan="5" class="vacio-tx">Ningún usuario coincide con la búsqueda y los filtros.</td></tr>'; return; }
     tbody.innerHTML = filas.map(u => {
-      const activo = usuActivo(u);
+      const activo = usuActivo(u), sinInfra = activo && usuSinInfra(u);
       const ambito = u.rol === 'RESPONSABLE_SEDE'
         ? (u.tipo === 'alcalde' ? `Municipio: ${esc(u.alcance)}` : `${String(u.alcance || '').split('|').filter(Boolean).length} sede(s)`)
         : 'Todo Caldas';
       return `<tr class="${activo ? '' : 'inactivo'}">
         <td><strong>${esc(u.nombre)}</strong><br><span class="hace">${esc(u.correo)}</span></td>
         <td><span class="usu-rol">${esc(ROL_TXT[u.rol] || u.rol)}</span></td>
-        <td>${ambito}${u.rol === 'VERIFICADOR' ? `<label class="usu-area">Autorización de sedes<select data-correo="${esc(u.correo)}" onchange="cambiarAreaUsuarioUI(this.dataset.correo, this)">${USU_AREAS.map(([k, t]) => `<option value="${k}"${String(u.area || '') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>` : ''}</td>
-        <td><span class="est ${activo ? 'e-apr c-car' : 'e-pend'}">${activo ? 'Activo' : 'Inactivo'}</span></td>
+        <td>${ambito}${u.rol === 'VERIFICADOR' ? `<label class="usu-area">${VER_AUTORIZACION ? 'Autorización de sedes' : 'Área'}<select data-correo="${esc(u.correo)}" onchange="cambiarAreaUsuarioUI(this.dataset.correo, this)">${usuAreas(u).map(([k, t]) => `<option value="${k}"${String(u.area || '') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>` : ''}</td>
+        <td><span class="est ${activo && !sinInfra ? 'e-apr c-car' : 'e-pend'}">${sinInfra ? 'Sin acceso' : activo ? 'Activo' : 'Inactivo'}</span></td>
         <td><div class="usu-acc">${activo && usuGrupo(u) === 'alcalde' && u.usuario ? `<button class="b sec mini" type="button" data-usuario="${esc(u.usuario)}" onclick="claveTemporalUsuarioUI(this.dataset.usuario, this)">Clave temporal</button>` : ''}<button class="b ${activo ? 'sec ' : ''}mini" type="button" data-correo="${esc(u.correo)}" onclick="toggleActivoUsuarioUI(this.dataset.correo, ${!activo}, this)">${activo ? 'Desactivar' : 'Activar'}</button></div></td>
       </tr>`;
     }).join('');
@@ -102,13 +102,17 @@
 
   // Qué hace cada verificador en «Autorización de sedes». El Administrador hace todo.
   const USU_AREAS = [['', 'Solo sube soportes'], ['INFRAESTRUCTURA', 'Infraestructura: da el concepto'], ['PLANEACION', 'Planeación: decide y certifica']];
+  // D-81: Infraestructura está inhabilitada. Solo aparece, sin acceso, en quien ya la tenía, para poder pasarlo a Planeación.
+  const usuSinInfra = u => !INFRA_ACTIVA && u.rol === 'VERIFICADOR' && String(u.area || '').trim().toUpperCase() === 'INFRAESTRUCTURA';
+  const usuAreas = u => (VER_AUTORIZACION ? USU_AREAS : [['', 'Sin área'], ['INFRAESTRUCTURA', 'Infraestructura'], ['PLANEACION', 'Planeación']])
+    .filter(a => INFRA_ACTIVA || a[0] !== 'INFRAESTRUCTURA' || usuSinInfra(u)).map(a => (INFRA_ACTIVA || a[0] !== 'INFRAESTRUCTURA' ? a : [a[0], 'Infraestructura (inhabilitada)']));
   async function cambiarAreaUsuarioUI(correo, sel){
     const u = USUARIOS_LISTA.find(x => x.correo === correo), antes = String(u.area || '');
     sel.disabled = true;
     let r; try { r = await backend('actualizarUsuario', { token: sesion.token, correo, area: sel.value }); } catch (err) { r = { ok: false, error: err.message }; }
     sel.disabled = false;
     if (!r.ok){ sel.value = antes; return avisar(r.error || 'No se pudo guardar.', 'error'); }
-    u.area = sel.value; avisar('Guardado.', 'ok');
+    u.area = sel.value; avisar('Guardado.', 'ok'); pintarCifrasUsuarios(); pintarTablaUsuarios();
   }
 
   function filtrarUsuarios(cambio){

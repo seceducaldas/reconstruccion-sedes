@@ -48,7 +48,8 @@
   }
 
   // S4 (2026-12-10): el responsable de sede que no es alcalde (rector) ya no tiene pantallas.
-  const sinAcceso = datos => !!datos && datos.rolBackend === 'RESPONSABLE_SEDE' && !esAlcalde(datos);
+  const sinAcceso = datos => !!datos && ((datos.rolBackend === 'RESPONSABLE_SEDE' && !esAlcalde(datos)) ||
+    (!INFRA_ACTIVA && datos.rolBackend === 'VERIFICADOR' && claveDeVerificador(datos.area) === 'infra')); // D-81
 
   function aplicarSesion(datos){
     if (sinAcceso(datos)) return null;

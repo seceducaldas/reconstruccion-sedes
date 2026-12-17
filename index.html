@@ -5,28 +5,33 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Reconstrucción de sedes — SED Caldas</title>
 <link rel="icon" type="image/png" href="img/favicon.png">
-<link rel="stylesheet" href="css/estilos.css?v=40">
+<link rel="stylesheet" href="css/estilos.css?v=41">
 <!-- Rediseño claro, fase 1 (2026-10-01): ingreso, menú, barra superior, «Confirmación de alcaldes», pantalla del alcalde y Usuarios.
      Solo sobrescribe estilos.css: quitar esta línea devuelve el aspecto anterior. -->
-<link rel="stylesheet" href="css/claro.css?v=40">
+<link rel="stylesheet" href="css/claro.css?v=41">
 <!-- Plan del 2026-11-30 (D-64): aspecto del SIGE y módulos del corte 2, la tabla del plan y el tablero. -->
-<link rel="stylesheet" href="css/sige.css?v=40">
-<link rel="stylesheet" href="css/vidrio.css?v=40">
-<link rel="stylesheet" href="css/cortes.css?v=40">
-<link rel="stylesheet" href="css/corte2.css?v=40">
-<link rel="stylesheet" href="css/plan.css?v=40">
-<link rel="stylesheet" href="css/tablero.css?v=40">
+<link rel="stylesheet" href="css/sige.css?v=41">
+<link rel="stylesheet" href="css/vidrio.css?v=41">
+<link rel="stylesheet" href="css/cortes.css?v=41">
+<link rel="stylesheet" href="css/corte2.css?v=41">
+<link rel="stylesheet" href="css/copi_vuela.css?v=41">
+<link rel="stylesheet" href="css/historia.css?v=41">
+<link rel="stylesheet" href="css/plan.css?v=41">
+<link rel="stylesheet" href="css/tablero.css?v=41">
+<link rel="stylesheet" href="css/tablero_escena.css?v=41">
 <!-- Armazón con la distribución del SIGE (2026-12-02). Va de último. -->
-<link rel="stylesheet" href="css/marco.css?v=40">
-<link rel="stylesheet" href="css/ingreso.css?v=40">
-<link rel="stylesheet" href="css/inicio.css?v=40">
-<link rel="stylesheet" href="css/intro.css?v=40">
-<link rel="stylesheet" href="css/sed.css?v=40">
+<link rel="stylesheet" href="css/marco.css?v=41">
+<link rel="stylesheet" href="css/ingreso.css?v=41">
+<link rel="stylesheet" href="css/inicio.css?v=41">
+<link rel="stylesheet" href="css/intro.css?v=41">
+<link rel="stylesheet" href="css/sed.css?v=41">
+<link rel="stylesheet" href="css/cortes_vista.css?v=41">
 <!-- Plan por fases del 2026-12-04 -->
-<link rel="stylesheet" href="css/autoriza.css?v=40">
-<link rel="stylesheet" href="css/adopte.css?v=40">
-<link rel="stylesheet" href="css/bitacora.css?v=40">
-<link rel="stylesheet" href="css/seguimiento.css?v=40">
+<link rel="stylesheet" href="css/autoriza.css?v=41">
+<link rel="stylesheet" href="css/adopte.css?v=41">
+<link rel="stylesheet" href="css/publico.css?v=41">
+<link rel="stylesheet" href="css/bitacora.css?v=41">
+<link rel="stylesheet" href="css/seguimiento.css?v=41">
 </head>
 <body>
 
@@ -95,7 +100,7 @@
               <section class="view" id="s-plan"><div id="cont-plan"></div></section>
               <section class="view" id="s-corte2"><div id="cont-corte2"></div></section>
               <section class="view" id="s-avance2"><div id="cont-avance2"></div></section>
-              <section class="view" id="s-corte1"><div id="cont-corte1"></div></section>
+              <section class="view" id="s-cortes"><div id="cont-cortes"></div></section>
               <section class="view" id="s-historia"><div id="cont-historia"></div></section>
               <section class="view" id="s-autoriza"><div id="cont-autoriza"></div></section>
               <section class="view" id="s-donantes"><div id="cont-donantes"></div></section>
@@ -620,48 +625,6 @@
                 </div>
               </section>
 
-              <!-- ─── CONFIRMACIÓN DE ALCALDES (Secretaría, D-48) ─── -->
-              <section class="view" id="s-confirmaciones">
-                <!-- «Certificación firmada» (la ruta de 4 pasos) y «Sedes respondidas»: las pinta avance.js -->
-                <div class="av-bento" id="av-franja"></div>
-
-                <div class="p" id="av-lista-caja">
-                  <header><h2>Municipios</h2><span class="eyebrow" id="av-n"></span></header>
-                  <div class="cuerpo ras">
-                    <div class="scroll alto">
-                      <table>
-                        <thead><tr><th>Municipio</th><th>Alcalde</th><th class="n">Sedes</th><th>Respondidas</th>
-                          <th class="n">Con intervención</th><th>Estado</th><th>Certificación firmada</th></tr></thead>
-                        <tbody id="av-tbody"></tbody>
-                      </table>
-                    </div>
-                  </div>
-                  <div class="pie" id="av-pie"></div>
-                </div>
-
-                <!-- Detalle de un municipio: «Volver», la ficha (dos tarjetas que pinta avance.js) y la tabla de sedes.
-                     av-det-titulo, av-det-estado, av-det-cifras y av-det-info se conservan para un avance.js anterior en caché. -->
-                <div class="av-detalle oculto" id="av-detalle">
-                  <div class="av-det-cab"><button class="b sec mini" type="button" id="av-volver">← Volver a los municipios</button>
-                    <h2 id="av-det-titulo">—</h2><span class="est e-pend" id="av-det-estado">—</span></div>
-                  <div class="av-ficha" id="av-det-ficha"></div>
-                  <div class="cifras" id="av-det-cifras"></div><div class="av-info" id="av-det-info"></div>
-                  <div class="p">
-                  <header><h2>Sedes</h2><span class="eyebrow" id="av-det-n"></span></header>
-                  <div class="cuerpo ras">
-                    <div class="scroll alto">
-                      <table>
-                        <thead><tr><th class="n">N.º</th><th>Sede</th><th>DANE</th><th>Nivel de afectación</th><th>¿Intervención?</th>
-                          <th>Quién interviene</th><th>Nombre de quién interviene</th><th>Estado de la obra</th><th>Registrada</th></tr></thead>
-                        <tbody id="av-det-tbody"></tbody>
-                      </table>
-                    </div>
-                  </div>
-                  <div class="pie">Solo lectura: las respuestas y la certificación las registra el alcalde del municipio.</div>
-                  </div>
-                </div>
-              </section>
-
               <!-- ─── HALLAZGOS (solo SED) ─── -->
               <section class="view" id="s-hallazgos">
                 <div class="franja" id="hallazgos-franja">
@@ -796,48 +759,51 @@
 
     </div>
 
-<script src="js/nucleo.js?v=40"></script>
-<script src="js/transporte.js?v=40"></script>
+<script src="js/nucleo.js?v=41"></script>
+<script src="js/transporte.js?v=41"></script>
 <!-- Backend simulado (?sim=1) solo en el equipo de desarrollo; en Pages no se carga. -->
-<script>if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) document.write('<script src="js/simulador.js?v=40"><\/script>');</script>
-<script src="js/sesion.js?v=40"></script>
-<script src="js/avisos.js?v=40"></script>
+<script>if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) document.write('<script src="js/simulador.js?v=41"><\/script>');</script>
+<script src="js/sesion.js?v=41"></script>
+<script src="js/avisos.js?v=41"></script>
 <!-- S5 (D-72): el sistema viejo de presupuestos no se carga; ver presupuestos_apagado.js -->
-<script src="js/presupuestos_apagado.js?v=40"></script>
-<script src="js/usuarios.js?v=40"></script>
-<script src="js/exportar.js?v=40"></script>
-<script src="js/conf_comun.js?v=40"></script>
-<script src="js/certificado.js?v=40"></script>
-<script src="js/avance.js?v=40"></script>
-<script src="js/mapa3d.js?v=40"></script>
-<script src="js/cabecera.js?v=40"></script>
-<script src="js/buscador.js?v=40"></script>
-<script src="js/copi3d.js?v=40"></script>
-<script src="js/copi.js?v=40"></script>
-<script src="js/ingreso3d.js?v=40"></script>
-<script src="js/ingreso.js?v=40"></script>
-<script src="js/inicio_sed.js?v=40"></script>
-<script src="js/intro.js?v=40"></script>
-<script src="js/inicio_alcalde.js?v=40"></script>
-<script src="js/corte1.js?v=40"></script>
-<script src="js/historia.js?v=40"></script>
-<script src="js/corte2.js?v=40"></script>
-<script src="js/certificado2.js?v=40"></script>
-<script src="js/avance2.js?v=40"></script>
-<script src="js/plan.js?v=40"></script>
-<script src="js/graficas.js?v=40"></script>
-<script src="js/tablero3d.js?v=40"></script>
-<script src="js/autoriza.js?v=40"></script>
-<script src="js/certsede.js?v=40"></script>
-<script src="js/donantes.js?v=40"></script>
-<script src="js/adopte.js?v=40"></script>
-<script src="js/bitacora.js?v=40"></script>
-<script src="js/llamadas.js?v=40"></script>
-<script src="js/cifras.js?v=40"></script>
-<script src="js/resumen.js?v=40"></script>
-<script src="js/copi_pregunta.js?v=40"></script>
-<script src="js/marco.js?v=40"></script>
-<script src="js/modulos.js?v=40"></script>
-<script src="js/arranque.js?v=40"></script>
+<script src="js/presupuestos_apagado.js?v=41"></script>
+<script src="js/usuarios.js?v=41"></script>
+<script src="js/exportar.js?v=41"></script>
+<script src="js/conf_comun.js?v=41"></script>
+<script src="js/certificado.js?v=41"></script>
+<script src="js/mapa_bloques.js?v=41"></script>
+<script src="js/cabecera.js?v=41"></script>
+<script src="js/buscador.js?v=41"></script>
+<script src="js/copi3d.js?v=41"></script>
+<script src="js/copi.js?v=41"></script>
+<script src="js/copi_vuela.js?v=41"></script>
+<script src="js/copi_consejos.js?v=41"></script>
+<script src="js/ingreso3d.js?v=41"></script>
+<script src="js/ingreso.js?v=41"></script>
+<script src="js/inicio_sed.js?v=41"></script>
+<script src="js/intro.js?v=41"></script>
+<script src="js/inicio_alcalde.js?v=41"></script>
+<script src="js/cortes.js?v=41"></script>
+<script src="js/historia.js?v=41"></script>
+<script src="js/corte2.js?v=41"></script>
+<script src="js/certificado2.js?v=41"></script>
+<script src="js/avance2.js?v=41"></script>
+<script src="js/plan.js?v=41"></script>
+<script src="js/graficas.js?v=41"></script>
+<script src="js/tablero_escena.js?v=41"></script>
+<script src="js/tablero3d.js?v=41"></script>
+<script src="js/autoriza.js?v=41"></script>
+<script src="js/certsede.js?v=41"></script>
+<script src="js/donantes.js?v=41"></script>
+<script src="js/adopte.js?v=41"></script>
+<script src="js/publico.js?v=41"></script>
+<script src="js/bitacora.js?v=41"></script>
+<script src="js/llamadas.js?v=41"></script>
+<script src="js/cifras.js?v=41"></script>
+<script src="js/resumen.js?v=41"></script>
+<script src="js/copi_pregunta.js?v=41"></script>
+<script src="js/marco.js?v=41"></script>
+<script src="js/modulos.js?v=41"></script>
+<script src="js/arranque.js?v=41"></script>
 
 </body></html>

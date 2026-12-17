@@ -2,9 +2,8 @@
    Script clásico: comparte el ámbito global con los demás; el orden de carga está en index.html y las reglas en app/README.md.
    Todos los nombres globales llevan el prefijo tab3d.
 
-   Qué es: la «verdad a tiempo real» del plan de reconstrucción en una sola pantalla: mapa 3D de Caldas (mapa3d.js) con color por un
-   porcentaje y altura (columnas) o círculo por una cantidad, cifras grandes, gráficas planas animadas y segmentadores que
-   filtran todo a la vez. Lo ven todos los roles: la acción `tableroPlan` trae una fila por sede SIN datos personales y aquí se
+   Qué es: la «verdad a tiempo real» del plan de reconstrucción en una sola pantalla: cifras grandes, muro de sedes, relieve de Caldas
+   con una torre por municipio (mapa_bloques.js), quién reconstruye, cuándo se termina y filtros que cambian todo a la vez (D-78). Lo ven todos los roles: la acción `tableroPlan` trae una fila por sede SIN datos personales y aquí se
    agrega en el navegador (contrato en el comentario inicial de simulador.js).
 
    Funciones públicas:
@@ -20,57 +19,49 @@
   const TAB3D_ESTADOS = [
     { k: 'Planeación', c: 'pla' }, { k: 'Contratación', c: 'con' }, { k: 'Ejecución', c: 'eje' }, { k: 'Terminada', c: 'ter' },
     { k: 'Sin intervención', c: 'sin' }, { k: 'Sin respuesta', c: 'snr' } ];
-  const TAB3D_CAMBIOS = [
-    { k: 'igual', t: 'Sin cambios', c: 'sin' }, { k: 'a_si', t: 'Pasó a «Sí hay intervención»', c: 'ter' },
-    { k: 'a_no', t: 'Pasó a «No hay intervención»', c: 'pla' }, { k: 'cambio_estado', t: 'Cambió el estado de la obra', c: 'con' },
-    { k: 'cambio_quien', t: 'Cambió quién interviene', c: 'eje' }, { k: 'sin_respuesta_c2', t: 'Sin respuesta del corte 2', c: 'snr' } ];
   const TAB3D_ETAPAS = {
     sin_empezar: { t: 'Sin empezar', o: '#EC7A93', l: '#E0587A' }, respondiendo: { t: 'Respondiendo', o: '#F5B84A', l: '#EDA21B' },
     falta_cargar: { t: 'Falta firmar y cargar', o: '#3FD0C0', l: '#1FA899' }, cargada: { t: 'Certificado cargado', o: '#3FBF7F', l: '#1E9B5B' },
     desactualizada: { t: 'Cargado y desactualizado', o: '#F28A4B', l: '#EA580C' } };
-  // Rampas de los porcentajes: [valor 0 %, valor 100 %]. Más oscuro = más en el claro; más brillante = más en el oscuro.
-  const TAB3D_RAMPAS = {
-    interv: { o: ['#1B2D47', '#62A7F0'], l: ['#DFF0E6', '#14603A'] },
-    poratender: { o: ['#33242A', '#F0735F'], l: ['#FCE8E4', '#B3372C'] },
-    term: { o: ['#17302A', '#3FBF7F'], l: ['#E3F1EA', '#1E7A4C'] },
-    niv12: { o: ['#33242A', '#EE7B6F'], l: ['#FCE8E4', '#B3372C'] } };
-  const TAB3D_SIN_DATOS = { o: '#364355', l: '#CBD3DC' }, TAB3D_APAGADO = { o: '#222C3B', l: '#E3E8ED' };
+  // Colores de los ladrillos del mapa: los del muro, un poco más claros porque van sobre el relieve verde.
+  const TAB3D_LADRILLO = { Terminada: '#35C97C', 'Ejecución': '#8C84FF', 'Contratación': '#3FA9F0', 'Planeación': '#FFB31F', 'Sin estado': '#5B9BE0', 'Sin intervención': '#CDD3C8', 'Sin respuesta': '#8FA096' };
   const TAB3D_FILTROS = [
     { k: 'municipio', t: 'Municipio', v: f => f.municipio },
     { k: 'nivel', t: 'Nivel de afectación', v: f => f.nivel },
     { k: 'plan', t: 'Plan de acción', v: f => f.plan_accion },
     { k: 'estado', t: 'Estado de la obra', v: f => f._est },
     { k: 'zona', t: 'Zona', v: f => f.zona } ];
-  const TAB3D_COLOR = [{ k: 'interv', t: 'Con intervención' }, { k: 'poratender', t: 'Por atender' }, { k: 'etapa2', t: 'Avance del corte 2' }];
-  const TAB3D_CANT = [{ k: 'valor', t: 'Valor de obras' }, { k: 'sedes', t: 'Sedes con intervención' }, { k: 'mat', t: 'Matrícula afectada' }];
   /* Fase 4.3 (2026-12-09): cada cifra grande es un «foco»: cambia el color y la cantidad del mapa y la lista de sedes. */
   const TAB3D_FOCOS = {
-    interv: { color: 'interv', cant: 'sedes', t: 'con intervención', lista: f => f._si },
-    valor: { color: 'interv', cant: 'valor', t: 'con valor reportado', lista: f => f._val > 0 },
-    term: { color: 'term', cant: 'term', t: 'terminadas', lista: f => f._est === 'Terminada' },
-    niv12: { color: 'niv12', cant: 'niv12', t: 'en nivel 1 y 2', lista: f => f._niv >= 1 && f._niv <= 2 },
-    c2: { color: 'etapa2', cant: 'c2', t: 'ya respondidas en el corte 2', lista: f => !!f.cambio_c1_c2 && f.cambio_c1_c2 !== 'sin_respuesta_c2' } };
-  const TAB3D_ORDEN_FOCOS = ['interv', 'valor', 'term', 'niv12', 'c2'];
-  const TAB3D_CANT_EXTRA = { term: 'Sedes terminadas', niv12: 'Sedes en nivel 1 y 2', c2: 'Sedes respondidas en el corte 2' };
-  const TAB3D_COLOR_TX = { interv: 'el porcentaje de sedes con intervención', poratender: 'el porcentaje de sedes por atender (nivel 1 a 4 sin intervención reportada)',
-    etapa2: 'la etapa del corte 2 de cada alcaldía', term: 'el porcentaje de sedes terminadas entre las que tienen intervención', niv12: 'el porcentaje de sedes en nivel 1 y 2' };
-  const TAB3D_RAMPA_TX = { interv: 'de las sedes con intervención', poratender: 'de las sedes de nivel 1 a 4 sin intervención', term: 'de las sedes con intervención están terminadas', niv12: 'de las sedes están en nivel 1 y 2' };
+    interv: { t: 'con obra', lista: f => f._si },
+    valor: { t: 'con valor reportado', lista: f => f._val > 0 },
+    term: { t: 'terminadas', lista: f => f._est === 'Terminada' },
+    porat: { t: 'por atender (nivel 1 a 4 sin intervención reportada)', lista: f => f._niv >= 1 && f._niv <= 4 && !f._si },
+    c2: { t: 'ya respondidas en el corte 2', lista: f => !!f.cambio_c1_c2 && f.cambio_c1_c2 !== 'sin_respuesta_c2' } };
+  const TAB3D_ORDEN_FOCOS = ['interv', 'term', 'porat', 'valor', 'c2'];
+  /* 2026-12-17 (pedido del usuario): modo VISITANTE (publico.js, #publico). Pide `tableroPublico` sin sesión y no muestra valores,
+     quién aporta, fechas ni códigos DANE: el servidor tampoco los manda. Solo quedan los filtros de municipio, nivel y estado. */
+  let tab3dPublico = false;
+  function tab3dModoPublico(on){ tab3dPublico = !!on; }
+  const tab3dFiltrosVer = () => tab3dPublico ? TAB3D_FILTROS.filter(d => ['municipio', 'nivel', 'estado'].includes(d.k)) : TAB3D_FILTROS;
+  const tab3dFocosVer = () => tab3dPublico ? TAB3D_ORDEN_FOCOS.filter(k => k !== 'valor') : TAB3D_ORDEN_FOCOS;
 
   let tab3dRaiz = null, tab3dCont = null, tab3dFilas = [], tab3dMunis = [], tab3dMeta = {}, tab3dFirma = '';
-  let tab3dMapa = null, tab3dDatosMapa = null, tab3dCargandoMapa = null, tab3dErrMapa = '';
-  let tab3dSel = {}, tab3dAbiertos = new Set(), tab3dColorK = 'interv', tab3dCantK = 'valor', tab3dForma = 'col';
-  let tab3dUlt = 0, tab3dPausa = 0, tab3dCargando = false, tab3dReloj = null, tab3dErrorTx = '', tab3dMuniAbierto = '';
-  let tab3dAggMapa = {}, tab3dRowsF = [], tab3dNombres = {}, tab3dPrevFoco = null, tab3dPrimera = true;
-  let tab3dEscuchas = [];
+  let tab3dMapa = null, tab3dDatosMapa = null, tab3dCargandoMapa = null, tab3dSinMapa = false;
+  let tab3dSel = {}, tab3dAbiertos = new Set(), tab3dMunisTodos = false, tab3dListaVer = false;
+  let tab3dUlt = 0, tab3dPausa = 0, tab3dCargando = false, tab3dReloj = null, tab3dErrorTx = '', tab3dMuniAbierto = '', tab3dIE = '';
+  let tab3dAggMapa = {}, tab3dRowsF = [], tab3dNombres = {}, tab3dPrimera = true;
+  let tab3dEscuchas = [], tab3dRO = null;
   let tab3dFoco = '', tab3dProy = null, tab3dListaTodas = false, tab3dCopiF = null;
   // Alcalde: totales por municipio de los OTROS municipios (el servidor no manda su detalle por sede). Internos: [].
   let tab3dAgregados = [], tab3dGTot = null;
+  // D-83: alcalde: sedes de los OTROS municipios con solo los campos públicos (sin pesos). Sirven para el panel y la lista, no para las cifras.
+  let tab3dPublicas = [];
 
   /* ─── utilidades ─── */
   const tab3dNorm = s => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().trim();
   const tab3dQ = id => document.getElementById('tab3d-' + id);
   const tab3dQuieto = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const tab3dCelular = () => !!(window.matchMedia && matchMedia('(max-width: 720px)').matches);
   const tab3dTema = () => (tab3dRaiz && tab3dRaiz.getAttribute('data-tema')) === 'claro' ? 'claro' : 'oscuro';
   const tab3dEnt = n => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   const tab3dPct = (a, b) => b ? Math.round(100 * a / b) : 0;
@@ -78,14 +69,13 @@
   const tab3dMillones = n => { n = Number(n) || 0; return n >= 1e6 ? '$' + tab3dEnt(n / 1e6) + ' M' : '$' + tab3dEnt(n); };
   const tab3dTitulo = s => String(s || '').toLowerCase().replace(/(^|[\s-])(\S)/g, (m, a, b) => a + b.toUpperCase()).replace(/\b(De|Del|La|Las|Los)\b(?!$)/g, w => w.toLowerCase()).replace(/^./, c => c.toUpperCase());
   const tab3dNombreMuni = s => tab3dNombres[tab3dNorm(s)] || tab3dTitulo(s);
-  const tab3dHex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
-  const tab3dMezcla = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
   const tab3dNivelNum = s => { const m = /(\d)/.exec(String(s || '')); return m ? Number(m[1]) : 0; };
   const tab3dEsSi = v => v === true || /^s[ií]$/i.test(String(v || '').trim());
   const tab3dEsNo = v => v === false || /^no$/i.test(String(v || '').trim());
   function tab3dFechaMes(s){ const m = /^(\d{4})-(\d{2})/.exec(String(s || '')); return m ? Number(m[1]) * 12 + Number(m[2]) - 1 : null; }
-  function tab3dGuardarTema(t){ try { localStorage.setItem(TAB3D_CLAVE_TEMA, t); } catch (e) {} }
-  function tab3dLeerTema(){ try { return localStorage.getItem(TAB3D_CLAVE_TEMA) === 'oscuro' ? 'oscuro' : 'claro'; } catch (e) { return 'claro'; } }
+  function tab3dGuardarTema(){ try { localStorage.removeItem(TAB3D_CLAVE_TEMA); } catch (e) {} }
+  // 2026-12-17 (pedido del usuario): el tablero abre siempre en oscuro; el botón cambia el tema solo mientras se está en la pantalla.
+  function tab3dLeerTema(){ return 'oscuro'; }
 
   /* ─── datos: preparación, filtros y agregados ─── */
   function tab3dPrepararFilas(filas){
@@ -97,8 +87,8 @@
     });
   }
   const tab3dValorFiltro = (def, f) => { const v = def.v(f); return v == null || v === '' ? '(sin dato)' : String(v); };
-  function tab3dFiltrar(omitir){
-    return tab3dFilas.filter(f => TAB3D_FILTROS.every(d => {
+  function tab3dFiltrar(omitir, base){
+    return (base || tab3dFilas).filter(f => TAB3D_FILTROS.every(d => {
       if (d.k === omitir) return true;
       const s = tab3dSel[d.k]; return !s || !s.size || s.has(tab3dValorFiltro(d, f));
     }));
@@ -145,31 +135,20 @@
     });
     return out;
   }
-  const tab3dCantidad = d => !d ? 0 : ({ valor: d.valor, sedes: d.si, mat: d.matAfect, term: d.term, niv12: d.niv12, c2: d.c2 })[tab3dCantK] || 0;
-  const tab3dCantidadTxt = (k, v) => k === 'valor' ? tab3dMillones(v) : tab3dEnt(v) + (k === 'mat' ? ' estudiantes' : ' sedes');
-  function tab3dPorcentajeColor(d){
-    if (!d) return null;
-    if (tab3dColorK === 'interv') return d.n ? d.si / d.n : null;
-    if (tab3dColorK === 'poratender') return d.niv14 ? d.porAtender / d.niv14 : null;
-    if (tab3dColorK === 'term') return d.si ? d.term / d.si : null;
-    if (tab3dColorK === 'niv12') return d.n ? d.niv12 / d.n : null;
-    return null;
-  }
-
   /* ─── carga y reloj ─── */
   async function tab3dCargar(manual){
-    if (tab3dCargando || !sesion) return;
+    if (tab3dCargando || (!sesion && !tab3dPublico)) return;
     tab3dCargando = true; tab3dPintarEdad();
     let ok = false;
     try {
-      const r = await backend('tableroPlan', { token: sesion.token });
+      const r = tab3dPublico ? await backend('tableroPublico', {}) : await backend('tableroPlan', { token: sesion.token });
       if (!r || !r.ok) throw new Error((r && r.error) || 'Sin respuesta del servidor.');
-      const firma = JSON.stringify([r.filas, r.agregados, r.municipios, r.universo]);
+      const firma = JSON.stringify([r.filas, r.agregados, r.publicas, r.municipios, r.universo]);
       tab3dAgregados = r.agregados || [];
       const cambio = firma !== tab3dFirma; tab3dFirma = firma;
       tab3dMeta = { universo: r.universo || '', cierre: r.cierre || '', generado: r.generado || '' };
       tab3dMunis = r.municipios || [];
-      if (cambio || !tab3dFilas.length){ tab3dFilas = tab3dPrepararFilas(r.filas); }
+      if (cambio || !tab3dFilas.length){ tab3dFilas = tab3dPrepararFilas(r.filas); tab3dPublicas = tab3dPrepararFilas(r.publicas); }
       tab3dErrorTx = ''; ok = true; tab3dUlt = Date.now();
       if (tab3dRaiz && tab3dRaiz.isConnected) tab3dRender(tab3dPrimera || manual === true, cambio || tab3dPrimera);
       tab3dPrimera = false;
@@ -208,7 +187,7 @@
     el.classList.toggle('tab3d-err', !!tab3dErrorTx);
   }
   function detenerTablero3D(){
-    tab3dParar();
+    tab3dParar(); tab3dEscenaQuitar(); if (tab3dRO){ tab3dRO.disconnect(); tab3dRO = null; }
     clearInterval(tab3dProy); tab3dProy = null;
     if (tab3dRaiz && document.fullscreenElement === tab3dRaiz && document.exitFullscreen) document.exitFullscreen().catch(() => {});
     if (tab3dCopiF && tab3dCopiF.quitar) tab3dCopiF.quitar(); tab3dCopiF = null;
@@ -221,19 +200,20 @@
     if (!contenedor) return;
     if (tab3dRaiz && tab3dCont === contenedor && contenedor.contains(tab3dRaiz)){
       if (!tab3dReloj) tab3dArrancarReloj();
-      if (tab3dMapa && tab3dALaVista()) tab3dMapa.invalidar();
       if (tab3dALaVista() && Date.now() - tab3dUlt > TAB3D_REFRESCO_MS && Date.now() >= tab3dPausa) tab3dCargar(false);
       return;
     }
     detenerTablero3D();
-    tab3dCont = contenedor; tab3dFilas = []; tab3dFirma = ''; tab3dSel = {}; tab3dAbiertos = new Set(); tab3dMuniAbierto = ''; tab3dErrorTx = '';
-    tab3dColorK = 'interv'; tab3dCantK = 'valor'; tab3dForma = 'col'; tab3dFoco = ''; tab3dListaTodas = false;
+    tab3dCont = contenedor; tab3dFilas = []; tab3dFirma = ''; tab3dSel = {}; tab3dAbiertos = new Set(); tab3dMuniAbierto = ''; tab3dIE = ''; tab3dErrorTx = '';
+    tab3dSinMapa = tab3dMunisTodos = tab3dListaVer = false; tab3dFoco = ''; tab3dListaTodas = false;
     contenedor.innerHTML = tab3dArmazon();
     tab3dRaiz = contenedor.querySelector('.tab3d');
-    if (typeof copiFigura === 'function') tab3dCopiF = copiFigura(tab3dQ('clave-copi'), { ancho: 84, cara: 'alegria' });
+    if (typeof copiFigura === 'function') tab3dCopiF = copiFigura(tab3dQ('clave-copi'), { ancho: 64, cara: 'alegria' });
     if (!tab3dCopiF){ const c = tab3dQ('clave-copi'); if (c) c.hidden = true; }
     tab3dRaiz.setAttribute('data-tema', tab3dLeerTema());
     tab3dEnlazar();
+    tab3dEscenaPoner();
+    if (window.ResizeObserver){ let w0 = 0; tab3dRO = new ResizeObserver(() => { const c = tab3dQ('flujo'), w = c ? c.clientWidth : 0; if (w && w !== w0){ w0 = w; tab3dFlujoDibujar(tab3dGTot, false); } }); tab3dRO.observe(tab3dRaiz); }
     tab3dArrancarReloj();
     tab3dPintarEdad();
     tab3dCargar(false);
@@ -241,67 +221,45 @@
   function tab3dArrancarReloj(){
     tab3dReloj = setInterval(tab3dTick, 1000);
     tab3dEscuchar(document, 'visibilitychange', tab3dTick);
-    tab3dEscuchar(document, 'keydown', e => { if (e.key === 'Escape' && tab3dMuniAbierto){ tab3dCerrarPanel(true); } });
-    tab3dEscuchar(document, 'pointerdown', e => {
-      if (!tab3dMuniAbierto || !tab3dRaiz) return;
-      const t = e.target;
-      if (t.closest && (t.closest('#tab3d-panel') || t.closest('#tab3d-stage') || t.closest('[data-muni]') || t.closest('#tab3d-muni'))) return;
-      tab3dCerrarPanel(true);
-    });
+    tab3dEscuchar(document, 'keydown', e => { if (e.key !== 'Escape') return; if (tab3dIE) tab3dElegirIE(''); else if (tab3dMuniAbierto) tab3dCerrarPanel(); else if (tab3dEnGrande() && !document.fullscreenElement) tab3dGrande(false); });
+    tab3dEscuchar(document, 'fullscreenchange', () => { if (!document.fullscreenElement && tab3dEnGrande()) tab3dGrande(false); });
   }
   const tab3dIcono = {
     sol: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
     luna: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>' };
-  function tab3dSeg(id, rotulo, opciones){
-    return `<div class="tab3d-seg" role="group" aria-label="${esc(rotulo)}"><span class="tab3d-lbl" aria-hidden="true">${esc(rotulo)}</span>` +
-      opciones.map(o => `<button type="button" data-k="${id}:${o.k}" data-${id}="${o.k}" aria-pressed="false">${esc(o.t)}</button>`).join('') + '</div>';
-  }
   function tab3dArmazon(){
-    return `<div class="tab3d" data-tema="claro">
-  ${encabezado({ icono: 'mapa', titulo: 'Tablero de Caldas', sub: 'La reconstrucción de las sedes hoy, sin datos personales. Se actualiza cada minuto.',
-    acciones: `<span class="tab3d-edad" id="tab3d-edad" role="status" aria-live="off">Cargando…</span>
-      <button type="button" class="tab3d-btn" data-k="actualizar" id="tab3d-actualizar">Actualizar</button>
-      <button type="button" class="tab3d-btn" data-k="proyectar" id="tab3d-proyectar" aria-pressed="false">Proyectar</button>
-      <button type="button" class="tab3d-btn tab3d-btn-i" data-k="tema" id="tab3d-tema" aria-label="Cambiar entre tema oscuro y claro"><span class="tab3d-ic-sol">${tab3dIcono.sol}</span><span class="tab3d-ic-luna">${tab3dIcono.luna}</span><span class="tab3d-tema-t"></span></button>` })}
+    return `<div class="tab3d" data-tema="oscuro">
+  <section class="tab3d-hero" aria-labelledby="tab3d-hero-t"><div class="tab3d-hero-fondo" id="tab3d-hero-fondo" aria-hidden="true"></div>
+    <div class="tab3d-hero-cab"><div class="tab3d-hero-tx"><h1 id="tab3d-hero-t">Caldas se <span>reconstruye</span></h1>
+        <ul class="tab3d-clave-l" id="tab3d-clave-l" aria-live="polite"></ul></div>
+      <div class="tab3d-hero-ac"><span class="tab3d-edad" id="tab3d-edad" role="status" aria-live="off">Cargando…</span>
+        <button type="button" class="tab3d-btn" data-k="actualizar" id="tab3d-actualizar">Actualizar</button>
+        <button type="button" class="tab3d-btn" data-k="proyectar" id="tab3d-proyectar" aria-pressed="false">Proyectar</button>
+        <button type="button" class="tab3d-btn tab3d-btn-i" data-k="tema" id="tab3d-tema" aria-label="Cambiar entre tema oscuro y claro"><span class="tab3d-ic-sol">${tab3dIcono.sol}</span><span class="tab3d-ic-luna">${tab3dIcono.luna}</span><span class="tab3d-tema-t"></span></button></div></div>
+    <p class="tab3d-hero-nota"><span class="tab3d-clave-copi" id="tab3d-clave-copi" aria-hidden="true"></span><span id="tab3d-hero-nota"></span></p>
+    <div class="tab3d-kpis" id="tab3d-kpis" role="group" aria-label="Cifras principales: toque una para verla en el mapa y en la lista"></div>
+  </section>
   <section class="tab3d-filtros" aria-label="Segmentadores: filtran todo el tablero a la vez">
     <div class="tab3d-fgrid" id="tab3d-filtros"></div>
     <div class="tab3d-frase-f"><p id="tab3d-frase" class="tab3d-frase" role="status"></p><button type="button" class="tab3d-btn" data-k="quitar" id="tab3d-quitar">Quitar filtros</button></div>
   </section>
-  <section class="tab3d-card tab3d-clave" aria-labelledby="tab3d-clave-t"><span class="tab3d-clave-copi" id="tab3d-clave-copi"></span>
-    <div><h3 class="tab3d-h3" id="tab3d-clave-t">Lo más importante</h3><ul class="tab3d-clave-l" id="tab3d-clave-l" aria-live="polite"></ul></div></section>
-  <section class="tab3d-kpis" id="tab3d-kpis" aria-label="Cifras principales: toque una para verla en el mapa y en la lista"></section>
+  <section class="tab3d-graficas tab3d-dos" id="tab3d-dos" aria-label="Estado de las sedes"></section>
   <section class="tab3d-card tab3d-mapa" aria-labelledby="tab3d-mapa-t">
-    <div class="tab3d-mapa-cab"><div><h3 id="tab3d-mapa-t" class="tab3d-h3"></h3></div>
-      <div class="tab3d-mapa-op"><label class="tab3d-sel"><span class="tab3d-sr">Municipio</span><select id="tab3d-muni" data-k="muni"></select></label>
-      <details class="tab3d-mas"><summary>Vista del mapa</summary><div class="tab3d-mas-c">
-      ${tab3dSeg('forma', 'Cantidad como', [{ k: 'col', t: 'Columnas' }, { k: 'circ', t: 'Círculos' }])}
-      <div class="tab3d-seg" role="group" aria-label="Vista del mapa"><span class="tab3d-lbl" aria-hidden="true">Vista</span>
-        <button type="button" data-k="vista:obl" data-vista="obl" aria-pressed="true">Inclinada</button>
-        <button type="button" data-k="vista:sur" data-vista="sur" aria-pressed="false">De frente</button>
-        <button type="button" data-k="vista:top" data-vista="top" aria-pressed="false">Desde arriba</button></div>
-      <label class="tab3d-incl"><span class="tab3d-lbl">Inclinar</span><input type="range" id="tab3d-incl" data-k="incl" min="12" max="155" value="62" aria-label="Inclinar el mapa"></label></div></details></div></div>
-    <div class="tab3d-barra">
-      ${tab3dSeg('color', 'Color', TAB3D_COLOR)}
-      ${tab3dSeg('cant', 'Cantidad', TAB3D_CANT)}
-    </div>
-    <div class="tab3d-escena">
-      <div class="tab3d-stage" id="tab3d-stage">
-        <canvas id="tab3d-cv" role="img" aria-label="Mapa 3D de Caldas. Para recorrerlo con teclado use el selector Municipio; las cifras de cada municipio están en la tabla de abajo."></canvas>
-        <div id="tab3d-marc" class="tab3d-capa"></div><div id="tab3d-etq" class="tab3d-capa tab3d-etq"></div>
-        <div id="tab3d-tip" class="tab3d-tip" role="tooltip"></div>
-        <div class="tab3d-zoom"><button type="button" data-k="zmas" aria-label="Acercar el mapa">+</button><button type="button" data-k="zmenos" aria-label="Alejar el mapa">−</button></div>
-        <p class="tab3d-ayuda">Para acercar: Ctrl + rueda del ratón, o los botones + y −</p>
-        <p class="tab3d-mapa-estado" id="tab3d-mapa-estado">Cargando el mapa…</p>
+    <div class="tab3d-mcab"><div><h3 id="tab3d-mapa-t" class="tab3d-h3">Caldas, torre por torre</h3><p class="tab3d-mapa-s" id="tab3d-mapa-s"></p></div>
+      <button type="button" class="tab3d-btn tab3d-bgrande" id="tab3d-bgrande" data-k="grande" aria-pressed="false">Pantalla completa</button>
+      <div class="tab3d-mfocos" id="tab3d-mfocos" role="group" aria-label="Qué cuenta el mapa">${tab3dFocosVer().map(k => `<button type="button" data-foco="${k}" aria-pressed="false">${TAB3D_MCHIP[k]}</button>`).join('')}</div></div>
+    <div class="tab3d-escena" id="tab3d-escena">
+      <div class="tab3d-stage" id="tab3d-stage" role="img" aria-label="Relieve de Caldas con una torre por municipio. Las mismas cifras están en la lista de municipios.">
+        <div id="tab3d-etq" class="tab3d-etq" aria-hidden="true"></div>
+        <button type="button" class="tab3d-btn tab3d-volver" id="tab3d-volver" data-k="volver" hidden>Ver todo Caldas</button>
+        <p class="tab3d-mapa-estado" id="tab3d-mapa-estado">Levantando el mapa…</p>
       </div>
-      <div class="tab3d-fondo" id="tab3d-fondo" hidden></div>
-      <aside class="tab3d-panel" id="tab3d-panel" role="dialog" aria-label="Resumen del municipio" hidden></aside>
+      <ul class="tab3d-mley" aria-hidden="true">${TAB3D_MURO.filter(k => k !== 'Sin estado').map(k => `<li><i style="background:${TAB3D_LADRILLO[k]}"></i>${esc(k)}</li>`).join('')}</ul>
+      <aside class="tab3d-panel" id="tab3d-panel" aria-label="Municipios"></aside>
     </div>
-    <p class="tab3d-mapa-s" id="tab3d-mapa-s"></p>
-    <div class="tab3d-ley" id="tab3d-ley"></div>
-    <details class="tab3d-det"><summary>Ver las cifras del mapa como tabla</summary><div id="tab3d-tabla-mapa" class="tab3d-scroll" tabindex="0" role="region" aria-label="Cifras del mapa por municipio"></div></details>
   </section>
+  <section class="tab3d-graficas" id="tab3d-graficas" aria-label="Quién reconstruye y cuándo se termina"></section>
   <section class="tab3d-card tab3d-lista" id="tab3d-lista" aria-labelledby="tab3d-lista-t"></section>
-  <section class="tab3d-graficas" id="tab3d-graficas" aria-label="Gráficas"></section>
   <footer class="tab3d-pie" id="tab3d-pie"></footer>
 </div>`;
   }
@@ -310,32 +268,28 @@
   function tab3dEnlazar(){
     const r = tab3dRaiz;
     r.addEventListener('click', e => {
-      const b = e.target.closest('[data-k],[data-muni],[data-cerrar],[data-solo],[data-opt],[data-foco]'); if (!b || !r.contains(b)) return;
+      const b = e.target.closest('[data-k],[data-muni],[data-cerrar],[data-solo],[data-opt],[data-foco],[data-ie]'); if (!b || !r.contains(b)) return;
       if (b.dataset.foco !== undefined){ tab3dElegirFoco(b.dataset.foco === tab3dFoco ? '' : b.dataset.foco); return; }
-      if (b.dataset.cerrar !== undefined){ tab3dCerrarPanel(true); return; }
+      if (b.dataset.ie !== undefined){ tab3dElegirIE(b.dataset.ie); return; }
+      if (b.dataset.cerrar !== undefined){ tab3dCerrarPanel(); return; }
       if (b.dataset.solo !== undefined){ tab3dSoloMuni(b.dataset.solo); return; }
       if (b.dataset.opt !== undefined){ tab3dAlternarOpcion(b.dataset.f, b.dataset.opt); return; }
       if (b.dataset.muni && b.tagName === 'BUTTON'){ tab3dElegirMuni(b.dataset.muni, true); return; }
       const k = b.dataset.k;
       if (k === 'actualizar'){ tab3dCargar(true); }
       else if (k === 'proyectar'){ tab3dProyectar(); }
+      else if (k === 'grande'){ tab3dGrande(); }
       else if (k === 'lista-todas'){ tab3dListaTodas = true; tab3dPintarLista(); }
-      else if (k === 'tema'){ const t = tab3dTema() === 'oscuro' ? 'claro' : 'oscuro'; r.setAttribute('data-tema', t); tab3dGuardarTema(t); tab3dAplicarTemaMapa(); tab3dRepintarMapa(); tab3dPintarTemaBoton(); tab3dPintarGraficas(); }
+      else if (k === 'tema'){ const t = tab3dTema() === 'oscuro' ? 'claro' : 'oscuro'; r.setAttribute('data-tema', t); tab3dGuardarTema(t); tab3dPintarTemaBoton(); }
       else if (k === 'quitar'){ tab3dSel = {}; tab3dRender(true, true); }
-      else if (b.dataset.color){ tab3dColorK = b.dataset.color; tab3dRender(false, false); }
-      else if (b.dataset.cant){ tab3dCantK = b.dataset.cant; tab3dRender(false, false); }
-      else if (b.dataset.forma){ tab3dForma = b.dataset.forma; tab3dRender(false, false); }
-      else if (b.dataset.vista && tab3dMapa){ tab3dMapa.vista(b.dataset.vista); tab3dSincronizarIncl(); tab3dPintarControles(); }
-      else if (k === 'zmas' && tab3dMapa) tab3dMapa.acercar(0.8);
-      else if (k === 'zmenos' && tab3dMapa) tab3dMapa.acercar(1.25);
+      else if (k === 'volver'){ if (tab3dMuniAbierto) tab3dCerrarPanel(); else if (tab3dMapa) tab3dMapa.general(); tab3dQ('volver').hidden = true; }
+      else if (k === 'munis-todos'){ tab3dMunisTodos = true; tab3dPintarMunis(); }
+      else if (k === 'ver-lista'){ tab3dListaVer = true; tab3dPintarLista(); tab3dAnimarLista(); tab3dQ('lista').scrollIntoView({ block: 'start', behavior: tab3dQuieto() ? 'auto' : 'smooth' }); }
+      else if (k === 'ocultar-lista'){ tab3dListaVer = false; tab3dPintarLista(); }
     });
-    r.addEventListener('change', e => {
-      const t = e.target;
-      if (t.id === 'tab3d-muni') tab3dElegirMuni(t.value, true);
-    });
-    r.addEventListener('input', e => {
-      if (e.target.id === 'tab3d-incl' && tab3dMapa){ tab3dMapa.inclinar(Number(e.target.value) / 100); tab3dPintarControles(); }
-    });
+    // Pasar por un municipio de la lista lo levanta en el mapa.
+    r.addEventListener('pointerover', e => { const b = e.target.closest('.tab3d-mfila'); if (b && tab3dMapa && !tab3dMuniAbierto) tab3dMapa.encima(b.dataset.muni); });
+    r.addEventListener('pointerout', e => { if (tab3dMapa && e.target.closest('.tab3d-mfila') && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.tab3d-mfila'))) tab3dMapa.encima(''); });
     r.addEventListener('toggle', e => {
       const d = e.target; if (!d.dataset || !d.dataset.det) return;
       if (d.open) tab3dAbiertos.add(d.dataset.det); else tab3dAbiertos.delete(d.dataset.det);
@@ -343,12 +297,12 @@
       if (d.open && d.matches('.tab3d-fd')) r.querySelectorAll('.tab3d-fd[open]').forEach(x => { if (x !== d) x.open = false; });
     }, true);
     r.addEventListener('keydown', e => {
-      const d = e.key === 'Escape' && e.target.closest('.tab3d-fd[open],.tab3d-mas[open]'); if (!d) return;
+      const d = e.key === 'Escape' && e.target.closest('.tab3d-fd[open]'); if (!d) return;
       e.stopPropagation(); d.open = false; d.querySelector('summary').focus();
     });
     tab3dEscuchar(document, 'fullscreenchange', () => { if (!document.fullscreenElement && tab3dRaiz && tab3dRaiz.classList.contains('tab3d-proy')) tab3dProyectar(false); });
     tab3dEscuchar(document, 'keydown', e => { if (e.key === 'Escape' && !document.fullscreenElement && tab3dRaiz && tab3dRaiz.classList.contains('tab3d-proy')) tab3dProyectar(false); });
-    tab3dEscuchar(document, 'pointerdown', e => { if (!e.target.closest('.tab3d-fd,.tab3d-mas')) r.querySelectorAll('.tab3d-fd[open],.tab3d-mas[open]').forEach(d => { d.open = false; }); });
+    tab3dEscuchar(document, 'pointerdown', e => { if (!e.target.closest('.tab3d-fd')) r.querySelectorAll('.tab3d-fd[open]').forEach(d => { d.open = false; }); });
     // Tooltip de las gráficas: sale del atributo data-tip, con el mouse o el foco.
     const tip = () => tab3dQ('gtip');
     const mostrar = (el, x, y) => {
@@ -376,16 +330,16 @@
     if (datosNuevos || !Object.keys(tab3dNombres).length) tab3dActualizarNombres();
     tab3dPintarFiltros();
     tab3dPintarKpis(!!animar && !quieto);
+    tab3dEscenaAvance(tab3dGTot);
     tab3dPintarClave();
     tab3dPintarLista();
+    tab3dQ('dos').innerHTML = tab3dMuro(tab3dGTot, tab3dRowsF, tab3dAggsActivos(false)) + tab3dFlujo(tab3dGTot);
+    tab3dFlujoDibujar(tab3dGTot, !!animar && !quieto);
     tab3dPintarGraficas();
-    tab3dPintarMapaCab();
-    tab3dPintarSelect();
-    tab3dPintarControles();
     tab3dPintarPie();
     tab3dPintarTemaBoton();
     tab3dPintarMapa();
-    if (tab3dMuniAbierto) tab3dPintarPanel();
+    if (animar) tab3dAnimarLista();
     if (foco){
       const el = tab3dRaiz.querySelector('[data-k="' + foco.replace(/"/g, '') + '"]') || (foco.startsWith('o:') ? tab3dRaiz.querySelector(`[data-f="${foco.split(':')[1]}"][data-opt="${(foco.split(':').slice(2).join(':')).replace(/"/g, '\\"')}"]`) : null);
       if (el && el !== document.activeElement) el.focus({ preventScroll: true });
@@ -393,7 +347,7 @@
   }
   function tab3dActualizarNombres(){
     tab3dNombres = {};
-    if (tab3dDatosMapa) tab3dDatosMapa.munis.forEach(m => { tab3dNombres[tab3dNorm(m.name)] = m.name; });
+    if (tab3dDatosMapa) tab3dDatosMapa.forEach(m => { tab3dNombres[tab3dNorm(m)] = m; });
   }
   function tab3dPintarTemaBoton(){
     const t = tab3dTema(), b = tab3dQ('tema'); if (!b) return;
@@ -403,7 +357,7 @@
   /* Segmentadores en acordeón: cada uno es un <details> con sus opciones (con conteo según los demás filtros). */
   function tab3dPintarFiltros(){
     const cont = tab3dQ('filtros');
-    cont.innerHTML = TAB3D_FILTROS.map(d => {
+    cont.innerHTML = tab3dFiltrosVer().map(d => {
       const base = tab3dFiltrar(d.k), cuenta = {};
       base.forEach(f => { const v = tab3dValorFiltro(d, f); cuenta[v] = (cuenta[v] || 0) + 1; });
       const sel = tab3dSel[d.k] || new Set();
@@ -445,13 +399,13 @@
     const g = tab3dGTot, n = g.n;
     const { munisF, cargadas } = tab3dCorte2();
     const K = [
-      { fo: 'interv', c: 'azul', t: 'Sedes con intervención', n: g.si, f: String(tab3dEnt(g.si)), s: `de ${tab3dEnt(n)} sedes (${tab3dPct(g.si, n)} %)` },
-      { fo: 'valor', c: 'oro', t: 'Valor total reportado', n: g.valor, f: tab3dMillones(g.valor), tip: tab3dMoneda(g.valor), s: `en ${tab3dEnt(g.nValor)} de ${tab3dEnt(g.si)} sedes con intervención`, dinero: true },
-      { fo: 'term', c: 'verde', t: 'Sedes terminadas', n: g.term, f: String(tab3dEnt(g.term)), s: `de ${tab3dEnt(g.si)} sedes con intervención` },
-      { fo: 'niv12', c: 'rojo', t: 'Sedes en nivel 1 y 2', n: g.niv12, f: String(tab3dEnt(g.niv12)), s: `de ${tab3dEnt(n)} sedes (colapso o riesgo inminente)` },
-      { fo: 'c2', c: 'teal', t: 'Avance del corte 2', n: cargadas, f: String(cargadas), s: `de ${munisF.length} municipios con certificado cargado · ${tab3dEnt(g.c2)} de ${tab3dEnt(n)} sedes ya respondidas` } ];
-    tab3dQ('kpis').innerHTML = K.map((k, i) => `<button type="button" class="tab3d-kpi tab3d-k-${k.c}" style="--i:${i}" data-foco="${k.fo}" aria-pressed="${tab3dFoco === k.fo}"${k.tip ? ` data-tip="${esc(k.tip)}"` : ''}>
-      <span class="tab3d-kpi-t">${esc(k.t)}</span><b class="tab3d-kpi-n" data-a="${k.n}" data-d="${k.dinero ? 1 : 0}">${esc(k.f)}</b><span class="tab3d-kpi-s">${esc(k.s)}</span></button>`).join('');
+      { fo: 'interv', t: 'Sedes con obra', n: g.si, f: tab3dEnt(g.si), s: `de ${tab3dEnt(n)} sedes (${tab3dPct(g.si, n)} %)` },
+      { fo: 'term', t: 'Terminadas', n: g.term, f: tab3dEnt(g.term), s: `de ${tab3dEnt(g.si)} sedes con obra` },
+      { fo: 'porat', t: 'Por atender', n: g.porAtender, f: tab3dEnt(g.porAtender), s: `de ${tab3dEnt(g.niv14)} sedes de nivel 1 a 4` },
+      { fo: 'valor', t: 'Valor reportado', n: g.valor, f: tab3dMillones(g.valor), tip: tab3dMoneda(g.valor), s: `en ${tab3dEnt(g.nValor)} de ${tab3dEnt(g.si)} sedes con obra`, dinero: true },
+      { fo: 'c2', t: 'Alcaldías que certificaron', n: cargadas, f: String(cargadas), s: `de ${munisF.length} · ${tab3dEnt(g.c2)} sedes ya respondidas` } ].filter(k => !(tab3dPublico && k.dinero));
+    tab3dQ('kpis').innerHTML = K.map((k, i) => `<button type="button" class="tab3d-kpi" style="--i:${i}" data-foco="${k.fo}" aria-pressed="${tab3dFoco === k.fo}"${k.tip ? ` data-tip="${esc(k.tip)}"` : ''}>
+      <span class="tab3d-kpi-t">${esc(k.t)}</span><b class="tab3d-kpi-n${k.dinero ? ' dinero' : ''}" data-a="${k.n}" data-d="${k.dinero ? 1 : 0}">${esc(k.f)}</b><span class="tab3d-kpi-s">${esc(k.s)}</span></button>`).join('');
     if (animar){
       tab3dQ('kpis').querySelectorAll('.tab3d-kpi-n').forEach(el => {
         const fin = Number(el.dataset.a), dinero = el.dataset.d === '1', fmt = v => dinero ? tab3dMillones(v) : tab3dEnt(v), t0 = performance.now(), dur = 700;
@@ -469,35 +423,36 @@
   /* ─── foco, lo más importante, lista de sedes y modo para proyectar (fase 4.3) ─── */
   function tab3dElegirFoco(k){
     tab3dFoco = TAB3D_FOCOS[k] ? k : '';
-    if (tab3dFoco){ tab3dColorK = TAB3D_FOCOS[k].color; tab3dCantK = TAB3D_FOCOS[k].cant; }
-    else { tab3dColorK = 'interv'; tab3dCantK = 'valor'; }
     tab3dListaTodas = false;
     tab3dRender(false, false);
+    tab3dAnimarLista();
   }
+  // La tabla se arma fila por fila al cambiar los filtros o la cifra elegida.
+  function tab3dAnimarLista(){ const l = tab3dQ('lista'); if (!l || tab3dQuieto()) return; l.classList.remove('tab3d-arma'); void l.offsetWidth; l.classList.add('tab3d-arma'); }
+  const tab3dEtapaHtml = est => { const i = ['Planeación', 'Contratación', 'Ejecución', 'Terminada'].indexOf(est); return `<span class="tab3d-etapa"><span aria-hidden="true">${[0, 1, 2, 3].map(j => `<i class="${j <= i ? 'tab3d-c-' + tab3dClaseEstado(est) : ''}"></i>`).join('')}</span>${esc(est)}</span>`; };
   function tab3dPintarClave(){
     const el = tab3dQ('clave-l'); if (!el || !tab3dGTot) return;
     const g = tab3dGTot, fr = [];
-    if (g.n) fr.push(`${tab3dEnt(g.si)} de ${tab3dEnt(g.n)} sedes tienen una intervención (${tab3dPct(g.si, g.n)} %) y ${tab3dEnt(g.term)} ya están terminadas.`);
     const ks = Object.keys(tab3dAggMapa).filter(k => !tab3dMuniFiltrado(k) && tab3dAggMapa[k].porAtender > 0).sort((a, b) => tab3dAggMapa[b].porAtender - tab3dAggMapa[a].porAtender);
     if (ks.length) fr.push(`${tab3dAggMapa[ks[0]].nombre} es el municipio con más sedes por atender: ${tab3dEnt(tab3dAggMapa[ks[0]].porAtender)} de nivel 1 a 4 sin intervención reportada.`);
     else if (g.niv14) fr.push('Todas las sedes de nivel 1 a 4 tienen una intervención reportada.');
     const { munisF, cargadas } = tab3dCorte2(), ci = tab3dMeta.cierre ? new Date(tab3dMeta.cierre) : null;
-    if (munisF.length) fr.push(`${cargadas} de ${munisF.length} alcaldías ya cargaron el certificado del corte 2${ci && ci > new Date() ? `, que cierra el ${ci.toLocaleDateString('es-CO', { day: 'numeric', month: 'long', timeZone: 'America/Bogota' })}` : ''}.`);
+    if (munisF.length) fr.push(`${cargadas} de ${munisF.length} alcaldías ya cargaron su certificado${ci && ci > new Date() ? `, que cierra el ${ci.toLocaleDateString('es-CO', { day: 'numeric', month: 'long', timeZone: 'America/Bogota' })}` : ''}.`);
     el.innerHTML = fr.map(t => `<li>${esc(t)}</li>`).join('') || '<li>Esperando los datos…</li>';
   }
   function tab3dPintarLista(){
     const el = tab3dQ('lista'); if (!el) return;
     const k = tab3dFoco || 'interv', F = TAB3D_FOCOS[k], clave = tab3dMuniAbierto;
-    let filas = tab3dRowsF.filter(F.lista);
+    let filas = tab3dRowsF.concat(tab3dFiltrar('', tab3dPublicas)).filter(F.lista);
     if (clave) filas = filas.filter(f => f._m === clave);
     filas.sort((a, b) => String(a.municipio).localeCompare(String(b.municipio), 'es') || String(a.sede).localeCompare(String(b.sede), 'es'));
     const ver = tab3dListaTodas ? filas : filas.slice(0, 25), donde = clave ? ` en ${(tab3dAggMapa[clave] && tab3dAggMapa[clave].nombre) || tab3dNombreMuni(clave)}` : '';
-    const nota = tab3dAgregados.length ? '<p class="tab3d-nota">Solo se listan las sedes de su municipio; de los demás municipios el tablero tiene solo totales.</p>' : '';
-    el.innerHTML = `<div class="tab3d-lista-cab"><div><h3 class="tab3d-h3" id="tab3d-lista-t">${tab3dEnt(filas.length)} sedes ${esc(F.t)}${esc(donde)}</h3>
-        <p class="tab3d-lista-s">${tab3dFoco ? 'Toque otra cifra de arriba para cambiar la lista y el mapa, o la misma para volver.' : 'Toque una cifra de arriba para ver sus sedes aquí y en el mapa.'}${clave ? ' Al cerrar el municipio vuelve la lista completa.' : ''}</p></div>
-        ${tab3dFoco ? '<button type="button" class="tab3d-btn" data-foco="">Volver a la vista general</button>' : ''}</div>${nota}
-      ${filas.length ? `<div class="tab3d-scroll" tabindex="0" role="region" aria-label="Lista de sedes"><table class="tab3d-tabla tab3d-tabla-s"><thead><tr><th scope="col">Sede</th><th scope="col">Municipio</th><th scope="col">Nivel</th><th scope="col">Estado de la obra</th><th scope="col">Valor reportado</th></tr></thead><tbody>
-        ${ver.map(f => `<tr><th scope="row">${esc(f.sede || '')}<small>${esc(f.dane_sede || '')}</small></th><td><button type="button" class="tab3d-enlace" data-muni="${esc(f._m)}">${esc(tab3dNombreMuni(f.municipio))}</button></td><td>${f._niv || '—'}</td><td>${esc(f._est)}</td><td>${f._val ? tab3dMillones(f._val) : '—'}</td></tr>`).join('')}</tbody></table></div>
+    const nota = tab3dPublicas.length ? '<p class="tab3d-nota">De los otros municipios no se muestra el valor reportado.</p>' : '';
+    const tit = `${tab3dEnt(filas.length)} ${filas.length === 1 ? 'sede' : 'sedes'} ${F.t}${donde}`;
+    if (!tab3dListaVer){ el.innerHTML = `<div class="tab3d-lista-cab"><h3 class="tab3d-h3" id="tab3d-lista-t">${esc(tit)}</h3>${filas.length ? '<button type="button" class="tab3d-btn" data-k="ver-lista">Ver la lista</button>' : ''}</div>`; return; }
+    el.innerHTML = `<div class="tab3d-lista-cab"><h3 class="tab3d-h3" id="tab3d-lista-t">${esc(tit)}</h3><button type="button" class="tab3d-btn" data-k="ocultar-lista">Ocultar la lista</button></div>${nota}
+      ${filas.length ? `<div class="tab3d-scroll" tabindex="0" role="region" aria-label="Lista de sedes"><table class="tab3d-tabla tab3d-tabla-s"><thead><tr><th scope="col">Sede</th><th scope="col">Municipio</th><th scope="col">Nivel</th><th scope="col">Estado de la obra</th>${tab3dPublico ? '' : '<th scope="col">Valor reportado</th>'}</tr></thead><tbody>
+        ${ver.map((f, i) => `<tr style="--i:${Math.min(i, 24)}"><th scope="row">${esc(f.sede || '')}<small>${esc(f.dane_sede || '')}</small></th><td><button type="button" class="tab3d-enlace" data-muni="${esc(f._m)}">${esc(tab3dNombreMuni(f.municipio))}</button></td><td>${f._niv || '—'}</td><td>${tab3dEtapaHtml(f._est)}</td>${tab3dPublico ? '' : `<td>${f._val ? tab3dMillones(f._val) : '—'}</td>`}</tr>`).join('')}</tbody></table></div>
         ${filas.length > ver.length ? `<button type="button" class="tab3d-btn tab3d-lista-mas" data-k="lista-todas">Ver las ${tab3dEnt(filas.length)} sedes</button>` : ''}`
       : '<p class="tab3d-vacio">No hay sedes que mostrar con estos filtros.</p>'}`;
   }
@@ -519,259 +474,171 @@
     } else if (document.fullscreenElement === r && document.exitFullscreen) document.exitFullscreen().catch(() => {});
   }
 
-  /* ─── gráficas planas ─── */
+  /* ─── debajo del mapa: quién reconstruye y cuándo se terminan ─── */
   function tab3dTablaSr(titulo, cab, filas){
     return `<table class="tab3d-sr"><caption>${esc(titulo)}</caption><thead><tr>${cab.map(c => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>` +
       filas.map(f => `<tr>${f.map((c, i) => i ? `<td>${esc(c)}</td>` : `<th scope="row">${esc(c)}</th>`).join('')}</tr>`).join('') + '</tbody></table>';
   }
-  function tab3dBarras(id, titulo, sub, items, o){
-    o = o || {};
-    const mx = Math.max(1, ...items.map(i => i.v)), tot = o.total != null ? o.total : items.reduce((a, i) => a + i.v, 0);
-    const cuerpo = items.length ? `<ul class="tab3d-barras">${items.map((i, ix) => {
-      const tx = (o.fmt || tab3dEnt)(i.v), tip = `${i.t}: ${i.tip || tx}${o.unidad ? ' ' + o.unidad : ''}${tot ? ' (' + tab3dPct(i.v, tot) + ' %)' : ''}`;
-      return `<li class="tab3d-bfila" style="--i:${ix}"><span class="tab3d-bn">${esc(i.t)}</span>
-        <div class="tab3d-pista" data-tip="${esc(tip)}"><i class="tab3d-barra-i tab3d-c-${i.c || 'azu'}" style="width:${Math.max(i.v ? 1.5 : 0, 100 * i.v / mx).toFixed(1)}%"></i></div>
-        <span class="tab3d-bv"><b>${esc(tx)}</b></span></li>`;
-    }).join('')}</ul>` : '<p class="tab3d-vacio">Sin datos con estos filtros.</p>';
-    return `<article class="tab3d-card tab3d-g ${o.ancha ? 'tab3d-g-ancha' : ''}${o.media ? ' tab3d-g-m' : ''}" aria-labelledby="tab3d-g-${id}"><h3 class="tab3d-h3" id="tab3d-g-${id}">${esc(titulo)}</h3><p class="tab3d-mapa-s">${esc(sub)}</p>${cuerpo}` +
-      tab3dTablaSr(titulo, ['Categoría', o.cab || 'Sedes'], items.map(i => [i.t, i.tip || (o.fmt || tab3dEnt)(i.v)])) + '</article>';
+  const tab3dBloques = (n, c, d) => Array.from({ length: n }, (x, i) => `<i class="${c}" style="--d:${d + i * 22}ms"></i>`).join('');
+  // Una fila por entidad: un bloque por obra y, a la derecha, lo que ha reportado.
+  function tab3dQuien(){
+    const g = tab3dGTot, o = {}, fila = t => o[t] = o[t] || { t, n: 0, v: 0 };
+    Object.keys(g.quien).forEach(k => { fila(k).n += g.quien[k]; });
+    tab3dRowsF.forEach(f => (f.entidades || []).forEach(e => { if (Number(e.v) > 0) fila(e.t || 'Sin dato').v += Number(e.v); }));
+    tab3dAggsActivos(false).forEach(a => Object.keys(a.entidades || {}).forEach(k => { fila(k).v += Number(a.entidades[k]) || 0; }));
+    const L = Object.values(o).sort((a, b) => b.n - a.n || b.v - a.v), mx = Math.max(1, ...L.map(x => x.n)), cof = L.some(x => /^Cofinanciaci/i.test(x.t)), grande = mx > 40;
+    return `<article class="tab3d-card tab3d-g tab3d-g-m" aria-labelledby="tab3d-g-quien"><h3 class="tab3d-h3" id="tab3d-g-quien">Quién reconstruye</h3>
+      <p class="tab3d-mapa-s">${grande ? 'Obras de cada entidad' : 'Cada bloque es una obra'}. A la derecha, el valor que han reportado.</p>
+      ${L.length ? `<ul class="tab3d-quien" aria-hidden="true">${L.map((x, i) => `<li data-tip="${esc(`${x.t}: ${x.n} obras${x.v ? ' · ' + tab3dMoneda(x.v) : ''}`)}"><span class="tq-t">${esc(x.t)}</span><span class="tq-v">${x.v ? tab3dMillones(x.v) : ''}</span>
+        <span class="tq-b">${grande ? `<i class="tq-larga" style="width:${100 * x.n / mx}%"></i>` : tab3dBloques(x.n, '', i * 60)}<b>${tab3dEnt(x.n)}</b></span></li>`).join('')}</ul>${cof ? '<p class="tab3d-nota">En las obras con varias entidades, cada aporte se suma a la entidad que lo hace.</p>' : ''}` : '<p class="tab3d-vacio">Todavía no hay obras con estos filtros.</p>'}
+      ${tab3dTablaSr('Quién reconstruye', ['Entidad', 'Obras', 'Valor reportado'], L.map(x => [x.t, x.n, x.v ? tab3dMoneda(x.v) : 'Sin valor']))}</article>`;
   }
-  function tab3dGraficaEstadoMunicipios(){
-    const por = tab3dAgregarPorMuni(tab3dRowsF, false), claves = Object.keys(por);
-    claves.sort((a, b) => por[b].si - por[a].si || por[b].n - por[a].n || por[a].nombre.localeCompare(por[b].nombre, 'es'));
-    const mx = Math.max(1, ...claves.map(k => por[k].n));
-    const leyenda = `<ul class="tab3d-leyenda">${TAB3D_ESTADOS.map(e => `<li><i class="tab3d-c-${e.c}"></i>${esc(e.k)}</li>`).join('')}</ul>`;
-    const filas = claves.map((k, ix) => {
-      const d = por[k], segs = TAB3D_ESTADOS.concat([{ k: 'Sin estado', c: 'snr' }]).filter(e => d.estados[e.k]).map(e =>
-        `<i class="tab3d-seg3 tab3d-c-${e.c}" style="flex:${d.estados[e.k]} 0 0" data-tip="${esc(d.nombre + ' · ' + e.k + ': ' + d.estados[e.k] + ' sedes')}"></i>`).join('');
-      return `<li class="tab3d-bfila tab3d-bfila-m" style="--i:${ix}"><button type="button" class="tab3d-bn tab3d-bn-b" data-muni="${esc(k)}" data-k="m:${esc(k)}" aria-label="Ver el resumen de ${esc(d.nombre)}">${esc(d.nombre)}</button>
-        <div class="tab3d-pista"><div class="tab3d-pila" style="width:${(100 * d.n / mx).toFixed(1)}%">${segs}</div></div><span class="tab3d-bv"><b>${tab3dEnt(d.n)}</b></span></li>`;
-    }).join('');
-    const cab = ['Municipio', 'Sedes'].concat(TAB3D_ESTADOS.map(e => e.k));
-    return `<article class="tab3d-card tab3d-g tab3d-g-ancha" aria-labelledby="tab3d-g-estados"><h3 class="tab3d-h3" id="tab3d-g-estados">Estado de las obras por municipio</h3>
-      <p class="tab3d-mapa-s">Cada barra es un municipio; su largo es el número de sedes y los colores dicen en qué va cada una. Toque un nombre para ver su resumen.</p>${leyenda}
-      ${claves.length ? `<ul class="tab3d-barras">${filas}</ul>` : '<p class="tab3d-vacio">Sin datos con estos filtros.</p>'}
-      ${tab3dTablaSr('Estado de las obras por municipio', cab, claves.map(k => [por[k].nombre, por[k].n].concat(TAB3D_ESTADOS.map(e => por[k].estados[e.k] || 0))))}</article>`;
+  // Un mes por columna y un bloque por obra que termina. Máximo 12 columnas: lo anterior y lo posterior se agrupan.
+  function tab3dCuando(){
+    const real = {}, est = {}, sumar = (o, m, k) => { o[m] = (o[m] || 0) + (k || 1); };
+    let con = 0;
+    tab3dRowsF.forEach(f => { const b = f._si ? tab3dFechaMes(f.f_terminacion) : null; if (b != null){ con++; sumar(f.term_estimada ? est : real, b); } });
+    tab3dAggsActivos(false).forEach(a => [[real, 'fin'], [est, 'est']].forEach(([o, k]) => Object.keys((a.crono || {})[k] || {}).forEach(m => { con += a.crono[k][m]; sumar(o, Number(m), a.crono[k][m]); })));
+    const ms = Object.keys(real).concat(Object.keys(est)).map(Number), hoy = new Date(), mh = hoy.getFullYear() * 12 + hoy.getMonth(), sin = Math.max(0, tab3dGTot.si - con);
+    const cab = `<article class="tab3d-card tab3d-g tab3d-g-m" aria-labelledby="tab3d-g-cuando"><h3 class="tab3d-h3" id="tab3d-g-cuando">Cuándo se terminan las obras</h3>`;
+    if (!ms.length) return cab + '<p class="tab3d-vacio">Todavía no hay fechas de terminación con estos filtros.</p></article>';
+    let a = Math.min(...ms, mh), z = Math.max(...ms, mh); if (z - a > 11){ a = Math.max(a, Math.min(mh - 3, z - 11)); z = Math.min(z, a + 11); } while (z - a < 5) z++;
+    const col = []; for (let m = a; m <= z; m++) col.push({ m, r: 0, e: 0 });
+    ms.filter((m, i) => ms.indexOf(m) === i).forEach(m => { const c = col[Math.max(0, Math.min(col.length - 1, m - a))]; c.r += real[m] || 0; c.e += est[m] || 0; });
+    const mx = Math.max(1, ...col.map(c => c.r + c.e)), lisa = mx > 30, alto = Math.min(18, Math.floor(190 / mx) - 2), pila = (n, c, d) => lisa ? (n ? `<i class="${c}" style="height:${Math.max(3, Math.round(190 * n / mx))}px;--d:${d}ms"></i>` : '') : tab3dBloques(n, c, d), antes = ms.some(m => m < a), luego = ms.some(m => m > z);
+    const rot = (c, i) => i === 0 && antes ? 'Antes' : i === col.length - 1 && luego ? 'Después' : TAB3D_MESES[c.m % 12], anio = (c, i) => i === 0 || c.m % 12 === 0 ? Math.floor(c.m / 12) : '';
+    const tr = col.reduce((s, c) => s + c.r, 0), te = col.reduce((s, c) => s + c.e, 0);
+    return cab + `<p class="tab3d-mapa-s">${lisa ? 'Obras que terminan en cada mes.' : 'Cada bloque es una obra, en el mes en que termina.'}</p>
+      <div class="tab3d-cuando" style="--ab:${alto}px" aria-hidden="true">${col.map((c, i) => `<div class="tc-m${c.m === mh ? ' tc-hoy' : ''}" data-tip="${esc(`${rot(c, i)} ${Math.floor(c.m / 12)}: ${c.r} terminadas, ${c.e} por terminar`)}"><b>${c.r + c.e || ''}</b>${pila(c.e, 'tc-e', i * 70 + (lisa ? 0 : c.r * 22))}${pila(c.r, 'tc-r', i * 70)}<span>${rot(c, i)}<small>${c.m === mh ? 'Hoy' : anio(c, i)}</small></span></div>`).join('')}</div>
+      <ul class="tab3d-leyenda"><li><i class="tab3d-c-ter"></i>Terminada <b>${tab3dEnt(tr)}</b></li><li><i class="tab3d-c-pla"></i>Fecha estimada <b>${tab3dEnt(te)}</b></li>${sin ? `<li><i class="tab3d-c-snr"></i>Sin fecha <b>${tab3dEnt(sin)}</b></li>` : ''}</ul>
+      ${tab3dTablaSr('Obras que terminan por mes', ['Mes', 'Terminadas', 'Con fecha estimada'], col.map((c, i) => [rot(c, i) + ' ' + Math.floor(c.m / 12), c.r, c.e]))}</article>`;
   }
-  function tab3dGraficaCronograma(){
-    const ini = {}, fin = {}, est = {};
-    let mn = 1e9, mx = -1e9;
-    const sumar = (o, m, k) => { o[m] = (o[m] || 0) + (k || 1); if (m < mn) mn = m; if (m > mx) mx = m; };
-    tab3dRowsF.forEach(f => {
-      const a = tab3dFechaMes(f.f_ejecucion), b = tab3dFechaMes(f.f_terminacion);
-      if (a != null) sumar(ini, a);
-      if (b != null) sumar(f.term_estimada ? est : fin, b);
-    });
-    // Totales por mes de los otros municipios (vista del alcalde)
-    tab3dAggsActivos(false).forEach(ag => [[ini, 'ini'], [fin, 'fin'], [est, 'est']].forEach(([o, k]) => Object.keys((ag.crono || {})[k] || {}).forEach(m => sumar(o, Number(m), ag.crono[k][m]))));
-    if (mn > mx) return `<article class="tab3d-card tab3d-g tab3d-g-ancha"><h3 class="tab3d-h3">Cronograma de las obras por mes</h3><p class="tab3d-vacio">Todavía no hay fechas de ejecución ni de terminación con estos filtros.</p></article>`;
-    mx = Math.max(mx, mn + 3); mx = Math.min(mx, mn + 47);
-    const meses = []; for (let m = mn; m <= mx; m++) meses.push(m);
-    // Chart.js (D-71): barras agrupadas por mes, sin desplazamiento lateral; debajo, la tabla con los mismos datos.
-    const graf = graficaHtml('tab3d-crono', {
-      titulo: 'Cronograma de las obras por mes', descripcion: 'Gráfica de barras: obras que inician ejecución y que terminan, por mes', cabecera: 'Mes', alto: 240, unidad: ['obra', 'obras'],
-      etiquetas: meses.map(m => TAB3D_MESES[m % 12] + ' ' + String(Math.floor(m / 12)).slice(2)),
-      filasTabla: meses.map(m => [TAB3D_MESES[m % 12] + ' ' + Math.floor(m / 12), ini[m] || 0, fin[m] || 0, est[m] || 0]),
-      series: [{ nombre: 'Inician ejecución', valores: meses.map(m => ini[m] || 0), color: '--t3d-con' }, { nombre: 'Terminan (real)', valores: meses.map(m => fin[m] || 0), color: '--t3d-ter' },
-        { nombre: 'Terminan (estimada)', valores: meses.map(m => est[m] || 0), color: '--t3d-pla' }]
-    });
-    return `<article class="tab3d-card tab3d-g tab3d-g-ancha" aria-labelledby="tab3d-g-crono"><h3 class="tab3d-h3" id="tab3d-g-crono">Cronograma de las obras por mes</h3>
-      <p class="tab3d-mapa-s">Cuántas obras empiezan a ejecutarse y cuántas terminan cada mes; la terminación puede ser real o estimada.</p>
-      <ul class="tab3d-leyenda" aria-hidden="true"><li><i class="tab3d-c-con"></i>Inician ejecución</li><li><i class="tab3d-c-ter"></i>Terminan (real)</li><li><i class="tab3d-c-pla"></i>Terminan (estimada)</li></ul>
-      ${graf}</article>`;
-  }
-  function tab3dPintarGraficas(){
-    const g = tab3dGTot, n = g.n, aggs = tab3dAggsActivos(false);
-    const quien = Object.keys(g.quien).map(k => ({ t: k, v: g.quien[k], c: 'con' })).sort((a, b) => b.v - a.v || a.t.localeCompare(b.t, 'es'));
-    const val = {}; tab3dRowsF.forEach(f => (f.entidades || []).forEach(e => { if (Number(e.v) > 0) val[e.t || 'Sin dato'] = (val[e.t || 'Sin dato'] || 0) + Number(e.v); }));
-    aggs.forEach(a => Object.keys(a.entidades || {}).forEach(k => { val[k] = (val[k] || 0) + Number(a.entidades[k]); }));
-    const ent = Object.keys(val).map(k => ({ t: k, v: val[k], c: 'amb', tip: tab3dMoneda(val[k]) })).sort((a, b) => b.v - a.v);
-    tab3dQ('graficas').innerHTML =
-      tab3dGraficaEstadoMunicipios() +
-      tab3dBarras('quien', 'Quién interviene', `Sedes con intervención, según quién la hace (${tab3dEnt(g.si)} sedes).`, quien, { total: g.si, unidad: 'sedes', media: true }) +
-      tab3dBarras('valor', 'Valor reportado por tipo de entidad', 'Suma de los aportes de cada entidad, en pesos. Una obra con varias entidades suma en cada una.', ent,
-        { fmt: tab3dMillones, cab: 'Valor en pesos', total: ent.reduce((a, i) => a + i.v, 0), media: true }) +
-      tab3dGraficaCronograma();
-    graficaDibujar(tab3dQ('graficas'));
-  }
+  function tab3dPintarGraficas(){ const g = tab3dQ('graficas'); g.hidden = tab3dPublico; g.innerHTML = tab3dPublico ? '' : tab3dQuien() + tab3dCuando(); }
 
-  /* ─── mapa ─── */
+  /* ─── mapa de bloques (mapa_bloques.js) y municipios al lado ─── */
+  // Los nombres con tilde salen de los límites del DANE.
   function tab3dMapaDeDatos(){
     if (tab3dDatosMapa || tab3dCargandoMapa) return;
     tab3dCargandoMapa = fetch('data/caldas3d.json?v=24').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(d => { tab3dDatosMapa = d; tab3dErrMapa = ''; })
-      .catch(() => { tab3dErrMapa = 'No se pudo cargar el mapa. Las cifras y gráficas sí están al día.'; })
-      .finally(() => { tab3dCargandoMapa = null; if (tab3dRaiz && tab3dRaiz.isConnected){ tab3dActualizarNombres(); tab3dRender(false, false); } });
+      .then(d => { tab3dDatosMapa = d.munis.map(m => m.name); if (tab3dRaiz && tab3dRaiz.isConnected){ tab3dActualizarNombres(); tab3dRender(false, false); } })
+      .catch(() => { tab3dDatosMapa = []; }).finally(() => { tab3dCargandoMapa = null; });
   }
   function tab3dEtapaDe(clave){
     const m = tab3dMunis.find(x => tab3dNorm(x.municipio) === clave); return m ? m.etapa_corte2 : '';
   }
   const tab3dMuniFiltrado = clave => { const s = tab3dSel.municipio; return !!s && s.size > 0 && ![...s].some(v => tab3dNorm(v) === clave); };
-  function tab3dColorDe(m){
-    const clave = tab3dNorm(m.name), d = tab3dAggMapa[clave], o = tab3dTema() === 'oscuro' ? 'o' : 'l';
-    if (!d || !d.n) return tab3dHex(TAB3D_SIN_DATOS[o]);
-    if (tab3dMuniFiltrado(clave)) return tab3dHex(TAB3D_APAGADO[o]);
-    if (tab3dColorK === 'etapa2'){ const e = TAB3D_ETAPAS[tab3dEtapaDe(clave)]; return tab3dHex(e ? e[o] : TAB3D_SIN_DATOS[o]); }
-    const p = tab3dPorcentajeColor(d); if (p == null) return tab3dHex(TAB3D_SIN_DATOS[o]);
-    const [a, b] = TAB3D_RAMPAS[tab3dColorK][o]; return tab3dMezcla(tab3dHex(a), tab3dHex(b), p);
+  // Lo que cuenta la cifra elegida en un municipio: cuántas, de cuántas y cómo se escribe.
+  function tab3dCuenta(d){
+    const k = tab3dFoco || 'interv', n = { interv: d.si, term: d.term, porat: d.porAtender, valor: d.valor, c2: d.c2 }[k], de = { interv: d.n, term: d.si, porat: d.niv14, valor: 0, c2: d.n }[k];
+    return { n, de, tx: k === 'valor' ? (n ? tab3dMillones(n) : '—') : `${tab3dEnt(n)} <small>de ${tab3dEnt(de)}</small>`, corto: k === 'valor' ? (n ? tab3dMillones(n) : '') : tab3dEnt(n) };
   }
-  function tab3dMarcadorDe(m){
-    if (tab3dForma !== 'circ') return null;
-    const clave = tab3dNorm(m.name), d = tab3dAggMapa[clave], q = tab3dCantidad(d); if (!q) return null;
-    return { v: q, t: tab3dCantK === 'valor' ? tab3dEnt(q / 1e6) : q, apagado: tab3dMuniFiltrado(clave) };
+  const TAB3D_MCHIP = { interv: 'Con obra', term: 'Terminadas', porat: 'Por atender', valor: 'Valor', c2: 'Segundo corte' };
+  const TAB3D_MAPA_TX = { interv: 'sedes con obra', term: 'obras terminadas', porat: 'sedes por atender', valor: 'valor reportado', c2: 'sedes ya respondidas en el segundo corte' };
+  // Un ladrillo por sede, con los colores del muro. De los otros municipios (vista del alcalde) solo hay totales.
+  function tab3dLadrillos(){
+    const por = {}, F = tab3dFoco ? TAB3D_FOCOS[tab3dFoco].lista : null, orden = e => TAB3D_MURO.indexOf(e), obra = e => orden(e) < 5;
+    tab3dFiltrar('municipio').concat(tab3dFiltrar('municipio', tab3dPublicas)).forEach(f => { (por[f._m] = por[f._m] || []).push({ e: f._est, on: tab3dIE && f._m === tab3dMuniAbierto ? tab3dIeDe(f) === tab3dIE : !F || F(f) }); });
+    tab3dAggsActivos(true).forEach(a => {
+      const k = tab3dNorm(a.municipio); if (por[k]) return; const l = por[k] = []; Object.keys(a.estados || {}).forEach(e => { for (let i = 0; i < a.estados[e]; i++) l.push({ e, on: !F }); });
+      if (F){ let q = { interv: a.si, term: a.term, porat: a.porAtender, valor: a.nValor, c2: a.c2 }[tab3dFoco] || 0; l.sort((x, y) => orden(x.e) - orden(y.e)).forEach(o => { const va = tab3dFoco === 'term' ? o.e === 'Terminada' : tab3dFoco === 'porat' ? !obra(o.e) : tab3dFoco === 'c2' || obra(o.e); if (va && q > 0){ o.on = true; q--; } }); }
+    });
+    const out = {};
+    Object.keys(por).forEach(k => { const d = tab3dAggMapa[k], c = tab3dCuenta(d), fuera = tab3dMuniFiltrado(k);
+      out[k] = { rotulo: fuera ? '' : c.corto, peso: fuera ? 0 : c.n, ladrillos: por[k].sort((x, y) => orden(x.e) - orden(y.e)).map(o => ({ c: TAB3D_LADRILLO[o.e] || TAB3D_LADRILLO['Sin estado'], on: o.on && !fuera })) }; });
+    return out;
   }
-  function tab3dColumnaDe(m){
-    if (tab3dForma !== 'col') return null;
-    const clave = tab3dNorm(m.name), q = tab3dCantidad(tab3dAggMapa[clave]);
-    return q && !tab3dMuniFiltrado(clave) ? { v: q } : null;
-  }
-  function tab3dTooltipDe(m){
-    const clave = tab3dNorm(m.name), d = tab3dAggMapa[clave];
-    if (!d && tab3dAgregados.some(a => tab3dNorm(a.municipio) === clave)) return `<div class="r1"><b>${esc(m.name)}</b></div><em>Con filtros de nivel, plan, estado o zona solo se cuentan las sedes de su municipio: de este solo hay totales.</em>`;
-    if (!d) return `<div class="r1"><b>${esc(m.name)}</b></div><em>Sin datos: este municipio no está en el plan (Manizales tiene secretaría propia).</em>`;
-    const e = TAB3D_ETAPAS[tab3dEtapaDe(clave)];
-    return `<div class="r1"><b>${esc(d.nombre)}</b><span>${e ? esc(e.t) : ''}</span></div><table>
-      <tr><th>Sedes</th><td>${tab3dEnt(d.n)}</td></tr><tr><th>Con intervención</th><td>${tab3dEnt(d.si)} (${tab3dPct(d.si, d.n)} %)</td></tr>
-      <tr><th>Por atender (nivel 1 a 4)</th><td>${tab3dEnt(d.porAtender)} de ${tab3dEnt(d.niv14)}</td></tr>
-      <tr><th>Valor reportado</th><td>${tab3dMillones(d.valor)}</td></tr><tr><th>Matrícula afectada</th><td>${tab3dEnt(d.matAfect)}</td></tr></table><em>Toque para ver el resumen.</em>`;
-  }
-  function tab3dAplicarTemaMapa(){
-    if (!tab3dMapa) return;
-    const o = tab3dTema() === 'oscuro';
-    tab3dMapa.estilo(o ? { fondo: [0.055, 0.082, 0.13], apagado: [0.16, 0.2, 0.27], lineas: { mun: [0.78, 0.84, 0.95, 0.30], out: [0.92, 0.95, 1, 0.85], sel: [1, 1, 1, 1] } }
-      : { fondo: [0.953, 0.965, 0.957], apagado: [0.8, 0.8, 0.8], lineas: { mun: [0.15, 0.2, 0.28, 0.42], out: [0.06, 0.09, 0.15, 0.95], sel: [0.04, 0.06, 0.1, 1] } });
-  }
-  function tab3dRepintarMapa(){ if (tab3dMapa){ tab3dMapa.repintar(); tab3dPintarLeyenda(); } }
   function tab3dPintarMapa(){
-    const estado = tab3dQ('mapa-estado');
-    if (!tab3dDatosMapa){
-      estado.textContent = tab3dErrMapa || 'Cargando el mapa…'; estado.classList.remove('tab3d-oculto');
-      if (!tab3dErrMapa) tab3dMapaDeDatos();
-      tab3dPintarLeyenda(); tab3dPintarTablaMapa();
-      return;
+    tab3dMapaDeDatos();
+    const estado = tab3dQ('mapa-estado'), k = tab3dFoco || 'interv';
+    tab3dQ('mapa-s').textContent = `Cada torre es un municipio y cada ladrillo, una sede. El número dice ${k === 'valor' ? 'el valor reportado' : 'cuántas ' + TAB3D_MAPA_TX[k].replace('sedes ', 'sedes están ').replace('están con obra', 'tienen obra').replace('obras terminadas', 'obras están terminadas')}.`;
+    if (!tab3dMapa && typeof mapaBloques3D === 'function' && !tab3dSinMapa && tab3dFilas.length){
+      tab3dMapa = mapaBloques3D(tab3dQ('stage'), { quieta: tab3dQuieto(), etiquetas: tab3dQ('etq'),
+        margen: (w, h) => tab3dEnGrande() ? (w >= 900 ? { arr: 96, der: 440, aba: 56 } : { arr: 108, aba: Math.round(h * .5) }) : null,
+        alElegir: c => tab3dElegirMuni(c, false), alPasar: c => tab3dMarcarFila(c), alGirar: () => tab3dGirado(true), alListo: () => estado.classList.add('tab3d-oculto'),
+        alFallar: () => { tab3dSinMapa = true; tab3dMapa = null; tab3dQ('escena').classList.add('tab3d-sin3d'); } });
     }
-    if (!tab3dMapa){
-      tab3dMapa = crearMapa3D({
-        datos: tab3dDatosMapa, canvas: tab3dQ('cv'), lienzo: tab3dQ('stage'), etiquetas: tab3dQ('etq'), marcadores: tab3dQ('marc'), tooltip: tab3dQ('tip'),
-        corrimiento: { tx: 0, ty: 0, txSel: 14 },
-        margenes: w => w > 700 ? { l: 16, r: 16, t: 110, b: 14 } : { l: 6, r: 6, t: 86, b: 8 },
-        columnaAlto: 12, columnaAncho: 2.8,
-        peso: m => { const d = tab3dAggMapa[tab3dNorm(m.name)]; return d ? d.n : 0; },
-        color: tab3dColorDe, marcador: tab3dMarcadorDe, columna: tab3dColumnaDe, textoTooltip: tab3dTooltipDe,
-        alElegir: k => { if (k >= 0) tab3dAbrirPanel(tab3dNorm(tab3dMapa.munis[k].name), false); else tab3dCerrarPanel(false); },
-        alGirar: () => { tab3dPintarControles(); tab3dSincronizarIncl(); },
-      });
-      tab3dAplicarTemaMapa();
-      tab3dActualizarNombres(); tab3dPintarSelect();
-      if (!tab3dMapa.webgl) estado.textContent = 'Este navegador no puede dibujar el mapa en 3D: se muestra plano. Use el selector «Municipio» para ver cada uno.';
-      else estado.classList.add('tab3d-oculto');
-      if (!tab3dMapa.webgl) estado.classList.remove('tab3d-oculto');
-      tab3dSincronizarIncl();
-    }
-    tab3dMapa.repintar();
-    tab3dPintarLeyenda(); tab3dPintarTablaMapa();
+    tab3dQ('mfocos').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.foco === (tab3dFoco || 'interv')));
+    if (tab3dMapa){ tab3dMapa.datos(tab3dLadrillos()); tab3dMapa.elegir(tab3dMuniAbierto); }
+    tab3dPintarMunis();
   }
-  function tab3dSincronizarIncl(){ const i = tab3dQ('incl'); if (i && tab3dMapa && document.activeElement !== i) i.value = Math.round(tab3dMapa.inclinacion() * 100); }
-  function tab3dPintarMapaCab(){
-    const q = TAB3D_CANT.find(x => x.k === tab3dCantK) || { t: TAB3D_CANT_EXTRA[tab3dCantK] || '' };
-    const color = TAB3D_COLOR_TX[tab3dColorK];
-    tab3dQ('mapa-t').textContent = 'Caldas, municipio por municipio';
-    tab3dQ('mapa-s').textContent = `Color: ${color}. ${tab3dForma === 'col' ? 'Altura de la columna (crece con su raíz cuadrada)' : 'Tamaño del círculo'}: ${q.t.toLowerCase()}. Toque un municipio para ver su resumen.`;
-  }
-  function tab3dPintarControles(){
-    tab3dRaiz.querySelectorAll('[data-color]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.color === tab3dColorK)));
-    tab3dRaiz.querySelectorAll('[data-cant]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.cant === tab3dCantK)));
-    tab3dRaiz.querySelectorAll('[data-forma]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.forma === tab3dForma)));
-    const vista = tab3dMapa && tab3dMapa.webgl ? null : 'x';
-    tab3dRaiz.querySelectorAll('[data-vista]').forEach(b => { b.disabled = vista === 'x'; });
-    const i = tab3dQ('incl'); if (i) i.disabled = vista === 'x';
-  }
-  function tab3dPintarSelect(){
-    const s = tab3dQ('muni'); if (!s) return;
-    const claves = Object.keys(tab3dAggMapa).sort((a, b) => tab3dAggMapa[a].nombre.localeCompare(tab3dAggMapa[b].nombre, 'es'));
-    const antes = tab3dMuniAbierto;
-    s.innerHTML = '<option value="">Todos los municipios</option>' + claves.map(k => `<option value="${esc(k)}">${esc(tab3dAggMapa[k].nombre)}</option>`).join('');
-    s.value = antes && claves.includes(antes) ? antes : '';
-  }
-  function tab3dPintarLeyenda(){
-    const ley = tab3dQ('ley'); if (!ley) return;
-    const o = tab3dTema() === 'oscuro' ? 'o' : 'l', sd = TAB3D_SIN_DATOS[o];
-    let h = '';
-    if (tab3dColorK === 'etapa2'){
-      const cuenta = {}; Object.keys(tab3dAggMapa).forEach(k => { const e = tab3dEtapaDe(k) || 'sin_empezar'; cuenta[e] = (cuenta[e] || 0) + 1; });
-      h = `<ul class="tab3d-leyenda">${Object.keys(TAB3D_ETAPAS).map(e => `<li><i style="background:${TAB3D_ETAPAS[e][o]}"></i>${esc(TAB3D_ETAPAS[e].t)} <b>${cuenta[e] || 0}</b></li>`).join('')}</ul>`;
-    } else {
-      const [a, b] = TAB3D_RAMPAS[tab3dColorK][o];
-      h = `<div class="tab3d-rampa"><span>0 %</span><i style="background:linear-gradient(90deg,${a},${b})"></i><span>100 % ${TAB3D_RAMPA_TX[tab3dColorK] || ''}</span></div>`;
-    }
-    h += `<ul class="tab3d-leyenda"><li><i style="background:${sd}"></i>Sin datos o sin sedes que contar</li></ul>`;
-    const mx = Object.keys(tab3dAggMapa).reduce((m, k) => tab3dCantidad(tab3dAggMapa[k]) > tab3dCantidad(tab3dAggMapa[m] || {}) ? k : m, '');
-    if (mx && tab3dCantidad(tab3dAggMapa[mx]) > 0) h += `<p class="tab3d-ley-c">${tab3dForma === 'col' ? 'Columna más alta' : 'Círculo mayor'}: ${esc(tab3dAggMapa[mx].nombre)}, ${esc(tab3dCantidadTxt(tab3dCantK, tab3dCantidad(tab3dAggMapa[mx])))}.${tab3dMapa && !tab3dMapa.webgl ? ' (Sin 3D no se dibujan columnas.)' : ''}</p>`;
-    ley.innerHTML = h;
-  }
-  function tab3dPintarTablaMapa(){
-    const el = tab3dQ('tabla-mapa'); if (!el) return;
-    const claves = Object.keys(tab3dAggMapa).sort((a, b) => tab3dAggMapa[a].nombre.localeCompare(tab3dAggMapa[b].nombre, 'es'));
-    el.innerHTML = `<table class="tab3d-tabla"><thead><tr><th scope="col">Municipio</th><th scope="col">Sedes</th><th scope="col">Con intervención</th><th scope="col">% con intervención</th><th scope="col">Por atender</th><th scope="col">Valor reportado</th><th scope="col">Matrícula afectada</th><th scope="col">Corte 2</th></tr></thead><tbody>` +
-      claves.map(k => { const d = tab3dAggMapa[k], e = TAB3D_ETAPAS[tab3dEtapaDe(k)];
-        return `<tr><th scope="row">${esc(d.nombre)}</th><td>${tab3dEnt(d.n)}</td><td>${tab3dEnt(d.si)}</td><td>${tab3dPct(d.si, d.n)} %</td><td>${tab3dEnt(d.porAtender)} de ${tab3dEnt(d.niv14)}</td><td title="${esc(tab3dMoneda(d.valor))}">${tab3dMillones(d.valor)}</td><td>${tab3dEnt(d.matAfect)}</td><td>${esc(e ? e.t : '')}</td></tr>`; }).join('') + '</tbody></table>';
+  function tab3dGirado(si){ const b = tab3dQ('volver'); if (b) b.hidden = !si && !tab3dMuniAbierto; }
+
+  /* Pantalla completa: el mapa ocupa todo y el panel queda encima. Donde el navegador no la permite (iPhone), cubre la página. */
+  const tab3dEnGrande = () => !!(tab3dRaiz && tab3dRaiz.querySelector('.tab3d-mapa.tab3d-full'));
+  function tab3dGrande(on){
+    const s = tab3dRaiz && tab3dRaiz.querySelector('.tab3d-mapa'); if (!s) return;
+    if (on === undefined) on = !s.classList.contains('tab3d-full');
+    s.classList.toggle('tab3d-full', on); document.documentElement.classList.toggle('tab3d-cubre', on);
+    const b = tab3dQ('bgrande'); b.setAttribute('aria-pressed', String(on)); b.textContent = on ? 'Salir' : 'Pantalla completa'; b.setAttribute('aria-label', on ? 'Salir de la pantalla completa' : 'Ver el mapa en pantalla completa');
+    if (on && s.requestFullscreen) s.requestFullscreen().catch(() => {});
+    if (!on && document.fullscreenElement === s) document.exitFullscreen().catch(() => {});
+    if (!on) s.scrollIntoView({ block: 'nearest' });
+    b.focus({ preventScroll: true });
   }
 
-  /* ─── panel del municipio: lateral en escritorio, ventana en celular ─── */
-  function tab3dElegirMuni(clave, desdeAfuera){
-    if (!clave){ tab3dCerrarPanel(true); return; }
-    if (tab3dMapa){ const m = tab3dMapa.munis.find(x => tab3dNorm(x.name) === clave); if (m) tab3dMapa.elegir(m.k); }
-    tab3dAbrirPanel(clave, desdeAfuera);
+  /* Dentro de un municipio: sus instituciones y, en cada una, sus sedes. El servidor solo entrega el detalle que la persona puede ver. */
+  const tab3dIeDe = f => String(f.dane_ie || f.institucion || 'sin');
+  const tab3dTiraDe = L => tab3dTira({ estados: L.reduce((a, f) => { a[f._est] = (a[f._est] || 0) + 1; return a; }, {}) });
+  function tab3dIes(clave){
+    const o = {};
+    tab3dFiltrar('municipio').concat(tab3dFiltrar('municipio', tab3dPublicas)).filter(f => f._m === clave).forEach(f => { const k = tab3dIeDe(f); (o[k] = o[k] || { k, t: f.institucion || 'Institución sin nombre', sedes: [] }).sedes.push(f); });
+    return Object.values(o).sort((a, b) => a.t.localeCompare(b.t, 'es'));
   }
-  function tab3dAbrirPanel(clave, moverFoco){
-    tab3dPrevFoco = document.activeElement;
-    tab3dMuniAbierto = clave; tab3dPintarPanel(); tab3dPintarLista();
-    const p = tab3dQ('panel'), f = tab3dQ('fondo'), cel = tab3dCelular();
-    p.hidden = false; f.hidden = !cel; p.setAttribute('aria-modal', cel ? 'true' : 'false');
-    const s = tab3dQ('muni'); if (s) s.value = clave;
-    if (cel || moverFoco){ const c = p.querySelector('[data-cerrar]'); if (c) c.focus({ preventScroll: true }); }
-    f.onclick = () => tab3dCerrarPanel(true);
+  const tab3dSedes = n => `${tab3dEnt(n)} ${n === 1 ? 'sede' : 'sedes'}`;
+  function tab3dPanelIE(clave){
+    const ie = tab3dIes(clave).find(x => x.k === tab3dIE), d = tab3dAggMapa[clave], volver = `<button type="button" class="tab3d-btn tab3d-atras" data-ie="">‹ ${esc(d ? d.nombre : tab3dNombreMuni(clave))}</button>`;
+    if (!ie) return volver + '<p class="tab3d-vacio">No hay sedes de esta institución con estos filtros.</p>';
+    const si = ie.sedes.filter(f => f._si).length, orden = f => TAB3D_MURO.indexOf(f._est);
+    return volver + `<h4 class="tab3d-mnom tab3d-ienom">${esc(ie.t)}</h4><p class="tab3d-mgran"><b>${si}</b> de ${tab3dSedes(ie.sedes.length)} con obra</p>${tab3dTiraDe(ie.sedes)}
+      <ul class="tab3d-sedes">${ie.sedes.slice().sort((a, b) => orden(a) - orden(b) || String(a.sede).localeCompare(b.sede, 'es')).map(f => { const m = tab3dFechaMes(f.f_terminacion);
+        const x = [f._niv ? 'Nivel ' + f._niv : '', f._si ? f.quien : '', f._val ? tab3dMillones(f._val) : '', f._si && m != null ? `${f.term_estimada ? 'Termina' : 'Terminó'} en ${TAB3D_MESES[m % 12].toLowerCase()} de ${Math.floor(m / 12)}` : ''].filter(Boolean);
+        return `<li><b>${esc(f.sede || '')}</b><span class="ts-e"><i class="tab3d-c-${tab3dClaseEstado(f._est)}"></i>${esc(f._est)}</span><small>${x.map(esc).join(' · ')}</small></li>`; }).join('')}</ul>`;
   }
-  function tab3dCerrarPanel(deseleccionar){
-    if (!tab3dRaiz) return;
+  function tab3dElegirIE(k){
+    const antes = tab3dIE; tab3dIE = k; if (tab3dMapa) tab3dMapa.datos(tab3dLadrillos());
+    tab3dPintarMunis(); const p = tab3dQ('panel'), f = k ? p.querySelector('[data-ie=""]') : [...p.querySelectorAll('[data-ie]')].find(b => b.dataset.ie === antes);
+    if (k) p.scrollTop = 0; if (f) f.focus({ preventScroll: !!k });
+  }
+  function tab3dMarcarFila(c){ tab3dRaiz.querySelectorAll('.tab3d-mfila').forEach(b => b.classList.toggle('sobre', b.dataset.muni === c)); }
+  const tab3dTira = d => `<span class="tab3d-tira" aria-hidden="true">${TAB3D_MURO.filter(e => d.estados[e]).map(e => `<i class="tab3d-c-${tab3dClaseEstado(e)}" style="flex:${d.estados[e]} 0 0"></i>`).join('')}</span>`;
+
+  /* Al lado del mapa: la lista de municipios o, si hay uno elegido, su resumen. */
+  function tab3dPintarMunis(){
     const p = tab3dQ('panel'); if (!p) return;
-    const habia = !!tab3dMuniAbierto; tab3dMuniAbierto = ''; if (habia) tab3dPintarLista();
-    p.hidden = true; tab3dQ('fondo').hidden = true;
-    const s = tab3dQ('muni'); if (s) s.value = '';
-    if (deseleccionar && tab3dMapa && tab3dMapa.elegido() >= 0) tab3dMapa.elegir(-1);
-    if (habia && tab3dPrevFoco && tab3dPrevFoco.isConnected && tab3dCelular()){ try { tab3dPrevFoco.focus({ preventScroll: true }); } catch (e) {} }
+    if (tab3dMuniAbierto){ p.innerHTML = tab3dIE ? tab3dPanelIE(tab3dMuniAbierto) : tab3dPanelMuni(tab3dMuniAbierto); tab3dGirado(false); return; }
+    const top = p.querySelector('.tab3d-mlista'), y = top ? top.scrollTop : 0, k = tab3dFoco || 'interv';
+    const ks = Object.keys(tab3dAggMapa).filter(c => !tab3dMuniFiltrado(c)).sort((a, b) => tab3dCuenta(tab3dAggMapa[b]).n - tab3dCuenta(tab3dAggMapa[a]).n || tab3dAggMapa[a].nombre.localeCompare(tab3dAggMapa[b].nombre, 'es'));
+    p.innerHTML = `<h4 class="tab3d-mt">Municipios <span>${esc(TAB3D_MAPA_TX[k])}</span></h4>
+      <div class="tab3d-mlista${tab3dMunisTodos ? ' todos' : ''}">${ks.map(c => { const d = tab3dAggMapa[c]; return `<button type="button" class="tab3d-mfila" data-muni="${esc(c)}" data-k="m:${esc(c)}"><b>${esc(d.nombre)}</b><span class="tab3d-mn">${tab3dCuenta(d).tx}</span>${tab3dTira(d)}</button>`; }).join('') || '<p class="tab3d-vacio">Sin datos con estos filtros.</p>'}</div>
+      ${ks.length > 6 && !tab3dMunisTodos ? `<button type="button" class="tab3d-btn tab3d-mmas" data-k="munis-todos">Ver los ${ks.length} municipios</button>` : ''}`;
+    const n = p.querySelector('.tab3d-mlista'); if (n) n.scrollTop = y; tab3dGirado(false);
   }
-  function tab3dPintarPanel(){
-    const p = tab3dQ('panel'), clave = tab3dMuniAbierto; if (!p || !clave) return;
-    const d = tab3dAggMapa[clave], nombre = d ? d.nombre : tab3dNombreMuni(clave), info = tab3dMunis.find(x => tab3dNorm(x.municipio) === clave) || {};
-    const e = TAB3D_ETAPAS[info.etapa_corte2];
-    const filtrado = TAB3D_FILTROS.some(f => f.k !== 'municipio' && tab3dSel[f.k] && tab3dSel[f.k].size);
-    let cuerpo;
-    if (!d && filtrado && tab3dAgregados.some(a => tab3dNorm(a.municipio) === clave)) cuerpo = '<p class="tab3d-vacio">De este municipio solo hay totales, y no se pueden filtrar por nivel, plan, estado ni zona. Quite esos filtros para verlos.</p>';
-    else if (!d || !d.n) cuerpo = `<p class="tab3d-vacio">No hay sedes para mostrar${filtrado ? ' con estos filtros' : ''}.</p>`;
-    else {
-      const segs = TAB3D_ESTADOS.filter(s => d.estados[s.k]).map(s => `<i class="tab3d-c-${s.c}" style="flex:${d.estados[s.k]} 0 0" data-tip="${esc(s.k + ': ' + d.estados[s.k])}"></i>`).join('');
-      const cam = TAB3D_CAMBIOS.filter(c => d.cambios[c.k]).map(c => `<tr><th scope="row">${esc(c.t)}</th><td>${d.cambios[c.k]}</td></tr>`).join('');
-      cuerpo = `<table class="tab3d-kv"><tbody>
-        <tr><th scope="row">Sedes</th><td>${tab3dEnt(d.n)}</td></tr>
-        <tr><th scope="row">Con intervención</th><td>${tab3dEnt(d.si)} (${tab3dPct(d.si, d.n)} %)</td></tr>
-        <tr><th scope="row">Terminadas</th><td>${tab3dEnt(d.term)}</td></tr>
-        <tr><th scope="row">Valor reportado</th><td title="${esc(tab3dMoneda(d.valor))}">${tab3dMillones(d.valor)}<small> en ${d.nValor} sedes</small></td></tr>
-        <tr><th scope="row">Nivel 1 y 2</th><td>${tab3dEnt(d.niv12)}</td></tr>
-        <tr><th scope="row">Por atender (nivel 1 a 4 sin intervención)</th><td>${tab3dEnt(d.porAtender)} de ${tab3dEnt(d.niv14)}</td></tr>
-        <tr><th scope="row">Matrícula en sedes de nivel 1 a 4</th><td>${tab3dEnt(d.matAfect)}</td></tr></tbody></table>
-        <h4 class="tab3d-h4">Estado de las obras</h4><div class="tab3d-pila tab3d-pila-p">${segs}</div>
-        <ul class="tab3d-leyenda">${TAB3D_ESTADOS.filter(s => d.estados[s.k]).map(s => `<li><i class="tab3d-c-${s.c}"></i>${esc(s.k)} <b>${d.estados[s.k]}</b></li>`).join('')}</ul>
-        ${cam ? `<h4 class="tab3d-h4">Corte 1 frente a corte 2</h4><table class="tab3d-kv"><tbody>${cam}</tbody></table>` : ''}`;
-    }
+  function tab3dPanelMuni(clave){
+    const d = tab3dAggMapa[clave], nombre = d ? d.nombre : tab3dNombreMuni(clave), info = tab3dMunis.find(x => tab3dNorm(x.municipio) === clave) || {}, e = TAB3D_ETAPAS[info.etapa_corte2];
+    const filtrado = TAB3D_FILTROS.some(f => f.k !== 'municipio' && tab3dSel[f.k] && tab3dSel[f.k].size), suyo = tab3dFilas.some(f => f._m === clave) || tab3dPublicas.some(f => f._m === clave);
+    const cab = `<button type="button" class="tab3d-btn tab3d-atras" data-cerrar>‹ Todos los municipios</button><h4 class="tab3d-mnom">${esc(nombre)}</h4>`;
+    if (!d || !d.n) return cab + `<p class="tab3d-vacio">${clave === 'MANIZALES' ? 'Manizales tiene su propia secretaría de educación: no está en este plan.' : filtrado && tab3dAgregados.some(a => tab3dNorm(a.municipio) === clave) ? 'De este municipio solo hay totales, y no se pueden filtrar por nivel, plan, estado ni zona.' : 'No hay sedes para mostrar' + (filtrado ? ' con estos filtros.' : '.')}</p>`;
     const solo = tab3dSel.municipio && tab3dSel.municipio.size === 1 && [...tab3dSel.municipio].some(v => tab3dNorm(v) === clave);
-    p.innerHTML = `<button type="button" class="tab3d-x" data-cerrar aria-label="Cerrar el resumen">×</button>
-      <h3 class="tab3d-h3 tab3d-pt">${esc(nombre)}</h3>
-      <p class="tab3d-chips">${e ? `<span class="tab3d-chip" style="--c:${e[tab3dTema() === 'oscuro' ? 'o' : 'l']}">Corte 2: ${esc(e.t)}</span>` : ''}${info.puesto_municipio ? `<span class="tab3d-chip">Puesto ${esc(info.puesto_municipio)}</span>` : ''}</p>
-      ${filtrado ? '<p class="tab3d-nota">Las cifras de este resumen respetan los demás filtros.</p>' : ''}${cuerpo}
-      <button type="button" class="tab3d-btn tab3d-btn-p" data-solo="${esc(clave)}">${solo ? 'Quitar este municipio del filtro' : 'Ver solo este municipio en todo el tablero'}</button>`;
+    const ies = suyo ? tab3dIes(clave) : [];
+    return cab + `<p class="tab3d-mgran"><b>${tab3dEnt(d.si)}</b> de ${tab3dEnt(d.n)} sedes con obra</p>${tab3dTira(d)}
+      <ul class="tab3d-mest">${TAB3D_MURO.filter(s => d.estados[s]).map(s => `<li><i class="tab3d-c-${tab3dClaseEstado(s)}"></i>${esc(s)}<b>${d.estados[s]}</b></li>`).join('')}</ul>
+      ${suyo ? `<h4 class="tab3d-mt">Instituciones educativas <span>${ies.length}</span></h4><div class="tab3d-ies">${ies.map(x => `<button type="button" class="tab3d-mfila" data-ie="${esc(x.k)}"><b>${esc(x.t)}</b><span class="tab3d-mn"><small>${tab3dSedes(x.sedes.length)}</small></span>${tab3dTiraDe(x.sedes)}</button>`).join('')}</div>` : '<p class="tab3d-vacio tab3d-solo">De los otros municipios solo se muestran los totales.</p>'}
+      <dl class="tab3d-mdl"><div><dt>Por atender</dt><dd>${tab3dEnt(d.porAtender)} <small>de ${tab3dEnt(d.niv14)} de nivel 1 a 4</small></dd></div>
+        ${tab3dPublico || !tab3dFilas.some(f => f._m === clave) && tab3dPublicas.length ? '' : `<div><dt>Valor reportado</dt><dd title="${esc(tab3dMoneda(d.valor))}">${d.valor ? tab3dMillones(d.valor) : '—'}</dd></div>`}${e ? `<div><dt>Segundo corte</dt><dd>${esc(e.t)}</dd></div>` : ''}</dl>
+      <div class="tab3d-mac"><button type="button" class="tab3d-btn" data-solo="${esc(clave)}">${solo ? 'Quitar el filtro' : 'Filtrar todo el tablero'}</button></div>`;
+  }
+  function tab3dElegirMuni(clave, moverFoco){
+    if (!clave){ tab3dCerrarPanel(); return; }
+    tab3dIE = ''; tab3dMuniAbierto = clave; if (tab3dMapa) tab3dMapa.datos(tab3dLadrillos()); tab3dPintarMunis(); tab3dQ('panel').scrollTop = 0; tab3dPintarLista(); if (tab3dMapa) tab3dMapa.elegir(clave);
+    if (moverFoco){ const b = tab3dQ('panel').querySelector('[data-cerrar]'); if (b) b.focus({ preventScroll: true }); if (innerWidth < 1100 && !tab3dEnGrande()) tab3dQ('escena').scrollIntoView({ block: 'start', behavior: tab3dQuieto() ? 'auto' : 'smooth' }); }
+  }
+  function tab3dCerrarPanel(){
+    if (!tab3dRaiz) return; const antes = tab3dMuniAbierto; tab3dMuniAbierto = ''; if (tab3dIE){ tab3dIE = ''; if (tab3dMapa) tab3dMapa.datos(tab3dLadrillos()); } if (tab3dMapa) tab3dMapa.elegir('');
+    if (!antes){ tab3dGirado(false); return; }
+    tab3dPintarMunis(); tab3dPintarLista(); const f = tab3dRaiz.querySelector(`.tab3d-mfila[data-muni="${antes}"]`); if (f) f.focus({ preventScroll: true });
   }
   function tab3dPintarPie(){
-    tab3dQ('pie').innerHTML = `<p><b>Universo:</b> ${esc(tab3dMeta.universo || 'Esperando los datos…')}</p>
-      <p>Por atender = sedes de nivel 1 a 4 sin intervención reportada. Matrícula afectada = matrícula de las sedes de nivel 1 a 4. Por cada sede se usa la respuesta vigente: la del corte 2 si ya respondió; si no, la del corte 1. Datos agregados, sin datos personales.${tab3dAgregados.length ? ' El detalle por sede es solo el de su municipio; de los demás se muestran únicamente totales.' : ''}${tab3dMeta.cierre ? ' El corte 2 cierra el ' + esc(String(tab3dMeta.cierre).slice(0, 10)) + '.' : ''}</p>`;
+    const pub = tab3dPublico ? `<p><b>Reportado por las alcaldías.</b> Corte de los datos: ${esc(tab3dMeta.generado ? new Date(tab3dMeta.generado).toLocaleString('es-CO', { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—')}; las cifras cambian a medida que las alcaldías reportan.</p>` : '';
+    tab3dQ('pie').innerHTML = pub + `<p><b>Universo:</b> ${esc(tab3dMeta.universo || 'Esperando los datos…')}</p>
+      <p>Por atender = sedes de nivel 1 a 4 sin intervención reportada.${tab3dPublico ? '' : ' Matrícula afectada = matrícula de las sedes de nivel 1 a 4.'} Por cada sede se usa la respuesta vigente: la del corte 2 si ya respondió; si no, la del corte 1. Datos agregados, sin datos personales.${tab3dAgregados.length ? ' De los otros municipios se muestra lo mismo que ve el público: sin valores en pesos.' : ''}${tab3dMeta.cierre ? ' El corte 2 cierra el ' + esc(String(tab3dMeta.cierre).slice(0, 10)) + '.' : ''}</p>`;
   }

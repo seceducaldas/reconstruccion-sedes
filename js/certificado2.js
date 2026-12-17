@@ -37,6 +37,9 @@
       resumen: `Resumen: ${n} sedes · ${con} con intervención (Planeación ${r.planeacion || 0} · Contratación ${r.contratacion || 0} · ` +
         `Ejecución ${r.en_ejecucion || 0} · Terminada ${r.terminadas || 0}) · ${r.sin_intervencion != null ? r.sin_intervencion : n - con} sin intervención · ` +
         `Valor total reportado ${cert2Pesos(r.valor_total)} · ${(datos.instituciones || []).length} instituciones educativas.`,
+      // Datos del municipio (2026-12-16). Van aparte: no cambian el texto aprobado.
+      municipales: [datos.valor_estimado ? `Valor que el municipio estima para reconstruir por completo todas sus sedes educativas: ${cert2Pesos(datos.valor_estimado)}. No hace parte del valor total reportado.` : '',
+        datos.responsable && datos.responsable.nombre ? `Información registrada por ${datos.responsable.nombre}, ${datos.responsable.cargo}.` : ''].filter(Boolean),
       encabezado: `Municipio de ${muni} · Código de verificación ${codigo}`,
       filas: (datos.sedes || []).map((s, i) => {
         const si = s.tiene_intervencion === 'Sí';
@@ -106,6 +109,7 @@
       wParrafo(t.municipio, { centro: true, tam: 10, despues: 10 }),
       ...t.parrafos.map(p => wParrafo(p, { justificado: true })),
       wParrafo(t.resumen, { justificado: true, negrita: true, tam: 9 }),
+      ...t.municipales.map(x => wParrafo(x, { justificado: true, tam: 9 })),
       wParrafo('1. Sedes educativas', { negrita: true, antes: 4, despues: 3, conSiguiente: true }),
       cert2Tabla(CERT2_COL_SEDES, CERT2_ANCHO_SEDES, CERT2_CENTRO_SEDES, t.encabezado, t.filas, ANCHO_UTIL),
       wParrafo('2. Rectores por institución educativa', { negrita: true, antes: 4, despues: 3, conSiguiente: true }),

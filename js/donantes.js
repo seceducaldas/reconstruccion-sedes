@@ -69,9 +69,9 @@
   }
   function donVentana(k){
     const x = donLista.find(y => y.k === k); if (!x) return;
-    const enl = c => [c.celular && `<a href="tel:${esc(c.celular)}">${esc(c.celular)}</a>`, c.correo && `<a href="mailto:${esc(c.correo)}">${esc(c.correo)}</a>`].filter(Boolean).join(' · ');
+    const enl = c => [c.celular && `<a href="tel:${esc(c.celular)}">${esc(c.celular)}</a>`, c.correo && `<a href="mailto:${esc(c.correo)}">${esc(c.correo)}</a>`, c.direccion && esc(c.direccion)].filter(Boolean).join(' · ');
     const lista = (items, vacio) => (items.length ? `<ul class="don-c">${items.map(i => `<li><b>${i[0]}</b><span>${i[1]}</span><small>${i[2]}</small></li>`).join('')}</ul>` : `<p class="a2-nota">${vacio}</p>`);
-    ventana({ titulo: x.nombre, sub: `${x.tipo} · ${donValor(x.valor)}`, ancho: 760, html: `<div class="a2"><h3 class="don-h">Contacto</h3>
+    ventana({ titulo: x.nombre, sub: `${x.tipo} · ${donValor(x.valor)}`, ancho: 760, html: `<div class="a2"><h3 class="don-h">Persona de contacto</h3>
       ${lista(x.contactos.map(c => [esc(c.representante), enl(c), 'Registrado por la alcaldía de ' + esc(av2Nombre(c.municipio))]), 'El corte 1 no pedía el contacto. La alcaldía lo escribe en el corte 2.')}
       <h3 class="don-h">Sedes que apoya</h3>${lista(x.sedes.map(s => [esc(s.sede), donValor(s.valor), `${esc(av2Nombre(s.municipio))} · ${esc(s.estado || 'Sin estado')} · corte ${s.corte}`]), 'La alcaldía lo registró, pero todavía no lo asignó a una sede.')}</div>` });
   }
@@ -85,7 +85,7 @@
   function donDescargar(){
     const filas = donVer().flatMap(x => (x.sedes.length ? x.sedes : [{ municipio: [...x.munis][0], corte: 2 }]).map(s => {
       const c = x.contactos.find(y => y.municipio === s.municipio) || x.contactos[0] || {};
-      return [x.nombre, x.tipo, c.representante || '', c.celular || '', c.correo || '', s.municipio, s.sede || '', s.dane_sede || '', s.valor == null ? '' : s.valor, s.estado || '', s.corte];
+      return [x.nombre, x.tipo, c.representante || '', c.celular || '', c.correo || '', c.direccion || '', s.municipio, s.sede || '', s.dane_sede || '', s.valor == null ? '' : s.valor, s.estado || '', s.corte];
     }));
-    descargarCSV(`donantes_${hoyArchivo()}.csv`, ['Donante', 'Tipo', 'Contacto', 'Celular', 'Correo', 'Municipio', 'Sede', 'DANE de la sede', 'Valor del aporte', 'Estado de la obra', 'Corte'], filas);
+    descargarCSV(`donantes_${hoyArchivo()}.csv`, ['Donante', 'Tipo', 'Persona de contacto', 'Teléfono', 'Correo', 'Dirección', 'Municipio', 'Sede', 'DANE de la sede', 'Valor del aporte', 'Estado de la obra', 'Corte'], filas);
   }

@@ -1,0 +1,22 @@
+/* app/css/publico.css — Mapa público (#publico, js/publico.js). Siempre oscuro, como el tablero. */
+.pub{position:fixed;inset:0;z-index:60;overflow:auto;background:#0B1220;color:#E8EEF7;font-family:var(--f-ui)}
+.pub[hidden]{display:none}
+.pub-cab{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;padding:8px 18px;background:#0B1220;border-bottom:1px solid rgba(255,255,255,.12)}
+.pub-marca{display:flex;align-items:center;gap:10px;min-width:0;color:inherit;text-decoration:none}
+.pub-marca img{height:40px;width:auto;flex:none;background:#fff;border-radius:6px;padding:3px}
+.pub-marca span{display:flex;flex-direction:column;min-width:0}
+.pub-marca b{font-size:16px;line-height:1.2}
+.pub-marca small{font-size:12.5px;color:#B8C4D6}
+.pub-salir{display:inline-flex;align-items:center;flex:none;min-height:44px;padding:0 16px;border:1px solid rgba(255,255,255,.35);border-radius:10px;color:#fff;font-weight:600;font-size:14.5px;text-decoration:none}
+.pub-salir:hover{background:rgba(255,255,255,.1)}
+.pub-salir:focus-visible,.pub-marca:focus-visible{outline:3px solid #7FB8FF;outline-offset:2px}
+.pub-main{outline:none;padding:0}
+.pub .tab3d{margin:0;min-height:calc(100vh - 64px)}
+.pub-main .tab3d-graficas[hidden]{display:none}
+@media (max-width:480px){.pub-cab{padding:8px 10px}.pub-marca small{display:none}.pub-marca img{height:34px}}
+/* Botón del ingreso */
+.in-esc a.in-btn.in-pub{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:4px;text-decoration:none;background:linear-gradient(135deg,#FFD75E,#F2B705);color:#1B2A10;box-shadow:0 14px 28px -12px rgba(242,183,5,.75),inset 0 1px 0 rgba(255,255,255,.6)}
+.in-esc a.in-btn.in-pub:hover{transform:translateY(-1px)}
+.in-esc a.in-btn.in-pub:hover .in-ic{transform:translateX(4px)}
+.in-esc a.in-btn.in-pub .in-ic{transition:transform .2s}
+.in-esc a.in-btn.in-pub:focus-visible{outline:3px solid #FFE08A;outline-offset:2px}

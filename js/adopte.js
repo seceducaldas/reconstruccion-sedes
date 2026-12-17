@@ -10,7 +10,7 @@
   'use strict';
 
   // Misma lista que usa el servidor (Donantes.gs) y el corte 2 (tipos_donante).
-  const TIPOS = ['Donante', 'Cooperación / sector privado'];
+  const TIPOS = ['Donante privado'];
   const URL_MAPA = 'data/caldas_mapa.json?v=1';
   const TEXTO_DATOS = 'Autorizo a la Secretaría de Educación de Caldas a usar estos datos solo para gestionar esta postulación.';
   const TEXTO_CERRADO = 'Cerrado al público hasta el visto bueno de Jurídica';
@@ -72,7 +72,10 @@
     ['v-login', 'v-shell'].forEach(id => { const e = document.getElementById(id); if (e) e.inert = false; });
     document.documentElement.style.overflow = '';
   }
-  function revisarHash() { if (location.hash === '#adopte') adopteAbrir(); else adopteCerrar(); }
+  // 2026-12-17: «Adopte una sede» no sale a producción todavía (Jurídica lo revisa). Para volver a mostrarlo: ADOPTE_VISIBLE = true
+  // y devolver 'adopte' al menú (marco.js, MK_MENU_SED) y a VE_CORTE2_SED (nucleo.js).
+  const ADOPTE_VISIBLE = false;
+  function revisarHash() { if (ADOPTE_VISIBLE && location.hash === '#adopte') adopteAbrir(); else adopteCerrar(); }
   window.addEventListener('hashchange', revisarHash);
   setTimeout(revisarHash, 0);
 
@@ -178,7 +181,7 @@
       <p class="adp-ay">Su correo: <b>${esc(correo)}</b></p>
       ${aviso || e.dane_sede ? `<p class="adp-aviso" role="alert">${esc(e.dane_sede || aviso)}</p>` : ''}
       <form class="adp-form" id="adp-f-post" novalidate>
-        ${c('tipo', 'Tipo', `<select id="adp-tipo" ${d('tipo')}><option value="">Elija…</option>${TIPOS.map(t => `<option${v.tipo === t ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`)}
+        <input type="hidden" id="adp-tipo" value="${esc(TIPOS[0])}">
         ${c('nombre', 'Nombre de la empresa, fundación o persona', `<input type="text" id="adp-nombre" maxlength="120" autocomplete="organization" value="${esc(v.nombre || '')}" ${d('nombre')}>`)}
         ${c('representante', 'Persona de contacto', `<input type="text" id="adp-representante" maxlength="120" autocomplete="name" value="${esc(v.representante || '')}" ${d('representante')}>`)}
         ${c('celular', 'Celular', `<input type="tel" id="adp-celular" inputmode="numeric" maxlength="10" autocomplete="tel-national" value="${esc(v.celular || '')}" ${d('celular')}>`, '10 dígitos, empieza por 3.')}

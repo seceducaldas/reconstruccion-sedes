@@ -98,228 +98,79 @@
   .aviso.error::before{ background:var(--des-pt); }
 
   /* ─── Las tres pantallas rediseñadas: tarjetas sin borde y tablas sin ruido ─── */
-  #s-confirmaciones .p, #s-confirmacion .p, #s-usuarios .p{ background:var(--sup); border:0; border-radius:var(--r-tile); box-shadow:var(--sombra-1); margin-bottom:18px; }
-  #s-confirmaciones .p > header, #s-confirmacion .p > header, #s-usuarios .p > header{ border-bottom:0; padding:18px 22px 14px; }
-  #s-confirmaciones h2, #s-confirmacion h2, #s-usuarios h2, #s-confirmacion h3, #s-confirmaciones h3, #s-usuarios h3{ font-family:var(--f-ui); }
-  #s-confirmaciones .p > header h2, #s-confirmacion .p > header h2, #s-usuarios .p > header h2{ font-size:16px; font-weight:650; color:var(--t1); letter-spacing:-.01em; }
-  #s-confirmaciones .eyebrow, #s-confirmacion .eyebrow, #s-usuarios .eyebrow{ font-size:12px; font-weight:600; letter-spacing:0; text-transform:none;
+   #s-confirmacion .p, #s-usuarios .p{ background:var(--sup); border:0; border-radius:var(--r-tile); box-shadow:var(--sombra-1); margin-bottom:18px; }
+   #s-confirmacion .p > header, #s-usuarios .p > header{ border-bottom:0; padding:18px 22px 14px; }
+   #s-confirmacion h2, #s-usuarios h2, #s-confirmacion h3, #s-usuarios h3{ font-family:var(--f-ui); }
+   #s-confirmacion .p > header h2, #s-usuarios .p > header h2{ font-size:16px; font-weight:650; color:var(--t1); letter-spacing:-.01em; }
+   #s-confirmacion .eyebrow, #s-usuarios .eyebrow{ font-size:12px; font-weight:600; letter-spacing:0; text-transform:none;
     color:var(--t3); background:var(--sup2); padding:2px 9px; border-radius:999px; }
-  #s-confirmaciones .eyebrow:empty, #s-usuarios .eyebrow:empty{ display:none; }
-  #s-confirmaciones .p .pie, #s-confirmacion .p .pie, #s-usuarios .p .pie{ border-top:0; box-shadow:inset 0 1px 0 var(--linea); padding:14px 22px 18px; font-size:12.5px; color:var(--t3); }
-  #s-confirmaciones thead th, #s-confirmacion thead th, #s-usuarios thead th{ background:rgba(255,255,255,.97); text-transform:none; letter-spacing:0;
+   #s-usuarios .eyebrow:empty{ display:none; }
+   #s-confirmacion .p .pie, #s-usuarios .p .pie{ border-top:0; box-shadow:inset 0 1px 0 var(--linea); padding:14px 22px 18px; font-size:12.5px; color:var(--t3); }
+   #s-confirmacion thead th, #s-usuarios thead th{ background:rgba(255,255,255,.97); text-transform:none; letter-spacing:0;
     font-size:12px; font-weight:600; color:var(--t3); border-bottom:0; box-shadow:inset 0 -1px 0 var(--linea); padding:10px 14px; }
-  #s-confirmaciones tbody td, #s-confirmacion tbody td, #s-usuarios tbody td{ border-bottom:1px solid var(--linea); }
-  #s-confirmaciones table, #s-usuarios table{ font-size:13.5px; }
-  #s-confirmaciones tbody td, #s-usuarios tbody td{ padding:12px 14px; }
-  #s-confirmaciones th:first-child, #s-confirmaciones td:first-child, #s-confirmacion th:first-child, #s-confirmacion td:first-child,
+   #s-confirmacion tbody td, #s-usuarios tbody td{ border-bottom:1px solid var(--linea); }
+   #s-usuarios table{ font-size:13.5px; }
+   #s-usuarios tbody td{ padding:12px 14px; }
+   #s-confirmacion th:first-child, #s-confirmacion td:first-child,
   #s-usuarios th:first-child, #s-usuarios td:first-child{ padding-left:22px; }
-  #s-confirmaciones th:last-child, #s-confirmaciones td:last-child, #s-confirmacion th:last-child, #s-confirmacion td:last-child,
+   #s-confirmacion th:last-child, #s-confirmacion td:last-child,
   #s-usuarios th:last-child, #s-usuarios td:last-child{ padding-right:22px; }
-  #s-confirmaciones tbody tr.click:hover{ background:#F8FAFC; }
-  #s-confirmaciones .hace, #s-confirmacion .hace, #s-usuarios .hace{ color:var(--t3); }
-  #s-confirmacion .tenue, #s-confirmaciones .tenue{ color:var(--t3); }
-  #s-confirmaciones .pri.p1, #s-confirmaciones .pri.p2, #s-confirmacion .pri.p1, #s-confirmacion .pri.p2{ font-family:var(--f-ui); font-weight:700;
+  
+   #s-confirmacion .hace, #s-usuarios .hace{ color:var(--t3); }
+  #s-confirmacion .tenue{ color:var(--t3); }
+   #s-confirmacion .pri.p1, #s-confirmacion .pri.p2{ font-family:var(--f-ui); font-weight:700;
     background:var(--sin-bg); color:var(--sin-tx); border-radius:6px; padding:1px 7px; }
   .fila-est{ font-size:12px; font-weight:600; padding:3px 10px; }
   /* Estado de una fila: guardada = hecho (verde), sin guardar = en curso (ámbar), le falta algo = aviso (naranja), sin responder = rosa. */
-  #s-confirmacion .fila-est.ok, #s-confirmaciones .fila-est.ok{ background:var(--v0); color:var(--v8); }
-  #s-confirmacion .fila-est.al, #s-confirmaciones .fila-est.al{ background:var(--res-bg); color:var(--res-tx); }
-  #s-confirmacion .fila-est.er, #s-confirmaciones .fila-est.er{ background:var(--des-bg); color:var(--des-tx); }
-  #s-confirmacion .fila-est.na, #s-confirmaciones .fila-est.na{ background:var(--sin-bg); color:var(--sin-tx); }
-  #s-confirmaciones .aviso-conf, #s-confirmacion .aviso-conf{ border:0; border-radius:12px; background:var(--des-bg); color:var(--des-tx); padding:12px 16px; font-size:13px; }
-  #s-confirmaciones .aviso-conf b, #s-confirmacion .aviso-conf b{ color:var(--des-tx); }
-  .conf-hist summary{ font-weight:600; color:var(--t1); }
+  #s-confirmacion .fila-est.ok{ background:var(--v0); color:var(--v8); }
+  #s-confirmacion .fila-est.al{ background:var(--res-bg); color:var(--res-tx); }
+  #s-confirmacion .fila-est.er{ background:var(--des-bg); color:var(--des-tx); }
+  #s-confirmacion .fila-est.na{ background:var(--sin-bg); color:var(--sin-tx); }
+   #s-confirmacion .aviso-conf{ border:0; border-radius:12px; background:var(--des-bg); color:var(--des-tx); padding:12px 16px; font-size:13px; }
+   #s-confirmacion .aviso-conf b{ color:var(--des-tx); }
 
   /* ═══ Panel de la Secretaría: «Confirmación de alcaldes» ═══ */
-  .av-bento{ display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:16px; margin-bottom:18px; }
-  .av-tile{ position:relative; background:var(--sup); border-radius:var(--r-tile); box-shadow:var(--sombra-1); overflow:hidden; min-width:0; }
+
   /* Marcado de un avance.js anterior en caché (seis cifras sueltas): se ven como mosaicos. */
-  .av-bento > .c{ grid-column:span 2; background:var(--sup); border-radius:14px; box-shadow:var(--sombra-1); padding:14px 16px; }
-  .av-bento > .c b{ display:block; font-family:var(--f-num); font-weight:650; letter-spacing:-.02em; font-size:28px; line-height:1.05; color:var(--t1); }
-  .av-bento > .c > span{ display:block; margin-top:6px; font-size:12px; color:var(--t3); }
 
   /* Certificación firmada */
-  .av-ruta{ grid-column:1 / -1; display:grid; grid-template-columns:200px minmax(0,1fr); gap:18px 34px; padding:20px 24px 0; }
-  .av-ruta-cab{ grid-column:1 / -1; display:flex; align-items:center; gap:8px 14px; flex-wrap:wrap; }
-  .av-ruta-cab h2{ margin:0; font-size:15px; font-weight:650; color:var(--t1); display:flex; align-items:center; gap:8px; }
-  .av-ruta-cab h2::before{ content:""; width:18px; height:18px; background:var(--verde); flex:none;
-    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 17c3-6 5-9 7-9s-1 7 1 7 3-4 5-4-1 4 1 4 3-1 4-2'/%3E%3Cpath d='M3 21h18'/%3E%3C/svg%3E") center / contain no-repeat;
-    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 17c3-6 5-9 7-9s-1 7 1 7 3-4 5-4-1 4 1 4 3-1 4-2'/%3E%3Cpath d='M3 21h18'/%3E%3C/svg%3E") center / contain no-repeat; }
-  .av-que{ font-size:13px; color:var(--t3); }
-  .av-plazo{ margin-left:auto; padding:5px 12px; border-radius:999px; font-size:12.5px; font-weight:600; white-space:nowrap; }
-  .av-plazo.p-ok{ background:var(--oro0); color:#6B5000; }
-  .av-plazo.p-med{ background:var(--res-bg); color:var(--res-tx); }
-  .av-plazo.p-urg{ background:var(--sin-bg); color:var(--sin-tx); }
+
   /* Trazabilidad del plazo (D-53): el plazo original siempre a la vista, junto al vigente, y la marca «a tiempo / en la
      ampliación» por municipio. Van en gris: no son un estado de la campaña. */
-  .av-plazos{ margin-left:auto; display:flex; flex-direction:column; align-items:flex-end; gap:4px; }
-  .av-plazos .av-plazo{ margin-left:0; }
-  .av-plazo-orig{ font-size:12px; color:var(--t3); text-align:right; }
-  .av-plazo-orig b{ color:var(--t2); font-weight:650; }
-  .av-entrega{ display:inline-block; margin-top:6px; padding:2px 9px; border-radius:999px; font-size:11.5px; font-weight:650; background:var(--sup2); color:var(--t2); box-shadow:inset 0 0 0 1px var(--contorno); white-space:nowrap; }
-  .av-cert .av-entrega{ display:block; width:max-content; }
-  .af-plazo{ margin-top:12px; padding:10px 14px; border-radius:12px; background:var(--sup2); font-size:12.5px; color:var(--t2); display:grid; gap:3px; }
-  .af-plazo b{ color:var(--t1); } .af-plazo .av-entrega{ margin:0 0 0 4px; background:var(--sup); }
-  @media (max-width:760px){ .av-plazos{ margin-left:0; align-items:flex-start; } .av-plazo-orig{ text-align:left; } }
+
   /* Plazo en ampliación (D-53): gris, porque no es un estado de la campaña. */
-  .av-plazo.p-amp{ background:var(--sup2); color:var(--t2); box-shadow:inset 0 0 0 1px var(--contorno); }
-  .av-meta{ display:flex; flex-direction:column; align-items:center; text-align:center; gap:10px; }
-  .av-meta p{ margin:0; max-width:190px; font-size:13px; line-height:1.4; color:var(--t2); }
-  .av-anillo{ position:relative; width:156px; height:156px; }
-  .av-anillo svg{ display:block; width:100%; height:100%; }
-  .av-anillo path{ fill:none; stroke-width:14; stroke:#E6EBF1; }
-  .av-anillo path.s-car{ stroke:var(--verde); }
-  .av-centro{ position:absolute; inset:0; display:grid; place-content:center; }
-  .av-centro b{ font-family:var(--f-num); font-weight:650; letter-spacing:-.02em; font-size:50px; line-height:1; color:var(--t1); font-variant-numeric:tabular-nums lining-nums; }
-  .av-centro span{ margin-top:4px; font-size:13px; color:var(--t3); }
-  .av-pasos{ list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:18px 22px; align-self:start; }
-  .av-paso{ position:relative; min-width:0; }
-  .av-paso:not(:last-child)::after{ content:""; position:absolute; top:19px; left:48px; right:-14px; height:2px; border-radius:2px; background:var(--contorno); }
-  .av-bola{ width:38px; height:38px; border-radius:50%; display:grid; place-items:center; font-weight:700; font-size:15px; font-variant-numeric:tabular-nums;
-    background:var(--b-bg); color:var(--b-tx); box-shadow:inset 0 0 0 2px var(--b-pt); }
+
   /* Cada paso: --b-* para la bola, --c-* para los municipios que están en él. */
-  .av-paso[data-p="sin"]{ --b-bg:var(--sin-bg); --b-tx:var(--sin-tx); --b-pt:var(--sin-pt); --c-bg:var(--sin-bg); --c-tx:var(--sin-tx); }
-  .av-paso[data-p="res"]{ --b-bg:var(--res-bg); --b-tx:var(--res-tx); --b-pt:#F5C76A; --c-bg:var(--res-bg); --c-tx:var(--res-tx); }
-  .av-paso[data-p="pdf"]{ --b-bg:var(--pdf-bg); --b-tx:var(--pdf-tx); --b-pt:#7FD3C7; --c-bg:var(--pdf-bg); --c-tx:var(--pdf-tx); }
-  .av-paso[data-p="car"]{ --b-bg:var(--verde); --b-tx:#fff; --b-pt:var(--verde); --c-bg:var(--v0); --c-tx:var(--v8); }
-  .av-paso h3{ margin:10px 0 0; font-size:13.5px; font-weight:650; line-height:1.3; color:var(--t1); }
-  .av-desc{ margin:2px 0 0; font-size:12px; color:var(--t3); }
-  .av-chips{ display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
-  .av-chip{ display:inline-flex; align-items:baseline; gap:6px; max-width:100%; border:0; cursor:pointer; padding:5px 9px; border-radius:8px; font:inherit;
-    background:var(--c-bg,var(--sup2)); font-size:12.5px; line-height:1.3; text-align:left; color:var(--t1); transition:box-shadow .15s, transform .15s; }
-  .av-chip b{ font-weight:600; }
-  .av-chip span{ font-size:11.5px; color:var(--c-tx,var(--t3)); font-variant-numeric:tabular-nums; }
-  .av-chip:hover{ box-shadow:inset 0 0 0 1px rgba(15,23,42,.22); transform:translateY(-1px); }
+
   /* Respondiendo: el fondo se llena con el porcentaje de sedes respondidas. */
-  .av-chip.lleno{ background:linear-gradient(90deg,#FCE3B4 var(--p),var(--res-bg) var(--p)); }
-  .av-chip.alerta{ background:var(--des-bg); }
-  .av-chip.alerta b, .av-chip.alerta span{ color:var(--des-tx); }
-  .av-chip.mas{ background:transparent; color:var(--c-tx,var(--v8)); font-weight:600; }
-  .av-chip.mas:hover{ box-shadow:none; transform:none; text-decoration:underline; text-underline-offset:3px; }
-  .av-ninguno{ margin:10px 0 0; font-size:12.5px; color:var(--t3); }
-  .av-hoy{ grid-column:1 / -1; margin:2px -24px 0; padding:13px 24px 15px 50px; background:var(--sup2); font-size:13px; line-height:1.5; color:var(--t2); position:relative; }
-  .av-hoy::before{ content:""; position:absolute; left:24px; top:15px; width:16px; height:16px; background:var(--verde);
-    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2'/%3E%3C/svg%3E") center / contain no-repeat;
-    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2'/%3E%3C/svg%3E") center / contain no-repeat; }
-  .av-hoy b{ color:var(--t1); }
-  .av-hoy .t-pdf{ color:var(--pdf-tx); } .av-hoy .t-sin{ color:var(--sin-tx); } .av-hoy .t-des{ color:var(--des-tx); font-weight:600; }
-  .av-cargando{ padding-bottom:20px; }
 
   /* Sedes respondidas */
-  .av-heroe{ grid-column:1 / -1; display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:6px 40px; padding:18px 24px;
-    background:var(--sup) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='160' viewBox='0 0 640 160'%3E%3Cg fill='none' stroke='%23006B39' stroke-opacity='.10' stroke-width='1'%3E%3Cpath d='M0 150 C 92 120 172 134 274 110 S 452 82 640 100'/%3E%3Cpath d='M0 126 C 90 96 170 110 270 86 S 450 58 640 76'/%3E%3Cpath d='M0 102 C 88 70 168 86 266 62 S 448 36 640 52'/%3E%3Cpath d='M0 78 C 86 46 166 62 262 38 S 446 14 640 28'/%3E%3Cpath d='M0 54 C 84 22 164 38 258 14 S 444 -10 640 4'/%3E%3C/g%3E%3C/svg%3E") right -40px bottom -60px / 560px 140px no-repeat; }
-  .av-rot{ display:flex; align-items:center; gap:8px; margin:0; font-size:13px; font-weight:600; color:var(--t2); }
-  .av-pct{ margin-left:6px; font-size:12px; font-weight:700; color:var(--v8); background:var(--v0); padding:2px 9px; border-radius:999px; }
-  .av-num{ margin-top:8px; font-family:var(--f-num); font-weight:650; letter-spacing:-.02em; font-size:46px; line-height:1; color:var(--t1); font-variant-numeric:tabular-nums lining-nums; }
-  .av-num small{ margin-left:6px; font-family:var(--f-ui); font-size:18px; color:var(--t3); }
-  .av-barra-g{ height:10px; margin-bottom:12px; background:var(--sup2); border-radius:999px; overflow:hidden; }
-  .av-barra-g i{ display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,#0E8A4F,var(--verde)); transform-origin:left center; animation:crecer .9s cubic-bezier(.2,.7,.2,1) both; }
-  .av-sub{ display:flex; gap:28px; flex-wrap:wrap; }
-  .av-sub div{ display:flex; flex-direction:column; gap:2px; }
-  .av-sub b{ font-size:20px; font-weight:650; color:var(--t1); font-variant-numeric:tabular-nums; }
-  .av-sub span{ font-size:12.5px; color:var(--t3); }
-  .av-sub .pend b{ color:var(--sin-tx); }
 
   /* Tabla de municipios: la barra de «Respondidas» toma el color del paso del municipio */
-  #s-confirmaciones .av-barra{ width:84px; height:6px; margin-right:10px; background:var(--sup2); border-radius:999px; }
-  #s-confirmaciones .av-barra i{ border-radius:inherit; transform-origin:left center; animation:crecer .7s cubic-bezier(.2,.7,.2,1) both; }
-  .av-barra i.et-res{ background:var(--res-pt); } .av-barra i.et-pdf{ background:var(--pdf-pt); }
-  .av-barra i.et-des{ background:var(--des-pt); } .av-barra i.et-car{ background:var(--verde); }
-  #s-confirmaciones .av-resp{ white-space:nowrap; }
-  #s-confirmaciones .av-alc{ color:var(--t2); }
+
   /* «Descargar PDF» como enlace: es una acción de la fila, no la principal de la pantalla. */
-  #s-confirmaciones .av-cert .b{ background:none; box-shadow:none; color:var(--v8); padding:4px 0; }
-  #s-confirmaciones .av-cert .b:hover{ text-decoration:underline; text-underline-offset:3px; }
-  #s-confirmaciones .av-cert .hace{ display:block; margin-left:0; }
 
   /* Detalle de un municipio */
-  #s-confirmaciones .cifras{ grid-template-columns:repeat(8,minmax(0,1fr)); gap:12px; background:none; border:0; border-radius:0; overflow:visible; }
-  #s-confirmaciones .cifra{ background:var(--sup2); border-radius:14px; padding:14px 16px; }
-  #s-confirmaciones .cifra b{ font-size:28px; color:var(--t1); }
-  #s-confirmaciones .cifra span{ font-size:12px; color:var(--t3); margin-top:6px; }
-  #s-confirmaciones .cifra.et-res b{ color:var(--res-tx); } #s-confirmaciones .cifra.et-pdf b{ color:var(--pdf-tx); }
-  #s-confirmaciones .cifra.et-des b{ color:var(--des-tx); } #s-confirmaciones .cifra.et-car b{ color:var(--v8); }
-  #s-confirmaciones .av-info{ color:var(--t2); font-size:13.5px; }
-  #s-confirmaciones .av-info .mono{ background:var(--sup2); padding:2px 8px; border-radius:6px; color:var(--t1); }
+
   /* Tabla de sedes del detalle (9 columnas): títulos en dos líneas y relleno justo para que quepa sin desplazarse de lado. */
-  #av-detalle thead th{ white-space:normal; vertical-align:bottom; padding:10px; }
-  #av-detalle tbody td{ padding:10px; }
-  #av-detalle .conf-sede{ min-width:190px; }
-  #av-detalle .conf-nivel{ min-width:150px; }
+
   /* ─── Ficha de un municipio (segunda muestra aprobada, 2026-10-01): dos tarjetas en vez de 8 cifras sueltas ─── */
-  .av-det-cab{ display:flex; align-items:center; gap:10px; margin-bottom:14px; }
-  .av-det-cab h2, .av-det-cab .est{ display:none; }   /* el título ya está en el encabezado; el estado, en «Certificación» */
-  #av-det-cifras:empty, #av-det-info:empty{ display:none; }
-  .av-detalle > #av-det-cifras:not(:empty), .av-detalle > #av-det-info:not(:empty){ margin-bottom:16px; }
-  .av-ficha{ display:grid; grid-template-columns:minmax(0,7fr) minmax(0,5fr); gap:16px; margin-bottom:18px; }
-  .av-ficha:empty{ display:none; }
-  .af-card{ background:var(--sup); border-radius:var(--r-tile); box-shadow:var(--sombra-1); padding:20px 22px; min-width:0; }
-  .af-card > h2{ display:flex; align-items:center; gap:10px; margin:0 0 16px; font-family:var(--f-ui); font-size:15px; font-weight:650; color:var(--t1); }
-  .af-card > h2 .est{ margin-left:auto; }
-  .af-resp{ display:grid; grid-template-columns:auto minmax(0,1fr); align-items:end; gap:6px 28px; }
-  .af-rot{ grid-column:1 / -1; display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; color:var(--t2); }
-  .af-pct{ font-size:12px; font-weight:700; color:var(--t2); background:var(--sup2); padding:2px 9px; border-radius:999px; }
-  .af-num{ font-family:var(--f-num); font-weight:650; letter-spacing:-.02em; font-size:46px; line-height:1; color:var(--t1); font-variant-numeric:tabular-nums lining-nums; }
-  .af-num small{ margin-left:6px; font-family:var(--f-ui); font-size:18px; color:var(--t3); }
-  .af-barra{ height:10px; margin-bottom:8px; background:var(--sup2); border-radius:999px; overflow:hidden; }
-  .af-barra i{ display:block; height:100%; border-radius:inherit; background:var(--af-b,var(--contorno)); transform-origin:left center; animation:crecer .9s cubic-bezier(.2,.7,.2,1) both; }
-  .af-barra[data-et="res"]{ --af-b:var(--res-pt); } .af-barra[data-et="pdf"]{ --af-b:var(--pdf-pt); }
-  .af-barra[data-et="des"]{ --af-b:var(--des-pt); } .af-barra[data-et="car"]{ --af-b:var(--verde); }
-  .af-nota{ font-size:12.5px; color:var(--t3); }
-  .af-sec{ margin-top:20px; padding-top:16px; border-top:1px solid var(--linea); }
-  .af-sec h3{ margin:0 0 10px; font-family:var(--f-ui); font-size:13px; font-weight:600; color:var(--t2); }
-  .af-sec h3 span{ font-weight:400; color:var(--t3); }
+  
+     /* el título ya está en el encabezado; el estado, en «Certificación» */
+
   /* Cómo respondieron: Sí/No en gris (son respuestas, no avances), «sin responder» en rosa. */
-  .af-apilada{ display:flex; gap:2px; height:16px; border-radius:999px; overflow:hidden; background:var(--sup2); }
-  .af-apilada i{ display:block; height:100%; transform-origin:left center; animation:crecer .9s cubic-bezier(.2,.7,.2,1) both; }
-  .af-apilada .con, .af-ley .con{ background:#334155; }
-  .af-apilada .sin, .af-ley .sin{ background:#CBD5E1; }
-  .af-apilada .pend, .af-ley .pend{ background:var(--sin-pt); }
-  .af-ley{ display:flex; flex-wrap:wrap; gap:6px 20px; margin:12px 0 0; padding:0; list-style:none; font-size:12.5px; color:var(--t2); }
-  .af-ley li{ display:inline-flex; align-items:center; gap:7px; }
-  .af-ley i{ width:10px; height:10px; border-radius:3px; flex:none; }
-  .af-ley b{ color:var(--t1); font-variant-numeric:tabular-nums; }
-  .af-ley em{ font-style:normal; color:var(--t3); font-variant-numeric:tabular-nums; }
+
   /* Estado de las obras: una secuencia (planeación → terminada), en pasos con su flecha; «Terminada» en verde. */
-  .af-obras{ list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
-  .af-obras li{ position:relative; padding:12px 14px; border-radius:12px; background:var(--sup2); }
-  .af-obras li:not(:last-child)::after{ content:""; position:absolute; right:-8px; top:50%; width:6px; height:6px; margin-top:-3px;
-    border-top:1.5px solid var(--t3); border-right:1.5px solid var(--t3); transform:rotate(45deg); }
-  .af-obras b{ display:block; font-family:var(--f-num); font-weight:650; letter-spacing:-.02em; font-size:26px; line-height:1; color:var(--t1); font-variant-numeric:tabular-nums; }
-  .af-obras span{ display:block; margin-top:6px; font-size:12px; color:var(--t3); }
-  .af-tr{ height:4px; margin-top:10px; border-radius:999px; background:var(--contorno); overflow:hidden; }
-  .af-tr i{ display:block; height:100%; background:#334155; transform-origin:left center; animation:crecer .9s cubic-bezier(.2,.7,.2,1) both; }
-  .af-obras li.fin b{ color:var(--v8); } .af-obras li.fin .af-tr i{ background:var(--verde); }
-  .af-nada{ margin:0; font-size:12.5px; color:var(--t3); }
+
   /* Certificación: los tres pasos del alcalde, con los mismos colores que ve él. */
-  .af-pasos{ list-style:none; margin:0; padding:0; }
-  .af-pasos li{ position:relative; display:grid; grid-template-columns:30px minmax(0,1fr); column-gap:12px; padding-bottom:16px; }
-  .af-pasos li:not(:last-child)::before{ content:""; position:absolute; left:14px; top:34px; bottom:2px; width:2px; border-radius:2px; background:var(--contorno); }
-  .af-n{ width:30px; height:30px; border-radius:50%; display:grid; place-items:center; font-weight:700; font-size:13px; background:var(--sup); color:var(--t3); box-shadow:inset 0 0 0 1.5px var(--contorno); }
-  .af-pasos li.hecho .af-n{ background:var(--verde); color:#fff; box-shadow:none; }
-  .af-pasos li.hecho:not(:last-child)::before{ background:var(--v1); }
-  .af-pasos li.act[data-et="res"]{ --a-n:var(--res-tx); --a-bg:var(--res-bg); }
-  .af-pasos li.act[data-et="pdf"]{ --a-n:var(--pdf-tx); --a-bg:var(--pdf-bg); }
-  .af-pasos li.act .af-n{ background:var(--a-n); color:#fff; box-shadow:0 0 0 4px var(--a-bg); }
-  .af-pasos b{ display:block; margin-top:5px; font-size:13.5px; font-weight:600; color:var(--t1); }
-  .af-pasos li.pend b{ color:var(--t3); font-weight:500; }
-  .af-m{ display:block; margin-top:2px; font-size:12.5px; color:var(--t3); }
-  .af-enlace{ border:0; background:none; padding:0; cursor:pointer; font:inherit; font-size:12.5px; font-weight:600; color:var(--v8); }
-  .af-enlace:hover{ text-decoration:underline; text-underline-offset:3px; }
-  .af-codigo{ display:flex; align-items:center; flex-wrap:wrap; gap:4px 10px; padding:12px 14px; border-radius:12px; background:var(--sup2); font-size:12.5px; line-height:1.5; color:var(--t2); }
-  .af-codigo code{ font-family:var(--f-mono); font-size:14px; font-weight:600; letter-spacing:.04em; color:var(--t1); }
-  .af-aviso{ margin:0 0 14px; padding:10px 14px; border-radius:12px; background:var(--des-bg); color:var(--des-tx); font-size:12.5px; line-height:1.5; }
-  .af-aviso .af-enlace{ color:inherit; }
-  .af-alc{ margin:14px 0 0; font-size:12.5px; color:var(--t3); }
-  .af-alc b{ color:var(--t1); font-weight:600; }
-  .af-card .conf-hist{ margin-top:12px; }
+
   /* Sí / No: una respuesta, no un avance. */
   .sino-r{ display:inline-block; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:600; background:var(--sup2); color:var(--t2); }
   .sino-r.si{ background:#E2E8F0; color:var(--t1); }
 
   /* ═══ Pantalla del alcalde: «Confirmación de sedes» ═══ */
-  .conf-cifras{ display:grid; grid-template-columns:minmax(0,2.8fr) repeat(3,minmax(0,1fr)); gap:16px; margin-bottom:18px; }
-  .cc-avance, .cc-mini, .conf-cifras > .c{ background:var(--sup); border-radius:var(--r-tile); box-shadow:var(--sombra-1); padding:18px 22px; min-width:0; }
+  
+  .cc-avance, .cc-mini{ background:var(--sup); border-radius:var(--r-tile); box-shadow:var(--sombra-1); padding:18px 22px; min-width:0; }
   .cc-avance{ display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-areas:"rot barra" "num nota"; align-items:center; gap:6px 32px; }
   .cc-rot{ grid-area:rot; display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; color:var(--t2); }
   .cc-pct{ margin-left:4px; font-size:12px; font-weight:700; color:var(--t2); background:var(--sup2); padding:2px 9px; border-radius:999px; }
@@ -332,14 +183,13 @@
   .cc-avance[data-et="des"]{ --cc-bar:var(--des-pt); } .cc-avance[data-et="car"]{ --cc-bar:var(--verde); }
   .cc-avance p{ grid-area:nota; margin:0; font-size:12.5px; color:var(--t3); }
   .cc-mini{ display:flex; flex-direction:column; gap:12px; }
-  .cc-mini span, .conf-cifras > .c > span{ font-size:13px; font-weight:600; color:var(--t2); }
-  .cc-mini b, .conf-cifras > .c b{ font-family:var(--f-num); font-weight:650; letter-spacing:-.02em; font-size:36px; line-height:1; color:var(--t1); font-variant-numeric:tabular-nums; }
+  .cc-mini span{ font-size:13px; font-weight:600; color:var(--t2); }
+  .cc-mini b{ font-family:var(--f-num); font-weight:650; letter-spacing:-.02em; font-size:36px; line-height:1; color:var(--t1); font-variant-numeric:tabular-nums; }
   .cc-mini.falta b{ color:var(--sin-tx); }
   /* Marcado de un confirmacion.js anterior en caché (cinco cifras sueltas). */
-  .conf-cifras > .c{ display:flex; flex-direction:column-reverse; justify-content:flex-end; gap:10px; }
 
   /* Su reporte: los tres pasos. El actual va con el color de su paso; los hechos, en verde con ✓. */
-  .conf-pasos{ gap:14px; }
+  
   .cp{ border:0; border-radius:14px; padding:16px; background:var(--sup2); gap:12px; }
   .cp-n{ width:32px; height:32px; font-family:var(--f-ui); font-weight:700; font-size:14px; background:var(--sup); color:var(--t3); box-shadow:inset 0 0 0 1.5px var(--contorno); }
   .cp-tx h3{ font-size:14px; font-weight:650; margin:5px 0 6px; color:var(--t3); }
@@ -356,8 +206,7 @@
   .cp.hecho .cp-tx h3{ color:var(--v8); }
   .cp .b:disabled:not(.cargando){ background:#E9EEF3; color:var(--t3); box-shadow:inset 0 0 0 1px var(--contorno); }
   /* D-53: cuatro pasos, en dos columnas (se leen de izquierda a derecha y de arriba abajo); en celular, uno bajo otro. */
-  .conf-pasos{ grid-template-columns:repeat(2,minmax(0,1fr)); }
-  @media (max-width:760px){ .conf-pasos{ grid-template-columns:1fr; } }
+
   .cp-lista{ margin:0 0 10px; padding-left:18px; font-size:13px; color:var(--t2); display:grid; gap:3px; }
   .cp-lista b{ color:var(--t1); }
   /* Casilla «ya pasé el contenido a mi formato» (paso 3) y la del diálogo de carga. */
@@ -365,18 +214,9 @@
   .conf-casilla input{ margin-top:2px; width:16px; height:16px; flex:none; accent-color:var(--verde); }
   .conf-casilla span{ font-weight:400; color:var(--t2); } .conf-casilla span b{ color:var(--t1); }
   #dlg .conf-casilla{ background:var(--sup2); box-shadow:none; margin:10px 0; }
-  .conf-soltar{ border:1.5px dashed #7FD3C7; border-radius:12px; background:var(--sup); padding:12px; gap:8px; }
-  .conf-soltar:hover{ border-color:var(--pdf-pt); background:var(--sup); }
-  .conf-hist{ border-radius:12px; background:var(--sup2); padding:10px 14px; }
 
   /* Ayuda plegable */
-  #s-confirmacion .conf-ayuda-caja{ margin:0 22px 14px; border:0; border-radius:14px; background:var(--sup2); }
-  #s-confirmacion .conf-ayuda-caja > summary{ font-family:var(--f-ui); font-size:14px; font-weight:650; color:var(--t1); padding:12px 16px; }
-  #s-confirmacion .conf-ayuda-caja > summary::marker{ color:var(--t3); }
-  #s-confirmacion .conf-ayuda-caja:not([open]) > summary::after{ font-size:13px; color:var(--t3); }
-  #s-confirmacion .conf-ayuda{ padding:0 16px 16px; font-size:13px; color:var(--t2); }
-  #s-confirmacion .conf-ayuda ol.ca-pasos > li{ color:var(--t2); padding-left:34px; }
-  #s-confirmacion .conf-ayuda ol.ca-pasos > li::before{ width:24px; height:24px; background:var(--sup); color:var(--t2); box-shadow:inset 0 0 0 1.5px var(--contorno); font-size:12px; }
+
   #s-confirmacion .ca-ejemplos{ border:0; border-radius:12px; background:var(--sup); color:var(--t2); }
   #s-confirmacion .ca-ejemplos > b{ color:var(--t1); }
 
@@ -396,9 +236,7 @@
   #s-confirmacion thead th{ padding:10px 8px; }
   #s-confirmacion th:first-child, #s-confirmacion td:first-child{ padding-left:16px; }
   #s-confirmacion th:last-child, #s-confirmacion td:last-child{ padding-right:16px; }
-  #s-confirmacion .conf-sede b{ font-size:13px; color:var(--t1); }
-  #s-confirmacion .conf-nivel{ color:var(--t2); }
-  #s-confirmacion .conf-tabla tr.sucia td{ background:#FFFBF2; }
+
   #s-confirmacion .th-sub{ font-size:11.5px; }
   /* Sí / No: control segmentado sin colores de estado */
   .sino{ border:0; border-radius:10px; padding:3px; gap:2px; background:var(--sup2); }
@@ -413,13 +251,6 @@
   #s-confirmacion table.edit select:focus, #s-confirmacion table.edit input[type="text"]:focus{ outline:none; border-color:var(--verde); box-shadow:0 0 0 3px rgba(0,107,57,.14); }
 
   /* Barra «Guardar cambios»: blanca y flotante; queda fija abajo mientras haya cambios */
-  .conf-barra{ bottom:14px; margin:12px 16px; padding:10px 12px 10px 38px; border-radius:14px; background:var(--sup); color:var(--t2); font-size:13px;
-    box-shadow:var(--sombra-2), 0 0 0 1px rgba(15,23,42,.06); }
-  .conf-barra::before{ content:""; position:absolute; left:16px; top:50%; width:9px; height:9px; margin-top:-4.5px; border-radius:50%; background:var(--res-pt); box-shadow:0 0 0 4px var(--res-bg); }
-  .conf-barra b{ color:var(--t1); }
-  .conf-barra .b.sec{ background:var(--sup); color:var(--t1); border:0; box-shadow:var(--sombra-1); }
-  .conf-barra .b.sec:hover{ background:var(--sup); box-shadow:var(--sombra-2); }
-  .conf-barra .b:focus-visible{ outline-color:var(--verde); }
 
   /* ═══ Usuarios ═══ */
   .usu-cifras{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; margin-bottom:18px; }
@@ -463,7 +294,7 @@
   /* Qué puede hacer cada rol */
   #s-usuarios .perm.si{ color:var(--verde); font-size:0; }
   #s-usuarios .perm.si::before{ content:"✓"; display:inline-grid; place-items:center; width:22px; height:22px; border-radius:50%; background:var(--v0); color:var(--verde); font-size:13px; font-family:var(--f-ui); }
-  #s-usuarios .perm.no{ color:#B6C0CC; }
+  #s-usuarios .perm.no{ color:#66727F; }
   #s-usuarios .perm.lim{ font-family:var(--f-ui); font-size:12px; font-weight:600; color:var(--t2); }
 
   /* ═══ Ingreso (segunda muestra aprobada, 2026-10-01): mismos textos y pasos; lado institucional claro y tarjeta blanca ═══ */
@@ -504,17 +335,10 @@
 
   /* ─── Responsivo ─── */
   @media (max-width:1180px){
-    .av-ruta{ grid-template-columns:1fr; }
-    .av-meta{ flex-direction:row; text-align:left; gap:18px; }
-    .av-meta p{ max-width:260px; }
-    .av-pasos{ grid-template-columns:repeat(2,minmax(0,1fr)); }
-    .av-paso:nth-child(2n)::after{ display:none; }
-    .av-bento > .c{ grid-column:span 4; }
-    .conf-cifras{ grid-template-columns:repeat(3,minmax(0,1fr)); }
+
     .cc-avance{ grid-column:1 / -1; }
     .usu-cifras{ grid-template-columns:repeat(2,minmax(0,1fr)); }
-    #s-confirmaciones .cifras{ grid-template-columns:repeat(4,minmax(0,1fr)); }
-    .av-ficha{ grid-template-columns:1fr; }
+
   }
   @media (max-width:880px){
     /* Ingreso en celular: primero el formulario (es a lo que se viene) y después los datos de la Secretaría. */
@@ -535,32 +359,18 @@
     .uf-campos{ grid-template-columns:1fr; }
     #s-usuarios .uf-caja{ margin:0 16px 16px; padding:14px; }
     .usu-herr, #s-confirmacion .chips{ padding-left:16px; padding-right:16px; }
-    #s-confirmacion .conf-ayuda-caja{ margin:0 16px 12px; }
+    
   }
   @media (max-width:560px){
-    .av-ruta{ padding:18px 16px 0; }
-    .av-hoy{ margin:2px -16px 0; padding:12px 16px 14px 42px; }
-    .av-hoy::before{ left:16px; top:14px; }
-    .av-plazo{ margin-left:0; white-space:normal; }
-    .av-anillo{ width:120px; height:120px; } .av-centro b{ font-size:40px; }
+
     /* En celular la ruta se lee de arriba abajo, con la línea a la izquierda. */
-    .av-pasos{ grid-template-columns:1fr; gap:14px; }
-    .av-paso{ display:grid; grid-template-columns:38px minmax(0,1fr); column-gap:12px; }
-    .av-paso .av-bola{ grid-row:1 / span 3; }
-    .av-paso h3{ margin-top:2px; }
-    .av-paso:not(:last-child)::after, .av-paso:nth-child(2n):not(:last-child)::after{ display:block; top:44px; bottom:-10px; left:18px; right:auto; width:2px; height:auto; }
-    .av-heroe{ grid-template-columns:1fr; padding:16px; }
-    .av-bento > .c{ grid-column:span 6; }
+
     .cc-avance{ grid-template-columns:1fr; grid-template-areas:"rot" "num" "barra" "nota"; padding:16px; }
-    .cc-mini, .conf-cifras > .c{ padding:14px; }
-    .cc-mini b, .conf-cifras > .c b{ font-size:28px; }
-    .cc-mini span, .conf-cifras > .c > span{ font-size:12px; }
+    .cc-mini{ padding:14px; }
+    .cc-mini b{ font-size:28px; }
+    .cc-mini span{ font-size:12px; }
     .usu-cifras{ grid-template-columns:1fr 1fr; }
-    #s-confirmaciones .cifras{ grid-template-columns:repeat(2,minmax(0,1fr)); }
-    .af-card{ padding:16px; }
-    .af-resp{ grid-template-columns:1fr; }
-    .af-obras{ grid-template-columns:repeat(2,minmax(0,1fr)); }
-    .af-obras li:nth-child(2)::after{ display:none; }
+
   }
 
   /* ─── Inicio de la campaña (D-54, 2026-10-07): bento de 12 columnas con el mapa 3D a todo el ancho ───

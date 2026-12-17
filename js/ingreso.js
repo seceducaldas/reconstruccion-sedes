@@ -58,6 +58,7 @@
     correo: '<rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="M4.5 7.5l7.5 5.5 7.5-5.5"/>',
     ojo: '<path d="M2.8 12S6 5.8 12 5.8 21.2 12 21.2 12 18 18.2 12 18.2 2.8 12 2.8 12z"/><circle cx="12" cy="12" r="2.8"/>',
     flecha: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    mapa: '<path d="M9 4.5L3.5 6.5v13L9 17.5l6 2 5.5-2v-13L15 6.5zM9 4.5v13M15 6.5v13"/>',
   };
   const ingIcono = n => `<svg class="in-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ING_IC[n]}</svg>`;
   const ingQuieto = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -167,27 +168,44 @@
     const est = { modo: 'alcaldia', correo: '' };
 
     function marco(interior){
-      const hueco = ingMontar(cont, () => { est.modo === 'interno' ? dibujarCorreo() : dibujarAlcaldia(); });
+      const hueco = ingMontar(cont, () => dibujarModo(est.modo));
       const pestana = (id, modo, ic, texto) => `<button type="button" role="tab" id="${id}" aria-controls="in-panel" aria-selected="${est.modo === modo}" tabindex="${est.modo === modo ? 0 : -1}">${ingIcono(ic)}${texto}</button>`;
       hueco.innerHTML = `
         <h1>Reconstrucción de sedes educativas</h1>
         <div class="in-pestanas" role="tablist" aria-label="¿Desde dónde ingresa?" data-modo="${est.modo}">
           ${pestana('in-sel-alcaldia', 'alcaldia', 'alcaldia', 'Alcaldía')}
           ${pestana('in-sel-interno', 'interno', 'sed', 'Secretaría')}
+          ${pestana('in-sel-publico', 'publico', 'mapa', 'Público')}
         </div>
-        <div class="in-hoja" id="in-panel" role="tabpanel" aria-labelledby="${est.modo === 'interno' ? 'in-sel-interno' : 'in-sel-alcaldia'}">${interior}</div>
-        <p class="in-adopte" hidden><a href="#adopte">¿Quiere adoptar una sede?</a></p>`;
-      if (typeof adopteEnlaceIngreso === 'function') adopteEnlaceIngreso(hueco);
-      const al = cont.querySelector('#in-sel-alcaldia'), se = cont.querySelector('#in-sel-interno');
+        <div class="in-hoja" id="in-panel" role="tabpanel" aria-labelledby="${ING_PESTANA[est.modo]}">${interior}</div>`;
+      // «¿Quiere adoptar una sede?» no se muestra por ahora (2026-12-17: Jurídica lo revisa primero). adopte.js sigue cargado.
       const ir = (modo, conTeclado) => {
-        if (est.modo !== modo || conTeclado){ modo === 'interno' ? dibujarCorreo() : dibujarAlcaldia(); }
-        if (conTeclado) cont.querySelector(modo === 'interno' ? '#in-sel-interno' : '#in-sel-alcaldia').focus();
+        if (est.modo !== modo || conTeclado) dibujarModo(modo);
+        if (conTeclado) cont.querySelector('#' + ING_PESTANA[modo]).focus();
       };
-      al.addEventListener('click', () => ir('alcaldia'));
-      se.addEventListener('click', () => ir('interno'));
-      [al, se].forEach(b => b.addEventListener('keydown', e => {
-        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight'){ e.preventDefault(); ir(est.modo === 'interno' ? 'alcaldia' : 'interno', true); }
-      }));
+      ING_MODOS.forEach(modo => {
+        const b = cont.querySelector('#' + ING_PESTANA[modo]);
+        b.addEventListener('click', () => ir(modo));
+        b.addEventListener('keydown', e => {
+          if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+          e.preventDefault();
+          const i = ING_MODOS.indexOf(est.modo) + (e.key === 'ArrowRight' ? 1 : -1);
+          ir(ING_MODOS[(i + ING_MODOS.length) % ING_MODOS.length], true);
+        });
+      });
+    }
+
+    const ING_MODOS = ['alcaldia', 'interno', 'publico'];
+    const ING_PESTANA = { alcaldia: 'in-sel-alcaldia', interno: 'in-sel-interno', publico: 'in-sel-publico' };
+    function dibujarModo(modo){ modo === 'interno' ? dibujarCorreo() : modo === 'publico' ? dibujarPublico() : dibujarAlcaldia(); }
+
+    /* — Público: mapa de la reconstrucción sin contraseña (lo pinta publico.js en #publico) — */
+    function dibujarPublico(){
+      est.modo = 'publico';
+      marco(`
+          <p class="in-paso">Cualquier persona puede ver en el mapa cómo avanza la reconstrucción de las sedes. No necesita usuario ni contraseña.</p>
+          <a class="in-btn bloque in-pub" id="in-visita" href="#publico">Entrar como visitante ${ingIcono('flecha')}</a>`);
+      ingCopi('Sin contraseña puede ver el mapa de la reconstrucción de las sedes.', 'alegria');
     }
 
     /* — Alcaldía: usuario y contraseña — */

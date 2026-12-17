@@ -24,10 +24,11 @@
 .in-esc .in-tarjeta h1{font-size:25px;line-height:1.16;font-weight:700;letter-spacing:-.015em;color:var(--accion-osc,#165537);text-wrap:balance;margin:0 0 16px}
 .in-esc .in-ic{width:20px;height:20px;flex:none}
 
-.in-pestanas{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:15px;background:#E6EFEA;margin-bottom:18px}
-.in-pestanas::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:11px;background:#fff;box-shadow:0 1px 4px rgba(16,60,42,.22)}
-.in-pestanas[data-modo="interno"]::before{left:50%}
-.in-pestanas button{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border:0;background:none;border-radius:11px;font-family:inherit;font-size:15px;font-weight:600;line-height:1;color:#42514A;cursor:pointer}
+.in-pestanas{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:4px;border-radius:15px;background:#E6EFEA;margin-bottom:18px}
+.in-pestanas::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/3);border-radius:11px;background:#fff;box-shadow:0 1px 4px rgba(16,60,42,.22)}
+.in-pestanas[data-modo="interno"]::before{left:calc(4px + (100% - 8px)/3)}
+.in-pestanas[data-modo="publico"]::before{left:calc(4px + 2*(100% - 8px)/3)}
+.in-pestanas button{position:relative;display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:44px;padding:0 4px;border:0;background:none;border-radius:11px;font-family:inherit;font-size:15px;font-weight:600;line-height:1;color:#42514A;cursor:pointer}
 .in-pestanas button[aria-selected="true"]{color:var(--accion-osc,#165537);font-weight:700}
 .in-pestanas button:hover{color:var(--accion-osc,#165537)}
 
@@ -141,11 +142,14 @@
   .in-esc .in-tarjeta h1{font-size:22px;margin-bottom:14px}
 }
 @media (max-width:400px){
+  .in-pestanas button{font-size:14px;gap:5px}
+  .in-pestanas .in-ic{width:17px;height:17px}
   .in-esc .in-entrada.codigo{--c:calc((100vw - 60px - 35px)/6);--s:7px}
   .in-clave .in-reglas{grid-template-columns:1fr}
   .in-suelta.in-raiz{padding:20px 16px;margin:8px auto}
 }
 @media (max-width:359px){
+  .in-pestanas .in-ic{display:none}
   .in-tarjeta.in-raiz{padding:16px 14px 10px}
   .in-figura{width:72px}
   .in-esc .in-ver span{display:none}

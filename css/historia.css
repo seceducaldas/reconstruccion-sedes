@@ -1,0 +1,53 @@
+/* app/css/historia.css — Historia de la reconstrucción (js/historia.js, 2026-12-16): paisaje 3D fijo y tarjetas que pasan por delante.
+   Colores del ingreso. Contraste AA, textos de 12 px o más, sin desbordes a 320 px. */
+.hi-viaje{ position:relative; border-radius:18px; background:#12392B; color:#fff; --alto:calc(100dvh - var(--alto-cab,68px) - 24px); isolation:isolate; }
+.hi-marco{ position:sticky; top:calc(var(--alto-cab,68px) + 8px); height:var(--alto); z-index:0; }
+.hi-fondo{ position:absolute; inset:0; overflow:hidden; border-radius:18px; background:linear-gradient(#0F3B2C 0%,#1E5F47 30%,#7FA27C 46%,#E3BC77 58%,#F3D8A4 100%); }
+.hi-fondo::after{ content:""; position:absolute; inset:0; pointer-events:none; background:linear-gradient(90deg,rgba(6,38,27,.5),rgba(6,38,27,0) 60%); }
+.hi-linea{ position:relative; z-index:1; list-style:none; margin:0; margin-top:calc(var(--alto) * -1); padding:0 0 calc(var(--alto) * .22); pointer-events:none; }
+.hi-hito{ min-height:calc(var(--alto) * 1.25); display:flex; align-items:center; padding:0 92px 0 clamp(20px,4vw,56px); }
+.hi-hito:first-child{ min-height:var(--alto); }
+.hi-carta{ pointer-events:auto; width:min(440px,100%); padding:24px 26px; border-radius:22px; background:rgba(11,38,27,.9); box-shadow:0 24px 60px -18px rgba(4,24,17,.7); opacity:.55; transform:translateY(18px) scale(.97); transition:opacity .45s, transform .45s cubic-bezier(.2,.8,.3,1); }
+.hi-hito.on .hi-carta{ opacity:1; transform:none; }
+.hi-hito[data-k=inicio] .hi-carta{ background:none; box-shadow:none; padding:0; width:min(560px,100%); text-shadow:0 2px 22px rgba(5,30,22,.75); }
+.hi-viaje .hi-hito h1,.hi-viaje .hi-hito h2{ margin:4px 0 10px; font-size:clamp(23px,2.3vw,30px); line-height:1.12; font-weight:700; letter-spacing:-.015em; color:#fff; text-wrap:balance; }
+.hi-viaje .hi-hito[data-k=inicio] h1{ font-size:clamp(34px,4.6vw,62px); line-height:1.04; letter-spacing:-.025em; }
+.hi-hito[data-k=inicio] .hi-carta > p:not(.hi-cuando){ font-size:19px; max-width:30ch; }
+.hi-carta p{ margin:0; font-size:15.5px; line-height:1.5; color:#EAF4EE; }
+.hi-viaje .hi-cuando{ font-size:14px; font-weight:700; color:#FFDD7A; }
+.hi-datos{ list-style:none; margin:18px 0 0; padding:0; display:flex; flex-wrap:wrap; gap:12px 26px; }
+.hi-datos li{ display:flex; flex-direction:column; flex:0 1 auto; max-width:150px; }
+.hi-datos li:first-child{ flex:1 0 100%; max-width:none; }
+.hi-datos b{ font-size:30px; line-height:1.1; font-weight:700; color:#fff; font-variant-numeric:lining-nums tabular-nums; }
+.hi-datos li:first-child b{ font-size:clamp(52px,6vw,76px); letter-spacing:-.03em; color:#F2B705; }
+.hi-datos span{ font-size:14px; line-height:1.3; color:#CFE3D8; }
+.hi-datos li:first-child span{ font-size:16px; }
+.hi-viaje .hi-fuente{ margin-top:16px; font-size:12.5px; color:#CFE3D8; }
+.hi-viaje .hi-ir{ margin-top:16px; background:#F2B705; border-color:#F2B705; color:#17402D; font-weight:700; }
+.hi-viaje .hi-ir:hover{ background:#FFD24A; }
+.hi-viaje :focus-visible{ outline:3px solid #fff; outline-offset:2px; }
+.hi-viaje .hi-nota{ position:relative; z-index:1; margin:0; padding:14px 20px; border-radius:0 0 18px 18px; background:#12392B; color:#CFE3D8; }
+/* Riel: un bloque por momento; Copi baja con la lectura. */
+.hi-riel{ position:absolute; z-index:2; right:14px; top:50%; transform:translateY(-50%); height:min(64%,460px); width:44px; display:flex; flex-direction:column; justify-content:space-between; align-items:center; }
+.hi-riel::before,.hi-avance{ content:""; position:absolute; left:20px; top:22px; width:4px; border-radius:4px; }
+.hi-riel::before{ bottom:22px; background:rgba(11,38,27,.55); }
+.hi-avance{ height:calc((100% - 44px) * var(--p,0)); background:#F2B705; }
+.hi-riel button{ position:relative; width:44px; height:44px; margin:-4px 0; padding:0; border:0; background:none; cursor:pointer; display:grid; place-items:center; }
+.hi-riel button::before{ content:""; width:16px; height:12px; border-radius:3px; background:#fff; border:2px solid #17402D; transition:transform .25s, background .25s; }
+.hi-riel button.ya::before{ background:#F2B705; } .hi-riel button:hover::before,.hi-riel button[aria-current=step]::before{ transform:scale(1.35); }
+.hi-copi{ position:absolute; right:46px; top:calc(22px + (100% - 44px) * var(--p,0)); transform:translateY(-60%); filter:drop-shadow(0 6px 6px rgba(5,30,22,.4)); pointer-events:none; }
+@media (max-width:820px){
+  .hi-hito{ padding:0 52px 0 12px; align-items:flex-end; } .hi-hito:first-child{ align-items:flex-start; padding-top:40px; }
+  .hi-carta{ padding:18px; } .hi-copi{ display:none; } .hi-riel{ right:2px; }
+  .hi-fondo::after{ background:linear-gradient(rgba(6,38,27,.45),rgba(6,38,27,0) 50%); }
+  .hi-datos{ gap:10px 18px; } .hi-datos li{ max-width:110px; }
+}
+@media (prefers-reduced-motion:reduce){ .hi-carta{ opacity:1; transform:none; transition:none; } .hi-riel button::before{ transition:none; } }
+@media print{ .hi-marco{ display:none; } .hi-linea{ margin-top:0; } .hi-hito{ min-height:0; padding:12px; } .hi-carta{ opacity:1; transform:none; } }
+@media (max-width:700px){ .hi-viaje .sg-btn.hi-ir{ min-height:44px; } }
+
+/* Cristal en la nota verde (2026-12-17, como el tablero). */
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+  .hi-viaje .hi-nota{background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.03)),rgba(18,57,43,.6);-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%);box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+}
+@media (prefers-reduced-transparency:reduce){ .hi-viaje .hi-nota{background:#12392B;-webkit-backdrop-filter:none;backdrop-filter:none} }

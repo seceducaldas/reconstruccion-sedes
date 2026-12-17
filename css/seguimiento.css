@@ -14,11 +14,13 @@
 .llm-faltas{margin:0;padding-left:20px;display:grid;gap:4px;font-size:14.5px;line-height:1.45}
 .llm-faltas .llm-aldia{list-style:none;margin-left:-20px;color:var(--accion-osc);font-weight:600}
 .llm-ult{margin:0;font-size:13.5px;color:var(--tenue);overflow-wrap:anywhere}
-.llm-link{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;border:0;background:none;font:inherit;font-size:13.5px;color:var(--accion-osc);text-decoration:underline;cursor:pointer}
+.llm-link{display:inline-flex;align-items:center;min-height:36px;padding:4px 14px;border:1px solid var(--linea2);border-radius:18px;background:var(--sup);font:inherit;font-size:13.5px;font-weight:600;color:var(--accion-osc);cursor:pointer}.llm-link:hover{border-color:currentColor}@media(max-width:700px){.llm-link{min-height:44px}}
 .llm-hist{margin:0;padding:0;list-style:none;display:grid;gap:6px;font-size:13.5px}
 .llm-hist li{padding:8px 10px;border-radius:10px;background:var(--suave2);overflow-wrap:anywhere}
 .llm-hist span{display:block;color:var(--tenue)}
 .llm-acc,.cif-acc{display:flex;flex-wrap:wrap;gap:8px}
+.llm-acc .sg-btn svg,.cif-acc .sg-btn svg{width:18px;height:18px;flex:none}
+.llm-contacto{margin:6px 0 0;font-size:13px;color:var(--tenue);overflow-wrap:anywhere}.llm-contacto b{color:var(--texto,#1d2b24)}.llm-contacto a{color:var(--accion-osc)}
 .llm-acc .sg-btn,.cif-acc .sg-btn{text-decoration:none}
 .llm-form{display:grid;gap:10px;padding:12px;border-radius:12px;background:var(--suave2)}
 .llm-form select,.llm-form textarea,.cif-sel select,.cif-guardar input{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--borde-campo);border-radius:10px;background:var(--sup);font:inherit;font-size:15px;color:var(--tinta)}

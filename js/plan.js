@@ -52,7 +52,7 @@ const planModulo = (function () {
       anchos: {}, filtros: {}, orden: null, busca: '', pend: new Map(), marcas: new Map(), act: { r: 0, c: 0 }, ed: null,
       guardando: false, universo: '', generado: '', rh: 34, hh: 0, rango: [0, -1], blobs: new WeakMap(), pc: false,
       lado: null, menu: null, dom: {}, raf: 0, hayEditables: false, filaFoco: null,
-      tcols: [], vista: leerLS('plan-vista') || 'infra', sel: null, llena: -1, paso: null, deshacer: [], rehacer: [], senal: '', hist: new Map(), tHist: 0,
+      tcols: [], vista: (v => (VISTAS.some(x => x.id === v) ? v : 'infra'))(leerLS('plan-vista')), sel: null, llena: -1, paso: null, deshacer: [], rehacer: [], senal: '', hist: new Map(), tHist: 0,
     };
   }
 
@@ -185,7 +185,7 @@ const planModulo = (function () {
     v.forEach(c => {
       if (S.anchos[c.clave] == null) S.anchos[c.clave] = anchoIni(c);
       if (c.clave === 'autorizado') c.editable = false; // decisión 1 (2026-12-10): solo se cambia desde Autorizar, aunque un servidor viejo diga lo contrario
-      c.msg = c.clave === 'autorizado' ? 'Se cambia en Autorizar' : c.editable ? '' : (c.grupo === 'rec' ? 'Se cambia solo con la recolección del alcalde'
+      c.msg = c.clave === 'autorizado' ? (VER_AUTORIZACION ? 'Se cambia en Autorizar' : 'Por ahora solo se consulta') : c.editable ? '' : (c.grupo === 'rec' ? 'Se cambia solo con la recolección del alcalde'
         : c.grupo === 'ident' ? 'Sale de la base maestra' : 'Su perfil solo permite consultar esta columna');
     });
     S.hayEditables = v.some(c => c.editable);
@@ -881,7 +881,7 @@ const planModulo = (function () {
     { id: 'infra', t: 'Infraestructura', cols: ['municipio', 'matricula', 'nivel_afectacion', 'modalidad_actual', 'plan_accion', 'clasificacion_atencion', 'puesto_municipio'] },
     { id: 'autoriza', t: 'Autorizaciones', cols: ['municipio', 'institucion', 'autorizado', 'nivel_afectacion', 'modalidad_actual', 'rector_*'] },
     { id: 'obra', t: 'Plan de obra', cols: ['municipio', 'plan_accion', 'rec_*'] },
-    { id: 'todas', t: 'Todas las columnas' }];
+    { id: 'todas', t: 'Todas las columnas' }].filter(v => VER_AUTORIZACION || v.id !== 'autoriza'); // D-77
   // el ancho del servidor, pero nunca menos que la palabra más larga del título
   /* el título cabe en dos líneas: se busca el corte que deja la línea más larga lo más corta posible */
   const anchoIni = c => {

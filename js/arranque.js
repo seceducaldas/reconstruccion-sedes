@@ -31,7 +31,7 @@
     document.getElementById('av').classList.toggle('ext', R.ext);
     document.getElementById('rolTx').textContent = R.rot;
     document.getElementById('mk-nom').textContent = R.nom || '';
-    document.getElementById('btn-intro').classList.toggle('oculto', rol !== 'alcalde');
+    document.getElementById('btn-intro').classList.toggle('oculto', !introGuia()); // alcaldía y Planeación (intro.js)
     document.getElementById('mk-rol').textContent = R.rot;
     document.getElementById('tituloSedes').textContent = R.interno ? 'Municipios' : 'Municipios de su alcance';
     const base = document.getElementById('riel-base');
@@ -55,9 +55,6 @@
       migasHtml = `<a href="#" data-nav="sedes">Caldas</a><span class="sep">›</span><span class="hoy">${esc(muniActual)}</span>`;
     if (vista === 'ficha' && daneActual) migasHtml = migasSede(daneActual);
     if (vista === 'registrar' && daneActual) migasHtml = migasSede(daneActual, 'Presupuesto');
-    if (vista === 'confirmaciones') migasHtml = '<span>Seguimiento</span><span class="sep">›</span>' + (avMuni
-      ? `<a href="#" data-nav="avance2">Confirmación de alcaldes</a><span class="sep">›</span><span class="hoy">${esc(avMuni)}</span>`
-      : '<span class="hoy">Confirmación de alcaldes</span>');
     document.getElementById('migas').innerHTML = migasHtml;
 
     pintarCabecera();
@@ -73,7 +70,6 @@
     if (vista === 'verif') { pintarVerificacionReal(); cargarBandejaVerificacion(); }
     if (vista === 'hallazgos') cargarHallazgos();
     if (vista === 'usuarios') cargarUsuarios();
-    if (vista === 'confirmaciones') { pintarAvance(); refrescarConfSiHaceFalta(); }
     // Plan del 2026-11-30: módulos nuevos (modulos.js). Se dibujan al entrar, no en cada repintado.
     if (typeof pintarModuloNuevo === 'function') pintarModuloNuevo(vista);
 
@@ -82,27 +78,6 @@
     aplicarVisibilidadRol(R);
   }
 
-  /* D-48: las respuestas de la confirmación se piden al entrar a la pantalla y
-     otra vez si pasaron 5 minutos, pero nunca con cambios sin guardar en
-     pantalla (repintar la tabla le quitaría el foco a quien está escribiendo). */
-  const REFRESCO_CONF_MS = 5 * 60 * 1000;
-  /* Tras un error no se reintenta solo durante un minuto (2026-10-07). pintar() vuelve a llamar aquí al terminar,
-     y como un error no actualiza confCargadoEn, mientras el servidor respondiera con error el pedido se repetía sin
-     pausa (en la prueba local, miles de pedidos hasta trabar la pestaña). «Actualizar» no espera: llama directo. */
-  const REINTENTO_CONF_MS = 60 * 1000;
-  let confFalloEn = 0;
-  function refrescarConfSiHaceFalta(){
-    if (!sesion || promesaConf) return;
-    if (CONF && Date.now() - confCargadoEn < REFRESCO_CONF_MS) return;
-    if (confFalloEn && Date.now() - confFalloEn < REINTENTO_CONF_MS) return;
-    const antes = vista;
-    cargarConfirmaciones().then(() => {
-      confFalloEn = confError ? Date.now() : 0;
-      // Pasado el minuto se vuelve a intentar solo, una vez (si sigue fallando, se programa otro).
-      if (confError) setTimeout(() => { if (sesion && vista === antes) refrescarConfSiHaceFalta(); }, REINTENTO_CONF_MS + 500);
-      if (vista === antes) pintar();
-    });
-  }
 
   // «Salir» pregunta antes si un módulo tiene cambios sin guardar.
   async function salir(){
@@ -124,7 +99,7 @@
     muniActual = null; daneActual = null;
     CARGA = null; cargaFilas = [];
     LOTES = []; universoSel = 'todas'; HALLAZGOS = null; hallazgosLeidosEn = 0; muniFiltro = 'todas'; loteSel = null; loteEd = null; cifrasAnimadas = false;
-    olvidarConfirmaciones(); avMuni = null; confFalloEn = 0; marcoOlvidar();
+    olvidarConfirmaciones(); marcoOlvidar();
     vista = 'login';
     pintar();
   }
@@ -144,24 +119,6 @@
   });
 
   // Pantalla del alcalde del corte 1: retirada el 2026-12-10 (S3); lo compartido está en conf_comun.js.
-
-  // ─── Confirmación de alcaldes (D-48): panel de la Secretaría ───
-  const avPantalla = document.getElementById('s-confirmaciones');
-  avPantalla.addEventListener('click', e => {
-    const d = e.target.closest('[data-descargar]');
-    if (d){ e.stopPropagation(); descargarCertificadoUI(d.dataset.descargar, d); return; }
-    // «+N más» / «Ver menos» de un paso de la ruta de «Certificación firmada».
-    const mas = e.target.closest('[data-av-mas]');
-    if (mas){ if (typeof alternarPasoAv === 'function') alternarPasoAv(mas.dataset.avMas); return; }
-    // Una fila de la tabla o el nombre de un municipio en la ruta abren su detalle.
-    const fila = e.target.closest('[data-av-muni]');
-    if (fila) abrirAvanceMunicipio(fila.dataset.avMuni);
-  });
-  avPantalla.addEventListener('keydown', e => {
-    const tr = e.target.closest('tr[data-av-muni]');
-    if (tr && e.key === 'Enter' && e.target === tr) abrirAvanceMunicipio(tr.dataset.avMuni);
-  });
-  document.getElementById('av-volver').addEventListener('click', cerrarAvanceMunicipio);
 
   // ─── Usuarios: buscador y filtros (rediseño claro). Con un index.html anterior no existen y no se enganchan. ───
   const usuBusca = document.getElementById('usuarios-busca');

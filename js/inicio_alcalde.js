@@ -1,14 +1,15 @@
 /* app/js/inicio_alcalde.js — Inicio del alcalde, con la portada del SIGE (2026-12-02): qué le falta hoy, botón para continuar,
-   cuenta regresiva, los cuatro pasos del corte 2 y lo que puede consultar.
+   cuenta regresiva, los cinco pasos de la certificación y lo que puede consultar.
    Script clásico: solo declaraciones. Pública: pintarInicioAlcalde(contenedor).
    Backend: listarCorte2 (pinta la pantalla) y resumenCorte1 (solo la fecha de su certificación: llega después, sin hacer esperar).
    Usa c2MenuDe, c2AbrirPaso y c2Cap (corte2.js), ic (marco.js) y copiFigura (copi.js; puede estar apagado). */
 
   const INAL_PASOS = [
-    ['sedes', 'Responder las sedes', 'Diga si hay obra, quién aporta, cuánto y en qué va.'],
-    ['rectores', 'Confirmar los rectores', 'Revise el nombre, el celular y el correo.'],
-    ['word', 'Descargar el Word', 'Pase el contenido al formato de su alcaldía.'],
-    ['pdf', 'Firmar y cargar', 'Escanee la certificación firmada y cárguela en PDF.'],
+    ['quien', 'Quién responde', 'Su nombre, su cargo y cómo contactarlo.'],
+    ['sedes', 'Sedes', 'Diga si hay obra, quién aporta, cuánto y en qué va.'],
+    ['rectores', 'Rectores', 'Revise el nombre, el celular y el correo.'],
+    ['valor', 'Valor estimado', 'Cuánto costaría reconstruir todas sus sedes.'],
+    ['cert', 'Certificado', 'Descárguelo, el alcalde lo firma y usted lo carga en PDF.'],
   ];
   let inAlGen = 0;
   let inAlReloj = null;
@@ -24,14 +25,13 @@
   // Cuántas cosas faltan, qué pasos están hechos y qué sigue. La frase dice una sola cosa: lo próximo.
   function inAlEstado(D){
     const sedes = D.sedes.filter(s => !s.respuesta).length, ies = D.instituciones.filter(i => !i.confirmado).length, c = D.certificacion || {};
-    const word = !!c.generado && c.etapa !== 'desactualizada', hecho = { sedes: !sedes, rectores: !ies, word, pdf: c.etapa === 'cargada' };
-    const sigue = (INAL_PASOS.find(([p]) => !hecho[p]) || ['pdf'])[0];
-    let frase = { sedes: sedes === 1 ? 'Le falta 1 sede por responder.' : `Le faltan ${sedes} sedes por responder.`,
+    const hecho = Object.fromEntries(c2PasosDe(D)), sigue = (INAL_PASOS.find(([p]) => !hecho[p]) || ['cert'])[0];
+    let frase = { quien: 'Empiece por decir quién responde por la alcaldía.', valor: 'Le falta el valor estimado de reconstruir sus sedes.', sedes: sedes === 1 ? 'Le falta 1 sede por responder.' : `Le faltan ${sedes} sedes por responder.`,
       rectores: ies === 1 ? 'Le falta confirmar los datos de 1 rector.' : `Le falta confirmar los datos de ${ies} rectores.`,
-      word: 'Ya respondió todo. Falta descargar la certificación en Word.', pdf: 'Falta firmar la certificación y cargarla en PDF.' }[sigue];
-    if (hecho.pdf) frase = 'Su reporte está finalizado. Hoy no tiene pendientes.';
+      cert: c.generado ? 'Falta que el alcalde firme el certificado y cargarlo en PDF.' : 'Ya respondió todo. Falta descargar el certificado.' }[sigue];
+    if (hecho.cert) frase = 'Su municipio está certificado. Hoy no tiene pendientes.';
     else if (c.etapa === 'desactualizada' && !sedes && !ies) frase = 'Cambió respuestas después de cargar su certificación: descargue una nueva, fírmela y cárguela otra vez.';
-    return { hecho, sigue, frase, fin: hecho.pdf };
+    return { hecho, sigue, frase, fin: hecho.cert };
   }
 
   function inAlDetenerReloj(){ if (inAlReloj){ clearInterval(inAlReloj); inAlReloj = null; } }
@@ -63,22 +63,22 @@
     const pila = nombre && !/^alcald/i.test(nombre) ? ', ' + c2Cap(nombre.split(/\s+/)[0]) : ''; // el nombre completo ya está arriba a la derecha
     const E = D.ok ? inAlEstado(D) : null, abierto = D.ok && D.abierto !== false && new Date(D.cierre) > Date.now();
     if (D.ok) c2MenuDe(D);
-    const frase = !D.ok ? `No se pudo traer su avance (${esc(D.error || 'error')}).` : !abierto && !E.fin ? 'El plazo del corte 2 terminó. Puede consultar sus respuestas.' : E.frase;
+    const frase = !D.ok ? `No se pudo traer su avance (${esc(D.error || 'error')}).` : !abierto && !E.fin ? 'El plazo terminó. Puede consultar sus respuestas.' : E.frase;
     const boton = !D.ok ? '<button type="button" class="ia-cta" data-reintentar="1">Intentar de nuevo</button>'
-      : `<button type="button" class="ia-cta" data-ir="corte2" data-p="${E.sigue}">${!abierto ? 'Ver el corte 2' : E.fin ? 'Ver mi certificación' : 'Continuar'}${ic('der')}</button>`;
+      : `<button type="button" class="ia-cta" data-ir="corte2" data-p="${E.sigue}">${!abierto ? 'Ver sus respuestas' : E.fin ? 'Ver mi certificación' : 'Continuar'}${ic('der')}</button>`;
     const fila = (attr, marca, t, sub, fin) => `<li><button type="button" class="ia-fila" ${attr}>${marca}<span class="tx"><b>${t}</b><small>${sub}</small></span>${fin || ''}${ic('der')}</button></li>`;
 
     contenedor.innerHTML = `<div class="ia-raiz">
       <section class="ia-portada"><div class="ia-copi" aria-hidden="true"></div>
         <div class="ia-hoy"><p class="ia-muni">Alcaldía de ${esc(muni)}</p><h1>${saludo}${esc(pila)}</h1><p class="ia-frase">${frase}</p>${boton}</div>
-        ${abierto ? `<div class="ia-plazo"><p>El corte 2 cierra el <b>${esc(c2Plazo(D).dia)}</b></p><div class="ia-cuenta" role="timer"></div></div>` : ''}</section>
-      <div class="ia-cols"><section><h2>Corte 2, paso a paso</h2><ol class="ia-lista" id="ia-pasos">${INAL_PASOS.map(([p, t, sub], i) => {
+        ${abierto ? `<div class="ia-plazo"><p>El plazo cierra el <b>${esc(c2Plazo(D).dia)}</b></p><div class="ia-cuenta" role="timer"></div></div>` : ''}</section>
+      <div class="ia-cols"><section><h2>Certificación, paso a paso</h2><ol class="ia-lista" id="ia-pasos">${INAL_PASOS.map(([p, t, sub], i) => {
         const ok = E && E.hecho[p], act = E && abierto && !E.fin && E.sigue === p;
         return fila(`data-ir="corte2" data-p="${p}"${act ? ' aria-current="step"' : ''}`, `<span class="ia-n${ok ? ' ok' : ''}" aria-hidden="true">${ok ? '✓' : i + 1}</span>`, t, sub,
           ok ? '<span class="sg-etiqueta ok">Hecho</span>' : act ? '<span class="sg-etiqueta ambar">Sigue</span>' : '');
       }).join('')}</ol></section>
       <section><h2>Para consultar</h2><ul class="ia-lista">
-        ${fila('data-ir="corte1"', ic('historia'), 'Primer corte', '<span id="ia-c1">Lo que respondió su alcaldía entre septiembre y octubre.</span>')}
+        ${fila('data-ir="cortes:c1"', ic('historia'), 'Primer corte', '<span id="ia-c1">Lo que respondió su alcaldía entre septiembre y octubre.</span>')}
         ${fila('data-ir="plan"', ic('tabla'), 'Sus sedes en el plan', 'Qué está previsto para cada sede.')}
         ${fila('data-ir="tablero3d"', ic('mapa'), 'Tablero de Caldas', 'El mapa del departamento.')}</ul></section></div></div>`;
 

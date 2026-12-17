@@ -7,7 +7,9 @@
      sistema anterior). Se descarga en el equipo de quien lo pide. ─── */
   function descargarCSV(nombre, encabezados, filas){
     const celda = v => {
-      const t = v == null ? '' : String(v);
+      let t = v == null ? '' : String(v);
+      // Un texto escrito por una persona que empieza por = + - @ lo ejecutaría Excel como fórmula. Los números negativos se dejan.
+      if (/^[=+\-@\t\r]/.test(t) && !/^-?\d+([.,]\d+)?$/.test(t)) t = "'" + t;
       return /[";\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
     };
     const texto = '\uFEFF' + [encabezados].concat(filas).map(f => f.map(celda).join(';')).join('\r\n');
@@ -37,7 +39,6 @@
   }
 
   function exportarVista(){
-    if (vista === 'confirmaciones'){ exportarConfirmaciones(); return; }
     if (vista === 'verif'){
       const enc = ['Radicado', 'DANE sede', 'Municipio', 'Sede', 'Tipo de afectación (censo)', 'Estado', 'Versión',
         'Origen', 'Total presupuesto', 'Costo directo', 'Registrado por', 'Fecha de registro', 'Días esperando concepto'];

@@ -3,7 +3,7 @@
 
 /* ═══ Enlace en la pantalla de ingreso ═══ */
 .in-adopte{margin:14px 0 0;text-align:center}
-.in-adopte a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;font-weight:600;font-size:15px;color:var(--accion-osc,#165537);text-decoration:underline;text-underline-offset:3px;border-radius:10px}
+.in-adopte a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;font-weight:600;font-size:15px;color:var(--accion-osc,#165537);text-decoration:none;border:1px solid currentColor;border-radius:10px}
 .in-adopte a:hover{background:var(--suave,#E6F2EA)}
 .in-adopte a:focus-visible{outline:3px solid var(--accion,#1F7A4D);outline-offset:2px}
 .in-adopte[hidden]{display:none}

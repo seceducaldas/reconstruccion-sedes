@@ -13,7 +13,7 @@
      copiApagado()                       true si el usuario lo apagó.
      copiAlternar()                      apaga o enciende; devuelve true si queda encendido. Los elementos con el atributo
                                          data-copi-tog cambian su texto a «Ocultar a Copi» / «Mostrar a Copi» solos.
-   Pantallas con ayuda: inicio, corte1, corte2 (y corte2-1 … corte2-4, que abren por ese paso), tabla, tablero, ingreso.
+   Pantallas con ayuda: inicio, cortes, corte2 (y corte2-1 … corte2-5, que abren por ese paso), tabla, tablero, ingreso.
    Clases CSS propias: copi-* (los estilos se inyectan desde aquí; no depende de sige.css, aunque usa sus variables si existen). */
 (function () {
   "use strict";
@@ -254,31 +254,33 @@ body.sin-copi .copi-globo{display:none!important}
   }
 
   /* ---------- lo que Copi sabe responder, por pantalla (texto fijo, en lenguaje claro) ---------- */
-  const COPI_PLAZO = "15 de diciembre de 2026, 11:59 p. m.";
+  const COPI_PLAZO = "30 de diciembre de 2026, 11:59 p. m.";
   const PASO = {
-    1: ["Paso 1: responder las sedes",
-      `<p>Cada sede ya viene llenada con lo que usted certificó en el primer corte.</p><ul><li>Si nada cambió, marque <b>«Sigue igual»</b>.</li><li>Si algo cambió, marque <b>«Actualizar»</b> y complete: si hay intervención, quién interviene con el valor que aporta cada entidad, y las fechas de cada etapa.</li></ul><p>Puede guardar a medias y seguir después: no se pierde nada al recargar la página.</p>`],
-    2: ["Paso 2: confirmar los rectores",
-      `<p>Por cada institución educativa, confirme el nombre, el celular y el correo de su rector o rectora. Si algún dato cambió, corríjalo aquí.</p>`],
-    3: ["Paso 3: descargar el Word y pasarlo a su formato",
-      `<ol><li>Descargue el certificado en Word.</li><li>Copie su contenido al formato oficial de su alcaldía, sin cambiarlo y con la tabla completa y el código de verificación.</li></ol><p>El Word tal como se descarga <b>no se firma</b>.</p>`],
-    4: ["Paso 4: firmar y cargar el PDF",
-      `<p>Firme el documento en el formato de su alcaldía, escanéelo y cargue el PDF (un solo archivo, de hasta 10 MB). Con el cargue termina su reporte.</p><p>Este paso se habilita cuando marca que ya pasó el contenido a su formato.</p>`]};
+    1: ["Paso 1: quién responde", `<p>Escriba su nombre, su cargo en el municipio, su teléfono y su correo. Quedan en la certificación. Quien firma es el alcalde o la alcaldesa.</p>`],
+    2: ["Paso 2: las sedes",
+      `<p>Abra cada sede y diga si hay una obra.</p><ul><li>Si lo registrado está bien, marque <b>«Sí, está bien»</b>. Si no, corríjalo.</li><li>Si la obra ya terminó, marque <b>«Ya fue reconstruida»</b>.</li><li>Si hay obra, escriba qué entidades aportan, cuánto aporta cada una y las fechas.</li></ul><p>Puede guardar a medias y seguir después.</p>`],
+    3: ["Paso 3: los rectores", `<p>Revise el nombre, el celular y el correo de cada rector o rectora. Si algo cambió, corríjalo.</p>`],
+    4: ["Paso 4: el valor estimado", `<p>Escriba cuánto costaría reconstruir por completo todas las sedes de su municipio. Lo estima la alcaldía. Se guarda aparte y no se suma al valor de las obras.</p>`],
+    5: ["Paso 5: el certificado",
+      `<ol><li>Descargue el certificado en Word.</li><li>Copie su contenido al formato oficial de su alcaldía, con las tablas completas y el código de verificación.</li><li>El alcalde lo firma.</li><li>Escanéelo y cárguelo en un solo PDF de hasta 10 MB.</li></ol><p>El Word tal como se descarga <b>no se firma</b>.</p>`]};
   const COPI_AYUDAS = {
     inicio: [
       ["¿Qué veo en el Inicio?", `<p>Lo más importante de un vistazo. Si es alcalde o alcaldesa, verá los dos cortes: el primero ya terminó y el segundo está en curso. Si es de la Secretaría, verá el mapa de Caldas con el avance de los municipios.</p>`],
-      ["¿Hasta cuándo es el segundo corte?", `<p>Cierra el <b>${COPI_PLAZO}</b>.</p>`],
+      ["¿Hasta cuándo puedo certificar?", `<p>Cierra el <b>${COPI_PLAZO}</b>.</p>`],
       ["¿Cómo busco una sede?", `<p>Escriba el nombre o el código DANE (12 números) en el buscador de arriba. Al elegirla, se abre su ficha.</p>`]],
-    corte1: [
-      ["¿Qué fue el primer corte?", `<p>Fue la certificación de los alcaldes, entre el 30 de septiembre y el 29 de octubre de 2026: cada alcaldía respondió por las sedes educativas de su municipio después del sismo del 10 de agosto. Participaron 26 alcaldías y 975 sedes. Ya terminó; esta pantalla es solo para consultar.</p>`],
+    cortes: [
+      ["¿Qué hay en Cortes?", `<p>Lo que respondió y firmó cada alcaldía. Arriba se elige entre tres partes: <b>Primer corte</b>, <b>Segundo corte</b> y <b>Qué cambió</b>, que compara los dos.</p>`],
+      ["¿Cómo leo «Qué cambió»?", `<p>A la izquierda está cada etapa en el primer corte y a la derecha, en el segundo. Entre más ancha la cinta, más sedes. Las de color fuerte cambiaron de etapa. Solo se comparan las sedes que respondieron en los dos cortes.</p>`],
+      ["¿Qué fue el primer corte?", `<p>Fue la certificación de los alcaldes, entre el 30 de septiembre y el 29 de octubre de 2026: cada alcaldía respondió por las sedes educativas de su municipio después del sismo del 10 de agosto. Participaron 26 alcaldías y 975 sedes. Ya terminó: sus respuestas son solo para consultar.</p>`],
       ["¿Cuáles eran las 4 preguntas?", `<ol><li>¿La sede tiene una intervención terminada o en proceso? Sí o No.</li><li>Si es Sí: ¿quién interviene?</li><li>Su nombre, cuando es un donante, una cofinanciación o una cooperación.</li><li>¿En qué estado está: planeación, contratación, ejecución o terminada?</li></ol>`],
       ["¿Puedo cambiar lo que respondí?", `<p>No aquí. Los cambios se hacen en el segundo corte, donde cada sede aparece ya llenada con estas respuestas.</p>`]],
     historia: [
-      ["¿Qué muestra la historia?", `<p>Los momentos de la reconstrucción, del sismo a hoy: el censo, los conceptos técnicos, el primer plan, los dos cortes de las alcaldías, las cuadrillas de la Gobernación y la autorización de sedes.</p>`],
+      ["¿Qué muestra la historia?", `<p>Los momentos de la reconstrucción, del sismo a hoy: el censo, los conceptos técnicos, el primer plan, los dos cortes de las alcaldías y las cuadrillas de la Gobernación.</p>`],
       ["¿De dónde salen las cifras?", `<p>Las que guarda el sistema se calculan cada vez que abre la pantalla. Las que vienen de otro documento (el primer plan de 13 sedes y las cuadrillas) dicen debajo de qué fuente salen.</p>`]],
     corte2: [
-      ["¿Cómo respondo el segundo corte?", `<p>Son 4 pasos, en este orden:</p><ol><li>Responder las sedes.</li><li>Confirmar los rectores.</li><li>Descargar el Word y pasarlo al formato de su alcaldía.</li><li>Firmar, escanear y cargar el PDF.</li></ol><p>El plazo termina el <b>${COPI_PLAZO}</b>.</p>`],
-      PASO[1], PASO[2], PASO[3], PASO[4],
+      ["¿Cómo certifico mi municipio?", `<p>Son 5 pasos, todos en la misma pantalla:</p><ol><li>Decir quién responde.</li><li>Responder las sedes.</li><li>Confirmar los rectores.</li><li>Escribir el valor estimado.</li><li>Descargar, firmar y cargar el certificado.</li></ol><p>El plazo termina el <b>${COPI_PLAZO}</b>.</p>`],
+      PASO[1], PASO[2], PASO[3], PASO[4], PASO[5],
+      ["¿Qué es un donante privado?", `<p>Una empresa, fundación, gremio o persona que aporta a la obra y no es una entidad pública. Por ejemplo, el Comité de Cafeteros. Se registra una sola vez y en las demás sedes solo se elige.</p>`],
       ["¿Se pierde lo que ya escribí?", `<p>No. Lo que guarda queda registrado y lo encuentra al volver. Puede responder unas sedes hoy y las demás después, antes del cierre.</p>`]],
     tabla: [
       ["¿Cómo edito una celda?", `<ol><li>Haga doble clic en la celda, o muévase con las flechas y pulse <b>Enter</b> o <b>F2</b>.</li><li>Escriba o elija el valor de la lista y pulse Enter. Con <b>Esc</b> cancela.</li><li>Los cambios quedan marcados. Abajo aparece «N cambios sin guardar»: pulse <b>Guardar</b> o <b>Descartar</b>.</li></ol><p>También puede pegar desde Excel una columna de valores.</p>`],
@@ -287,7 +289,7 @@ body.sin-copi .copi-globo{display:none!important}
       ["¿Cómo veo quién cambió algo?", `<p>Haga clic derecho en la celda, o use su ícono, para ver el historial: quién, con qué usuario, cuándo y el valor de antes y de después. Nada se borra.</p>`],
       ["¿Cómo filtro y exporto?", `<p>El menú de cada columna ordena y filtra. El contador «N de 975 sedes» dice cuántas ve con el filtro puesto. El botón de exportar baja a Excel solo lo que está filtrado.</p>`]],
     tablero: [
-      ["¿Cómo leo el mapa?", `<p>El <b>color</b> de cada municipio muestra el porcentaje que usted elija arriba del mapa. Las <b>columnas</b> muestran la cantidad (sedes o valor). Haga clic en un municipio para ver su detalle en el panel lateral.</p>`],
+      ["¿Cómo leo el mapa?", `<p>Cada <b>torre</b> es un municipio y cada <b>ladrillo</b>, una sede; el color dice en qué va la obra. Arriba puede elegir una cifra, como «Obras terminadas», y se encienden solo esas sedes. Haga clic en un municipio para ver su resumen.</p>`],
       ["¿Cómo uso los filtros?", `<p>Los filtros (municipio, nivel, plan de acción y estado) cambian todo a la vez: cifras, mapa y gráficas. Para volver a ver todo, quite el filtro.</p>`],
       ["¿Con qué sedes se cuenta?", `<p>Con las 975 sedes oficiales, activas y con matrícula de los municipios que no son certificados (sin Manizales). Cada cifra dice sobre qué conjunto se calcula.</p>`],
       ["¿Cada cuánto se actualiza?", `<p>Solo cada minuto. Debajo del título dice hace cuánto se actualizó. Con el botón de tema puede verlo en estilo claro u oscuro.</p>`]],
@@ -310,7 +312,7 @@ body.sin-copi .copi-globo{display:none!important}
       ["No puedo entrar", `<p>Alcaldías: tras 5 intentos fallidos seguidos el ingreso se bloquea 1 minuto; si vuelve a fallar 5 veces, 5 minutos y después 15. Funcionarios: revise la carpeta de correo no deseado; si pide 3 códigos y no entra con ninguno, el sistema deja de enviar por unas horas, así que use el último que le llegó. En cualquier caso puede comunicarse con la Secretaría de Educación.</p>`]]};
 
   function copiPreguntas(pantalla) {
-    const m = /^corte2-([1-4])$/.exec(pantalla || "");
+    const m = /^corte2-([1-5])$/.exec(pantalla || "");
     if (m) {                                   // abre por el paso pedido
       const l = COPI_AYUDAS.corte2.slice(), i = l.indexOf(PASO[m[1]]);
       l.splice(i, 1); l.unshift(PASO[m[1]]); return l;

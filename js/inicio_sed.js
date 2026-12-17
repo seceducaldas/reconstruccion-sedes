@@ -92,10 +92,11 @@
   const isAcceso = (v, icono, t, s) => isVe(v) ? `<button type="button" class="is-acceso" data-is-ir="${v}"><span class="is-ic">${ic(icono)}</span><span><b>${t}</b><small>${s}</small></span></button>` : '';
   const isAccesos = () => (rol === 'infra' || rol === 'planea' ? isAcceso('autoriza', 'sello', 'Autorización de sedes', 'Del soporte a la entrega') : '') + isAcceso('avance2', 'avance', 'Avance por municipio', 'Sede por sede, en solo lectura')
     + isAcceso('plan', 'tabla', 'Tabla del plan', ROLES[rol].edita || ROLES[rol].verifica ? 'Buscar, filtrar y editar' : 'Buscar y filtrar')
-    + isAcceso('tablero3d', 'mapa', 'Tablero de Caldas', 'Mapa y gráficas') + isAcceso('confirmaciones', 'historia', 'Certificados del primer corte', 'Por municipio');
+    + isAcceso('tablero3d', 'mapa', 'Tablero de Caldas', 'Mapa y gráficas') + isAcceso('cortes', 'corte', 'Cortes', 'Resultados, certificados y cambios');
 
   // «Lo que le toca»: la cola de Autorización de quien decide o conceptúa (infra, planea y admin). Una petición aparte; si falla, no se muestra.
   async function isCola(){
+    if (!VER_AUTORIZACION) return null;
     try { const r = await backend('listarAutorizaciones', { token: sesion.token }); return r && r.ok ? r.sedes || [] : null; } catch (err) { return null; }
   }
   function isToca(raiz, sedes){

@@ -46,7 +46,7 @@
     }, 60 * 1000);
   }
 
-  const av2Encabezado = () => encabezado({ icono: 'avance', titulo: 'Avance por municipio', sub: 'Corte 2 · Actualización de diciembre. Abra un municipio para ver sus respuestas.',
+  const av2Encabezado = () => encabezado({ icono: 'avance', titulo: 'Avance por municipio', sub: 'Certificación de las alcaldías. Abra un municipio para ver sus respuestas.',
     acciones: '<button type="button" class="sg-btn sec" data-av2-otra>Actualizar</button>' });
 
   function av2Plazo(){
@@ -73,7 +73,7 @@
         <div class="vd-k" id="a2-plazo">${av2Plazo()}</div></div></div>
       <div class="a2-barra"><div class="sg-chips" role="group" aria-label="Filtrar por etapa">${chip('todos', 'Todos', ms.length)}${AV2_PASOS.map(p => { const n = cuenta(p.p); return n ? chip(p.p, p.titulo, n) : ''; }).join('')}</div>
         <input type="search" id="a2-busca" placeholder="Buscar municipio o alcalde" aria-label="Buscar municipio o alcalde" value="${esc(av2Busca)}"></div>
-      <div class="sg-tabla"><table class="sg-hoja a2-hoja"><thead><tr><th>Municipio</th><th>Etapa</th><th>Sedes respondidas</th><th>Rectores</th><th>Última respuesta</th><th>Certificado</th></tr></thead><tbody id="a2-filas"></tbody></table></div>
+      <div class="sg-tabla"><table class="sg-hoja a2-hoja"><thead><tr><th>Municipio</th><th>Etapa</th><th>Sedes respondidas</th><th>Rectores</th><th>Valor estimado</th><th>Última respuesta</th><th>Certificado</th></tr></thead><tbody id="a2-filas"></tbody></table></div>
       <p class="a2-nota" id="a2-nota" role="status"></p>`;
     av2Filas();
   }
@@ -86,15 +86,15 @@
       return `<tr class="click" data-m="${esc(m.municipio)}"><td><button type="button" class="a2-nom" aria-label="Abrir ${esc(av2Nombre(m.municipio))}">${esc(av2Nombre(m.municipio))}</button><small>${esc(m.alcalde ? av2Nombre(m.alcalde) : 'Sin alcalde registrado')}</small></td>
         <td>${av2Etiqueta(m)}</td>
         <td><span class="a2-av"><span class="a2-b" aria-hidden="true"><i class="${av2Paso(m).p}" style="width:${pct}%"></i></span>${m.respondidas} de ${m.sedes}<em> sedes</em></span></td>
-        <td class="a2-rec">${m.rectores_confirmados} de ${m.instituciones}<em> rectores</em></td><td class="a2-ult">${m.ultima_respuesta ? esc(hace(m.ultima_respuesta)) : '<span class="sg-tenue">—</span>'}</td>
+        <td class="a2-rec">${m.rectores_confirmados} de ${m.instituciones}<em> rectores</em></td><td class="a2-val">${m.valor_estimado ? '$ ' + av2Num(m.valor_estimado) : '<span class="sg-tenue">—</span>'}</td><td class="a2-ult">${m.ultima_respuesta ? esc(hace(m.ultima_respuesta)) : '<span class="sg-tenue">—</span>'}</td>
         <td class="a2-cert">${m.certificado ? `<button type="button" class="sg-btn sec mini" data-desc="${esc(m.municipio)}" aria-label="Descargar el PDF firmado de ${esc(av2Nombre(m.municipio))}, cargado el ${esc(av2Fecha(m.certificado.fecha))}">${ic('descargar')}PDF</button>` : '<span class="sg-tenue">—</span>'}</td></tr>`;
-    }).join('') || '<tr class="a2-nada"><td colspan="6">Ningún municipio coincide con la búsqueda.</td></tr>';
+    }).join('') || '<tr class="a2-nada"><td colspan="7">Ningún municipio coincide con la búsqueda.</td></tr>';
     document.getElementById('a2-nota').textContent = ver.length === ms.length ? `${ms.length} municipios del departamento, sin Manizales.` : `${ver.length} de ${ms.length} municipios.`;
   }
 
   /* El municipio en una ventana, en solo lectura. */
   function av2Ventana(muni){
-    const V = ventana({ titulo: av2Nombre(muni), sub: 'Respuestas del corte 2, en solo lectura', ancho: 1080, html: '<div class="a2-det"></div>' });
+    const V = ventana({ titulo: av2Nombre(muni), sub: 'Certificación, en solo lectura', ancho: 1080, html: '<div class="a2-det"></div>' });
     V.el.classList.add('a2-vt');
     pintarCorte2(V.cuerpo.firstElementChild, { municipio: muni });
     return V;

@@ -42,20 +42,19 @@
      (antes se plegaban y había que abrirlas). Una sección sin opciones visibles para el rol no se dibuja. */
   const MK_MENU_SED = [
     { v: ['inicio', 'Inicio', 'inicio'] },
-    { t: 'El trabajo de hoy', v: [['avance2', 'Avance por municipio', 'avance', '', 'Avance'], ['autoriza', 'Autorización de sedes', 'sello', '', 'Autorizar'], ['donantes', 'Donantes', 'donante'], ['adopte', 'Adopte una sede', 'donante', '', 'Adopte'], ['llamadas', 'Lista de llamadas', 'telefono', '', 'Llamadas']] },
+    { t: 'El trabajo de hoy', v: [['avance2', 'Avance por municipio', 'avance', '', 'Avance'], ['autoriza', 'Autorización de sedes', 'sello', '', 'Autorizar'], ['donantes', 'Donantes', 'donante'], /* 'adopte' oculto hasta producción (2026-12-17) */ ['llamadas', 'Lista de llamadas', 'telefono', '', 'Llamadas']] },
     { t: 'Las sedes', v: [['plan', 'Tabla del plan', 'tabla', '', 'Tabla'], ['tablero3d', 'Tablero de Caldas', 'tablero', '', 'Tablero']] },
-    { t: 'Consulta y control', v: [['cifras', 'Cifras para oficios', 'tabla', '', 'Cifras'], ['historia', 'Historia de la reconstrucción', 'historia', '', 'Historia'], ['corte1', 'Primer corte', 'corte', '', 'Corte 1'], ['confirmaciones', 'Certificados del corte 1', 'municipios', '', 'Certificados'],
+    { t: 'Consulta y control', v: [['cifras', 'Cifras para oficios', 'tabla', '', 'Cifras'], ['historia', 'Historia de la reconstrucción', 'historia', '', 'Historia'], ['cortes', 'Cortes', 'corte'],
       ['usuarios', 'Usuarios', 'usuarios'], ['bitacora', 'Bitácora', 'bitacora'], ['resumen', 'Resumen de los lunes', 'calendario', '', 'Lunes']] },
     { t: 'Presupuestos', v: [['sedes', 'Sedes', 'escuela'], ['tablero', 'Tablero de presupuestos', 'tablero', '', 'Tablero'],
       ['verif', 'Verificación', 'verificar'], ['cargas', 'Cargas', 'cargar'], ['lotes', 'Lotes', 'lotes'], ['hallazgos', 'Hallazgos', 'alerta']] },
   ];
-  const MK_PASOS = { sedes: 1, rectores: 2, word: 3, pdf: 4 };
+  const MK_PASOS = {}; // desde 2026-12-16 la certificación es un solo módulo: los pasos van dentro (corte2.js)
   const MK_MENU_ALCALDE = [
     { v: ['inicio', 'Inicio', 'inicio'] },
-    { t: 'Su tarea: corte 2', v: [['corte2', 'Responder las sedes', '', 'sedes', 'Sedes'], ['corte2', 'Confirmar los rectores', '', 'rectores', 'Rectores'],
-      ['corte2', 'Descargar el Word', '', 'word', 'Word'], ['corte2', 'Firmar y cargar', '', 'pdf', 'Cargar']] },
+    { t: 'Su tarea', v: [['corte2', 'Certificación', 'firma', '', 'Certificar']] },
     { t: 'Sus sedes', v: [['autoriza', 'Soportes y autorización', 'sello', '', 'Soportes'], ['plan', 'Sus sedes en el plan', 'tabla', '', 'Plan'],
-      ['tablero3d', 'Tablero de Caldas', 'tablero', '', 'Tablero'], ['corte1', 'Primer corte', 'corte', '', 'Corte 1'], ['historia', 'Historia de la reconstrucción', 'historia', '', 'Historia']] },
+      ['tablero3d', 'Tablero de Caldas', 'tablero', '', 'Tablero'], ['cortes', 'Cortes', 'corte'], ['historia', 'Historia de la reconstrucción', 'historia', '', 'Historia']] },
   ];
   const MK_MENU_OTROS = [{ v: ['inicio', 'Inicio', 'inicio'] }, { v: ['sedes', 'Mis sedes', 'escuela'] }];
   const MK_CLAVE = 'rs-menu';
@@ -85,8 +84,8 @@
       }).join('');
       const infVe = { infra: [['inicio', 'Inicio', 'inicio'], ['autoriza', 'Autorizar', 'sello'], ['plan', 'Plan', 'tabla'], ['tablero3d', 'Tablero', 'tablero']],
         consulta: [['inicio', 'Inicio', 'inicio'], ['avance2', 'Avance', 'avance'], ['plan', 'Plan', 'tabla'], ['tablero3d', 'Tablero', 'tablero']] }[rol];
-      const inf = infVe ? infVe : rol === 'alcalde' ? [['inicio', 'Inicio', 'inicio'], ['corte2', 'Corte 2', 'corte'], ['plan', 'Mis sedes', 'tabla'], ['autoriza', 'Soportes', 'sello']]
-        : R.interno ? [['inicio', 'Inicio', 'inicio'], ['avance2', 'Avance', 'avance'], ['plan', 'Plan', 'tabla'], ['autoriza', 'Autorizar', 'sello']] : MK_MENU_OTROS.map(x => x.v);
+      const inf = infVe ? infVe : rol === 'alcalde' ? [['inicio', 'Inicio', 'inicio'], ['corte2', 'Certificar', 'firma'], ['plan', 'Mis sedes', 'tabla'], VER_AUTORIZACION ? ['autoriza', 'Soportes', 'sello'] : ['tablero3d', 'Tablero', 'tablero']]
+        : R.interno ? [['inicio', 'Inicio', 'inicio'], ['avance2', 'Avance', 'avance'], ['plan', 'Plan', 'tabla'], VER_AUTORIZACION ? ['autoriza', 'Autorizar', 'sello'] : ['tablero3d', 'Tablero', 'tablero']] : MK_MENU_OTROS.map(x => x.v);
       document.getElementById('mk-inf').innerHTML = inf.filter(x => R.ve.includes(x[0])).map(([v, t, i]) => `<a href="#" data-mod="${v}">${ic(i)}${t}</a>`).join('');
       Object.keys(mkHechos).forEach(p => menuPaso(p, mkHechos[p]));
       mkRotulos();

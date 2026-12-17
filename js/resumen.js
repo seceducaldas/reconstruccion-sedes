@@ -3,7 +3,7 @@
    pendientes, destinatarios, destinos, municipios}; guardarPendienteJefatura {token, texto} → {ok, pendiente}; resolverPendienteJefatura {token, id} → {ok}.
    No envía nada. Estilos: css/seguimiento.css (.rsl-). Entrada: pintarResumen(contenedor). */
 
-  const RSL_VISTAS = [['jefatura', 'Jefatura'], ['INFRAESTRUCTURA', 'Infraestructura'], ['PLANEACION', 'Planeación'], ['CONSULTA', 'Consulta'], ['alcaldia', 'Alcaldía'], ['VERIFICADOR', 'Otro verificador']];
+  const RSL_VISTAS = [['jefatura', 'Jefatura'], ['INFRAESTRUCTURA', 'Infraestructura'], ['PLANEACION', 'Planeación'], ['CONSULTA', 'Consulta'], ['alcaldia', 'Alcaldía'], ['VERIFICADOR', 'Otro verificador']].filter(v => INFRA_ACTIVA || v[0] !== 'INFRAESTRUCTURA'); // D-81
   const RSL_MAX = 10;
   let rslRaiz = null, rslDatos = null, rslVer = 'jefatura', rslMuni = '', rslBorrador = '', rslErrP = '', rslErrV = '', rslArmado = null, rslTimer = 0;
   const rslNum = n => new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 }).format(Number(n) || 0);
@@ -46,7 +46,7 @@
   function rslEstadoFicha(r){
     const n = Number(r.destinos) || 0, u = r.ultimo_envio, d = r.destinatarios || {};
     const est = (ok, texto) => `<li class="rsl-est"><span class="sg-etiqueta ${ok ? 'ok' : 'ambar'}">${ok ? 'Listo' : 'Falta'}</span><span>${texto}</span></li>`;
-    const partes = [`jefatura ${rslNum(d.jefatura)}`, `Infraestructura ${rslNum(d.infraestructura)}`, `Planeación ${rslNum(d.planeacion)}`];
+    const partes = [`jefatura ${rslNum(d.jefatura)}`, `Infraestructura ${rslNum(d.infraestructura)}`, `Planeación ${rslNum(d.planeacion)}`].filter(x => INFRA_ACTIVA || !x.startsWith('Infra'));
     if (Number(d.verificador) > 0) partes.push(`otros verificadores ${rslNum(d.verificador)}`);
     partes.push(`Consulta ${rslNum(d.consulta)}`, `alcaldías ${rslNum(d.alcaldias)}`);
     const om = Number(d.omitidos) || 0;

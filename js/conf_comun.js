@@ -1,4 +1,4 @@
-/* app/js/conf_comun.js — Lo que el corte 1 (D-48) comparte con el panel de la Secretaría (avance.js), el certificado
+/* app/js/conf_comun.js — Lo que el corte 1 (D-48) comparte con el panel de la Secretaría (cortes.js), el certificado
    (certificado.js) y la cabecera. Separado de confirmacion.js el 2026-12-10, cuando se retiró la pantalla del alcalde
    del corte 1 (revisión integral, S3; esa pantalla quedó en app/_retirado/). Script clásico. */
 
@@ -30,10 +30,9 @@
     CARGADA: ['e-apr c-car', 'Certificación cargada'],
     DESACTUALIZADA: ['e-err c-des', 'Certificación desactualizada'],
   };
-  const estadoConfBadge = m => { const [c, t] = ESTADO_CONF[m && m.estado] || ['e-pend', '—']; return `<span class="est ${c}">${esc(t)}</span>`; };
 
   /* Los 4 pasos de la ruta de un alcalde (rediseño claro, 2026-10-01). Cada paso tiene su color y ese color se repite en
-     todo lo que lo muestra: el panel de la Secretaría (avance.js) y la pantalla del alcalde. Solo agrupan los estados de
+     todo lo que lo muestra: el panel de la Secretaría (cortes.js) y la pantalla del alcalde. Solo agrupan los estados de
      arriba; no hay estados nuevos. «des» (desactualizada) es parte de «pdf», pero lleva su propio color de aviso. */
   const CONF_ETAPAS = [
     { p: 'sin', titulo: 'Sin empezar', desc: 'Ninguna sede respondida', estados: ['SIN_EMPEZAR'] },
@@ -64,19 +63,6 @@
     return promesaConf;
   }
 
-
-  function historialConfHtml(m, soloSiHayVarias){
-    const cargadas = (m.certificaciones || []).filter(c => c.evento === 'CARGADO');
-    if (!cargadas.length || (soloSiHayVarias && cargadas.length < 2)) return '';
-    const vigente = m.cargado && m.cargado.id_certificacion;
-    return `<details class="conf-hist"><summary>Certificaciones cargadas (${cargadas.length})</summary><div class="scroll"><table>
-      <thead><tr><th>Cargada</th><th>Por</th><th>Código</th><th class="n">Tamaño</th><th>Vigencia</th><th><span class="sr">Descargar</span></th></tr></thead>
-      <tbody>${cargadas.map(c => `<tr><td>${esc(new Date(c.fecha).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' }))}</td>
-        <td>${esc(c.correo)}</td><td class="mono">${esc(c.codigo_verificacion)}</td><td class="n">${tamanoTexto(c.tamano_bytes)}</td>
-        <td>${c.id_certificacion === vigente ? '<span class="est e-apr">Vigente</span>' : '<span class="est e-pend">Reemplazada</span>'}</td>
-        <td><button class="b sec mini" type="button" data-descargar="${esc(c.id_certificacion)}">Descargar</button></td></tr>`).join('')}</tbody>
-      </table></div></details>`;
-  }
 
 
   const tamanoTexto = b => { b = Number(b) || 0; return b >= 1048576 ? `${formatNum(b / 1048576, 1)} MB` : `${formatNum(Math.max(1, Math.round(b / 1024)), 0)} KB`; };
