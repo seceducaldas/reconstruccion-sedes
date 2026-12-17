@@ -182,6 +182,7 @@
 .in-esc .in-ayuda-campo,.in-esc .in-paso,.in-esc .in-info,.in-esc .in-clave .in-sub,.in-esc .in-clave .in-medidor-tx,.in-esc .in-clave .in-reglas{color:#DCEAE2}
 .in-esc .in-paso b,.in-esc .in-info b{color:#fff}
 .in-esc .in-ver,.in-esc .in-btn.txt,.in-esc .in-ayuda summary{color:#fff}
+.in-esc .in-ayuda code{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);color:#fff;font-family:inherit;font-weight:600}
 .in-esc .in-btn[type="submit"]{background:linear-gradient(135deg,#FFD75E,#F2B705);color:#1B2A10;box-shadow:0 14px 28px -12px rgba(242,183,5,.75),inset 0 1px 0 rgba(255,255,255,.6)}
 .in-esc .in-btn[type="submit"]:hover{background:linear-gradient(135deg,#FFE07E,#F7C21E)}
 .in-esc .in-btn:focus-visible,.in-esc .in-ver:focus-visible,.in-esc .in-pestanas button:focus-visible,.in-esc .in-ayuda summary:focus-visible{outline:3px solid #FFE08A;outline-offset:2px}
