@@ -711,9 +711,9 @@
   /* ─── Top 140 (2026-12-17): la sede la maneja la Gobernación; la alcaldía puede pedir sacarla ─── */
   const C2_SOL_TXT = { EN_REVISION: ['ambar', 'En revisión'], ACEPTADA: ['ok', 'Aceptada'], RECHAZADA: ['no', 'Rechazada'] };
   function c2TopHtml(s){
-    const so = s.solicitud, alc = !c2Opc.municipio, puede = alc && (!so || so.estado === 'RECHAZADA');
+    const so = s.solicitud, alc = !c2Opc.municipio, puede = VER_CAMBIO140 && alc && (!so || so.estado === 'RECHAZADA');
     let h = `<div class="c2-top"><p><b>Esta sede está en el Top 140 de la Gobernación.</b> La Gobernación de Caldas se encarga de su reconstrucción: ${alc ? 'puede verla, pero no responderla. Para el certificado ya cuenta como resuelta' : 'la alcaldía no la responde'}.</p>
-      <p>Si ${alc ? 'considera que' : 'la alcaldía considera que'} debe salir del Top 140, ${alc ? 'pida' : 'pide'} el cambio con la carta del rector y ${alc ? 'recomiende' : 'recomienda'} otra sede del municipio. Planeación lo revisa.</p></div>`;
+      ${!VER_CAMBIO140 ? '' : `<p>Si ${alc ? 'considera que' : 'la alcaldía considera que'} debe salir del Top 140, ${alc ? 'pida' : 'pide'} el cambio con la carta del rector y ${alc ? 'recomiende' : 'recomienda'} otra sede del municipio. Planeación lo revisa.</p>`}</div>`;
     if (s.respuesta) h += `<h3 class="c2-h3">Lo que la alcaldía respondió antes</h3>${c2ResumenHtml(s.respuesta)}`;
     if (so){
       const [cl, tx] = C2_SOL_TXT[so.estado] || ['no', so.estado];
