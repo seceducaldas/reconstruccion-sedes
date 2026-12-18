@@ -64,6 +64,9 @@
   // El perfil de Infraestructura está inhabilitado desde 2026-12-16 (D-81): de las áreas solo sigue Planeación. Con true vuelve (y en el
   // servidor, INFRA_ACTIVA de Auth.gs).
   const INFRA_ACTIVA = false;
+  // «Donantes» queda oculta para todos desde 2026-12-18 (pedido del usuario) mientras se normaliza con las reglas del corte 2 (D-75).
+  // El módulo, sus datos y el servidor siguen intactos; con true vuelve al menú.
+  const VER_DONANTES = false;
   const VE_CORTE2_SED = ['inicio', 'tablero3d', 'plan', 'avance2', 'cortes', 'historia', 'autoriza', 'donantes', 'llamadas', 'cifras']; // 'adopte' oculto hasta producción (2026-12-17)
   /* Presupuestos (2026-12-04): oculto por decisión del usuario, sin borrar nada. Con true vuelven sus pantallas al menú del
      Administrador, el buscador de sedes y la consulta de sedes con presupuesto. */
@@ -112,6 +115,7 @@
                 interno:false, edita:false, verifica:false, sinSedes:true },
   };
   if (!VER_AUTORIZACION) Object.values(ROLES).forEach(R => { R.ve = R.ve.filter(v => v !== 'autoriza'); });
+  if (!VER_DONANTES) Object.values(ROLES).forEach(R => { R.ve = R.ve.filter(v => v !== 'donantes'); });
 
   let vista = 'login', rol = 'admin';
   // 2026-12-02: con el corte 2 abierto, el Inicio de la Secretaría es inicio_sed.js.
