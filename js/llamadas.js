@@ -1,5 +1,5 @@
 /* app/js/llamadas.js — «Lista de llamadas» (idea 9.4, 2026-12-09): a qué alcaldía llamar, qué le falta y un mensaje listo para WhatsApp.
-   Script clásico: comparte el ámbito global. Nombres propios con prefijo llm / LLM_. Estilos: css/seguimiento.css (.llm-) sobre sige.css (.sg-).
+   Script clásico: comparte el ámbito global. Nombres propios con prefijo llm / LLM_. Desde 2026-12-18 es una hoja con una fila por alcaldía, ordenada por urgencia, que se abre para ver el detalle. Estilos: css/seguimiento.css (.llm-) sobre sige.css (.sg-).
    Backend: listaLlamadas {token} y registrarLlamada {token, municipio, resultado, nota} → {ok, entrada}. Solo Administrador y Verificador anotan.
    Entrada pública: pintarLlamadas(contenedor). Usa de otros archivos: encabezado, ic, esc, hace, avisar, ocupar, backend, sesion, rol, ROLES. */
 
@@ -26,7 +26,7 @@
 
   // Lo que le falta a una alcaldía, en frases (la ficha) y en líneas del mensaje.
   function llmFaltas(m, abierto){
-    const f = [], N = m.sedes, r = m.respondidas, I = m.instituciones, k = m.rectores_confirmados;
+    const f = [], N = llmACargo(m), r = llmHechas(m), I = m.instituciones, k = m.rectores_confirmados; // sin las del Top 140 (2026-12-18)
     const sedesF = N - r, rectF = I - k;
     if (abierto || m.etapa !== 'cargada'){
       if (m.etapa === 'sin_empezar') f.push(`No ha empezado el corte 2 (${llmNum(N)} sedes).`);
@@ -46,7 +46,7 @@
   // Mensaje con el nombre de quien lo recibe (el secretario de educación) y de quien lo envía (la sesión). 2026-12-17.
   const llmQuien = () => (typeof sesion !== 'undefined' && sesion && sesion.nombre) ? llmNombre(sesion.nombre) : '';
   function llmMensaje(m, para){
-    const ab = llmDatos.abierto, N = m.sedes, r = m.respondidas, I = m.instituciones, k = m.rectores_confirmados, L = [];
+    const ab = llmDatos.abierto, N = llmACargo(m), r = llmHechas(m), I = m.instituciones, k = m.rectores_confirmados, L = [];
     if (ab){
       if ((m.etapa === 'sin_empezar' || m.etapa === 'respondiendo') && N - r > 0) L.push(`• Responder ${llmNum(N - r)} de ${llmNum(N)} sedes.`);
       if ((m.etapa === 'sin_empezar' || m.etapa === 'respondiendo') && I - k > 0) L.push(`• Confirmar el rector de ${llmPl(I - k, 'institución', 'instituciones')}.`);
@@ -87,43 +87,88 @@
     llmPintar();
   }
 
+  // Orden de urgencia: primero las que no han empezado, luego las de menor avance y, entre iguales, la que lleva más tiempo sin llamada.
+  const LLM_RANGO = { sin_empezar: 0, respondiendo: 1, desactualizada: 2, falta_cargar: 3, cargada: 4 };
+  const llmTop = m => Number(m.top140) || 0;
+  const llmACargo = m => Math.max(0, m.sedes - llmTop(m));                       // sedes que responde la alcaldía
+  const llmHechas = m => Math.max(0, Math.min(llmACargo(m), m.respondidas - llmTop(m)));
+  const llmAvance = m => { const t = llmACargo(m) + m.instituciones; return t ? (llmHechas(m) + m.rectores_confirmados) / t : 1; };
+  const llmUltima = m => (m.llamadas[0] ? new Date(m.llamadas[0].fecha).getTime() : 0);
+  const llmOrden = (a, b) => (LLM_RANGO[a.etapa] ?? 9) - (LLM_RANGO[b.etapa] ?? 9) || llmAvance(a) - llmAvance(b) || llmUltima(a) - llmUltima(b)
+    || a.municipio.localeCompare(b.municipio, 'es');
+  const LLM_FILTROS = [
+    ['pend', 'Pendientes', m => m.pendiente], ['sin_empezar', 'Sin empezar', m => m.etapa === 'sin_empezar'],
+    ['respondiendo', 'Respondiendo', m => m.etapa === 'respondiendo'], ['firmar', 'Falta firmar', m => m.etapa === 'falta_cargar' || m.etapa === 'desactualizada'],
+    ['cargada', 'Certificaron', m => m.etapa === 'cargada'], ['sin', 'Sin llamar esta semana', m => m.pendiente && llmSinLlamarSemana(m)], ['todas', 'Todas', () => true]];
+
   function llmPintar(){
-    const ms = llmDatos.municipios, pend = ms.filter(m => m.pendiente), sin = pend.filter(llmSinLlamarSemana);
+    const ms = llmDatos.municipios, pend = ms.filter(m => m.pendiente);
     menuConteo('llamadas', String(pend.length), pend.length > 0);
-    const linea = `${llmNum(pend.length)} ${pend.length === 1 ? 'alcaldía con algo pendiente' : 'alcaldías con algo pendiente'} · ` + (llmDatos.abierto ? `el corte 2 cierra el ${esc(llmDia(llmDatos.cierre))}` : 'El corte 2 ya cerró');
-    const chip = (p, t, n) => `<button type="button" class="sg-chip" data-llm-f="${p}" aria-pressed="${llmFiltro === p}">${t} <span class="c">${n}</span></button>`;
+    const linea = `${llmNum(pend.length)} ${pend.length === 1 ? 'alcaldía con algo pendiente' : 'alcaldías con algo pendiente'} · ` + (llmDatos.abierto ? `el corte 2 cierra el ${esc(llmDia(llmDatos.cierre))}` : 'el corte 2 ya cerró');
+    const chip = ([k, t, f]) => { const n = ms.filter(f).length; return (n || k === llmFiltro || k === 'pend' || k === 'todas')
+      ? `<button type="button" class="sg-chip" data-llm-f="${k}" aria-pressed="${llmFiltro === k}">${t} <span class="c">${n}</span></button>` : ''; };
     llmRaiz.innerHTML = llmEncabezado() + `<div class="llm-barra"><p class="llm-resumen" role="status">${linea}</p>
-      <div class="sg-chips" role="group" aria-label="Filtrar la lista">${chip('pend', 'Pendientes', pend.length)}${chip('todas', 'Todas', ms.length)}${chip('sin', 'Sin llamar esta semana', sin.length)}</div></div>
-      <div class="llm-lista" id="llm-lista"></div>`;
+      <div class="sg-chips" role="group" aria-label="Filtrar la lista">${LLM_FILTROS.map(chip).join('')}</div></div>
+      <p class="llm-guia">Ordenada por urgencia: arriba, las que no han empezado y las de menor avance. Toque una fila para ver el contacto, el mensaje y las llamadas.</p>
+      <div class="llm-hoja" id="llm-lista"></div>`;
     llmLista();
   }
 
   function llmLista(){
-    const ms = llmDatos.municipios;
-    const ver = ms.filter(m => llmFiltro === 'todas' || (m.pendiente && (llmFiltro === 'pend' || llmSinLlamarSemana(m))));
-    document.getElementById('llm-lista').innerHTML = ver.length ? ver.map(llmFicha).join('')
-      : `<div class="sg-vacio"><b>${llmFiltro === 'sin' ? 'Todas las alcaldías pendientes tienen una llamada esta semana' : 'No hay alcaldías pendientes'}</b>Elija «Todas» para ver la lista completa.</div>`;
+    const f = (LLM_FILTROS.find(x => x[0] === llmFiltro) || LLM_FILTROS[0])[2];
+    const ver = llmDatos.municipios.filter(f).sort(llmOrden);
+    document.getElementById('llm-lista').innerHTML = ver.length
+      ? `<div class="llm-cols" aria-hidden="true"><span>Municipio</span><span>Avance</span><span>Le falta</span><span>Llamar a</span><span>Última llamada</span><span></span></div>
+         <ul class="llm-filas" aria-label="Alcaldías">${ver.map(llmFila).join('')}</ul>`
+      : `<div class="sg-vacio"><b>${llmFiltro === 'sin' ? 'Todas las alcaldías pendientes tienen una llamada esta semana' : 'No hay alcaldías en este grupo'}</b>Elija «Todas» para ver la lista completa.</div>`;
   }
 
-  function llmFicha(m){
-    const e = LLM_ETAPAS[m.etapa] || LLM_ETAPAS.sin_empezar, faltas = llmFaltas(m, llmDatos.abierto), id = esc(m.municipio);
-    const ul = m.llamadas[0];
-    const ultima = ul ? `Última llamada: ${esc(hace(ul.fecha))}, ${esc(ul.resultado)}, por ${esc(ul.por || 'sin nombre')}` : 'Sin llamadas anotadas';
-    const abierta = llmAbiertas.has(m.municipio), anota = llmAnotando.has(m.municipio), se = m.secretario, msg = llmMensaje(m, se && se.nombre);
-    const tel = se && (se.celular || se.telefono), asunto = `Reconstrucción de sedes educativas de ${llmNombre(m.municipio)}: lo que falta`;
-    const contacto = se ? `<p class="llm-contacto">${esc(se.cargo || 'Secretario(a) de Educación')}: <b>${esc(se.nombre)}</b>${tel ? ` · <a href="tel:${esc((se.celular || se.telefono).replace(/[^\d+]/g, ''))}">${esc(se.celular || se.telefono)}</a>` : ''}${se.correo ? ` · ${esc(se.correo)}` : ''}</p>` : '';
+  // «Le falta», corto, para la fila.
+  function llmFaltaCorto(m){
+    if (m.etapa === 'cargada') return 'Nada: certificó';
+    if (m.etapa === 'falta_cargar') return 'Firmar y cargar el certificado';
+    if (m.etapa === 'desactualizada') return 'Cargar un certificado nuevo';
+    const p = [], s = llmACargo(m) - llmHechas(m), r = m.instituciones - m.rectores_confirmados;
+    if (s > 0) p.push(llmPl(s, 'sede', 'sedes'));
+    if (r > 0) p.push(llmPl(r, 'rector', 'rectores'));
+    if (m.responsable === false) p.push('quién responde');
+    if (m.valor_estimado === false) p.push('valor estimado');
+    return p.length ? p.join(' · ') : 'Generar el certificado';
+  }
+
+  function llmFila(m){
+    const e = LLM_ETAPAS[m.etapa] || LLM_ETAPAS.sin_empezar, id = esc(m.municipio), nom = esc(llmNombre(m.municipio));
+    const abierta = llmAbiertas.has(m.municipio) || llmAnotando.has(m.municipio), se = m.secretario, msg = llmMensaje(m, se && se.nombre);
+    const tel = se && (se.celular || se.telefono), ac = llmACargo(m), he = llmHechas(m), pct = ac ? Math.round(he / ac * 100) : 100;
+    const ul = m.llamadas[0], top = llmTop(m);
     const wa = se && se.celular ? `https://wa.me/57${se.celular}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
-    const correo = se && se.correo && msg ? `<a class="sg-btn sec" href="mailto:${encodeURIComponent(se.correo)}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(msg)}" aria-label="Escribir un correo a ${esc(se.nombre)}">${ic('documento')}Correo</a>` : '';
-    const hist = abierta ? `<ul class="llm-hist" aria-label="Llamadas anteriores">${m.llamadas.map(x => `<li><b>${esc(llmFechaHora(x.fecha))}</b> · ${esc(x.resultado)} · ${esc(x.por || 'sin nombre')}${x.nota ? `<span>${esc(x.nota)}</span>` : ''}</li>`).join('')}</ul>` : '';
-    return `<article class="sg-ficha llm-f${m.pendiente ? '' : ' llm-ok'}" data-m="${id}" aria-label="${esc(llmNombre(m.municipio))}">
-      <div class="llm-cab"><div class="llm-nom"><h2>${esc(llmNombre(m.municipio))}</h2><small>${esc(m.alcalde ? llmNombre(m.alcalde) : 'Sin alcalde registrado')}</small></div>
-        <span class="sg-etiqueta a2-et ${e[0]}">${e[1]}</span></div>
-      ${contacto}<ul class="llm-faltas">${faltas.length ? faltas.map(x => `<li>${esc(x)}</li>`).join('') : '<li class="llm-aldia">Al día.</li>'}</ul>
-      <p class="llm-ult">${ultima}${m.total_llamadas > 1 ? ` <button type="button" class="llm-link" data-llm-hist="${id}" aria-expanded="${abierta}">${abierta ? 'Ocultar las anteriores' : 'Ver las anteriores'}</button>` : ''}</p>${hist}
-      <div class="llm-acc">${msg ? `<button type="button" class="sg-btn sec" data-llm-copiar="${id}">${ic('documento')}Copiar mensaje</button>
-        <a class="sg-btn sec" href="${wa}" target="_blank" rel="noopener">${se && se.celular ? 'WhatsApp' : 'Abrir WhatsApp'}<span class="sg-oculto-visual">${se && se.celular ? ' a ' + esc(se.nombre) : ''} (se abre en otra pestaña)</span></a>${correo}` : ''}
-        ${llmPuedeAnotar() ? `<button type="button" class="sg-btn prim" data-llm-anotar="${id}" aria-expanded="${anota}">${ic('telefono')}Anotar llamada</button>` : ''}</div>
-      ${anota ? llmForm(m) : ''}</article>`;
+    const avance = ac ? `<span class="llm-av" role="img" aria-label="${llmNum(he)} de ${llmNum(ac)} sedes respondidas"><i style="width:${pct}%"></i></span><span class="llm-av-t">${llmNum(he)} de ${llmNum(ac)} sedes</span>`
+      : '<span class="llm-av-t">Todas sus sedes están en el Top 140</span>';
+    return `<li class="llm-fila e-${e[0]}${abierta ? ' abierta' : ''}" data-m="${id}">
+      <div class="llm-c llm-c-mun"><button type="button" class="llm-abre" data-llm-abrir="${id}" aria-expanded="${abierta}" aria-controls="llm-d-${id}">
+          <span class="llm-mun">${nom}</span>${ic('flecha')}</button><span class="sg-etiqueta a2-et ${e[0]}">${e[1]}</span></div>
+      <div class="llm-c llm-c-av"><span class="llm-rot">Avance</span>${avance}${top ? `<span class="llm-top">+ ${llmPl(top, 'sede', 'sedes')} del Top 140</span>` : ''}</div>
+      <div class="llm-c llm-c-falta"><span class="llm-rot">Le falta</span>${esc(llmFaltaCorto(m))}</div>
+      <div class="llm-c llm-c-tel"><span class="llm-rot">Llamar a</span>${se ? `<b>${esc(se.nombre)}</b>${tel ? `<a href="tel:${esc(tel.replace(/[^\d+]/g, ''))}">${esc(tel)}</a>` : '<span class="llm-tenue">Sin teléfono</span>'}` : '<span class="llm-tenue">Sin contacto registrado</span>'}</div>
+      <div class="llm-c llm-c-ult"><span class="llm-rot">Última llamada</span>${ul ? `${esc(hace(ul.fecha))}<small>${esc(ul.resultado)}</small>` : '<span class="llm-nunca">Nunca</span>'}</div>
+      <div class="llm-c llm-c-acc">${msg ? `<a class="sg-btn sec" href="${wa}" target="_blank" rel="noopener">WhatsApp<span class="sg-oculto-visual"> a ${esc(se && se.celular ? se.nombre : nom)} (se abre en otra pestaña)</span></a>` : ''}
+        ${llmPuedeAnotar() ? `<button type="button" class="sg-btn prim" data-llm-anotar="${id}" aria-expanded="${llmAnotando.has(m.municipio)}">${ic('telefono')}Anotar<span class="sg-oculto-visual"> llamada a ${nom}</span></button>` : ''}</div>
+      ${abierta ? llmDetalle(m, msg) : ''}</li>`;
+  }
+
+  // Lo que se ve al abrir la fila: contacto completo, qué le falta en frases, el mensaje y las llamadas anotadas.
+  function llmDetalle(m, msg){
+    const id = esc(m.municipio), se = m.secretario, faltas = llmFaltas(m, llmDatos.abierto);
+    const asunto = `Reconstrucción de sedes educativas de ${llmNombre(m.municipio)}: lo que falta`;
+    const correo = se && se.correo && msg ? `<a class="sg-btn sec" href="mailto:${encodeURIComponent(se.correo)}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(msg)}">${ic('documento')}Correo<span class="sg-oculto-visual"> a ${esc(se.nombre)}</span></a>` : '';
+    const contacto = se ? `${esc(se.cargo || 'Secretario(a) de Educación')}: <b>${esc(se.nombre)}</b>${se.celular ? ` · celular ${esc(se.celular)}` : ''}${se.telefono ? ` · teléfono ${esc(se.telefono)}` : ''}${se.correo ? ` · ${esc(se.correo)}` : ''}` : 'Sin secretario(a) de educación registrado.';
+    return `<div class="llm-det" id="llm-d-${id}">
+      <div class="llm-det-a"><p class="llm-contacto">${contacto}</p><p class="llm-contacto">Alcalde: <b>${esc(m.alcalde ? llmNombre(m.alcalde) : 'sin registrar')}</b></p>
+        <ul class="llm-faltas">${faltas.length ? faltas.map(x => `<li>${esc(x)}</li>`).join('') : '<li class="llm-aldia">Al día.</li>'}</ul>
+        ${msg ? `<div class="llm-acc"><button type="button" class="sg-btn sec" data-llm-copiar="${id}">${ic('documento')}Copiar mensaje</button>${correo}</div>` : ''}</div>
+      <div class="llm-det-b"><h3>Llamadas anotadas${m.total_llamadas > m.llamadas.length ? ` (las ${m.llamadas.length} últimas de ${m.total_llamadas})` : ''}</h3>
+        ${m.llamadas.length ? `<ul class="llm-hist">${m.llamadas.map(x => `<li><b>${esc(llmFechaHora(x.fecha))}</b> · ${esc(x.resultado)} · ${esc(x.por || 'sin nombre')}${x.nota ? `<span>${esc(x.nota)}</span>` : ''}</li>`).join('')}</ul>` : '<p class="llm-tenue">Todavía no hay llamadas anotadas.</p>'}
+        ${llmAnotando.has(m.municipio) ? llmForm(m) : ''}</div></div>`;
   }
 
   function llmForm(m){
@@ -173,8 +218,10 @@
     let x;
     if (q('[data-llm-otra]')) pintarLlamadas(llmRaiz.parentElement);
     else if ((x = q('[data-llm-f]'))){ llmFiltro = x.dataset.llmF; llmRaiz.querySelectorAll('[data-llm-f]').forEach(b => b.setAttribute('aria-pressed', String(b === x))); llmLista(); }
-    else if ((x = q('[data-llm-hist]'))){ const m = x.dataset.llmHist; llmAbiertas.has(m) ? llmAbiertas.delete(m) : llmAbiertas.add(m); llmRefrescar(m, '[data-llm-hist]'); }
+    else if ((x = q('[data-llm-abrir]'))){ const m = x.dataset.llmAbrir; if (llmAbiertas.has(m) || llmAnotando.has(m)){ llmAbiertas.delete(m); llmAnotando.delete(m); } else llmAbiertas.add(m); llmRefrescar(m, '[data-llm-abrir]'); }
     else if ((x = q('[data-llm-anotar]'))){ const m = x.dataset.llmAnotar; llmAnotando.has(m) ? llmAnotando.delete(m) : llmAnotando.add(m); llmRefrescar(m, '[data-llm-anotar]', llmAnotando.has(m) ? 'select' : ''); }
+    // Clic en cualquier parte vacía de la fila (no en enlaces, botones ni el detalle): la abre o la cierra, como el botón del municipio.
+    else if ((x = q('.llm-fila')) && !t.closest('a, button, select, textarea, input, label, .llm-det')){ const b = x.querySelector('[data-llm-abrir]'); if (b) b.click(); }
     else if ((x = q('[data-llm-cancelar]'))){ const m = x.dataset.llmCancelar; llmAnotando.delete(m); llmRefrescar(m, '[data-llm-anotar]'); }
     else if ((x = q('[data-llm-copiar]'))){
       const m = llmDatos.municipios.find(y => y.municipio === x.dataset.llmCopiar);
@@ -183,10 +230,10 @@
   }
   // Vuelve a dibujar solo la ficha tocada y devuelve el foco al control que se usó (o al campo del formulario).
   function llmRefrescar(muni, selector, foco){
-    const f = llmRaiz.querySelector(`.llm-f[data-m="${CSS.escape(muni)}"]`), m = llmDatos.municipios.find(y => y.municipio === muni);
+    const f = llmRaiz.querySelector(`.llm-fila[data-m="${CSS.escape(muni)}"]`), m = llmDatos.municipios.find(y => y.municipio === muni);
     if (!f || !m) return;
-    f.outerHTML = llmFicha(m);
-    const nuevo = llmRaiz.querySelector(`.llm-f[data-m="${CSS.escape(muni)}"]`);
+    f.outerHTML = llmFila(m);
+    const nuevo = llmRaiz.querySelector(`.llm-fila[data-m="${CSS.escape(muni)}"]`);
     const c = foco === 'select' ? nuevo.querySelector('select') : nuevo.querySelector(selector);
     if (c) c.focus();
   }
