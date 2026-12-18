@@ -3,10 +3,10 @@
    Públicas:
      pintarIngreso(contenedor)                      → tarjeta con pestañas «Alcaldía» y «Secretaría» sobre la escena 3D.
      pintarCambioClave(contenedor, alListo, opc?)   → cambio de contraseña; alListo(tokenNuevo).
-                                                      opc = {usuario, token, obligatorio (true), alCancelar}.
+                                                      opc = {usuario, token, claveActual, obligatorio (true), alCancelar}.
                                                       Obligatorio: en la misma escena. Si no: tarjeta limpia, sin escena.
    Gancho global que define la integración: ingresoListo(datos, extra)
-     datos = {token, rolBackend, tipo, nombre, alcance}; extra = {usuario|correo, debe_cambiar}.
+     datos = {token, rolBackend, tipo, nombre, alcance}; extra = {usuario|correo, debe_cambiar, clave (solo si debe cambiarla)}.
    Backend: ingresarAlcaldia, solicitarCodigo, validarCodigo, cambiarClave.
    La escena está en ingreso3d.js (ingEscena3D) y el aspecto en css/ingreso.css. Copi sale de copi.js; si está apagado, no aparece. */
 
@@ -275,7 +275,7 @@
       if (claveCampo) claveCampo.value = '';
       const seguir = () => ingAvisoListo(
         { token: r.token, rolBackend: r.rol, tipo: r.tipo || 'alcalde', nombre: r.nombre, alcance: r.alcance },
-        { usuario: r.usuario || usuario, debe_cambiar: !!r.debe_cambiar });
+        { usuario: r.usuario || usuario, debe_cambiar: !!r.debe_cambiar, clave: r.debe_cambiar ? clave : '' });
       if (r.debe_cambiar) seguir();
       else ingCelebrar('¡Listo! Ya le abro las sedes de su municipio.', seguir);
     }
@@ -374,57 +374,35 @@
   }
 
   /* ───────── Cambio de contraseña ───────── */
-  // Mismas reglas que Claves.gs::_reglaClave (las tres de «sin…» son las claves prohibidas del 2026-12-13).
-  const ingSimple = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
-  function ingReglas(actual, nueva, repetir, usuario){
-    const u = String(usuario || '').toLowerCase(), sim = ingSimple(nueva), muni = ingSimple(u).replace(/^alcaldia/, '');
+  // Mismas reglas que Claves.gs::_reglaClave (simplificadas el 2026-12-18: antes eran ocho).
+  function ingReglas(actual, nueva, repetir, previa){
     return [
-      { ok: nueva.length >= 10, texto: 'Al menos 10 caracteres' },
-      { ok: /[A-Za-zÁÉÍÓÚáéíóúÑñ]/.test(nueva) && /\d/.test(nueva), texto: 'Con letras y números' },
-      { ok: !!nueva && nueva !== actual, texto: 'Distinta de la contraseña actual' },
-      { ok: !!nueva && (!u || !nueva.toLowerCase().includes(u)), texto: 'Sin su usuario dentro' },
-      { ok: !!nueva && !(muni.length >= 3 && sim.includes(muni)), texto: 'Sin el nombre de su municipio' },
-      { ok: !!nueva && !sim.includes('alcaldia'), texto: 'Sin la palabra «alcaldía»' },
-      { ok: !!nueva && !/20(2\d|30)/.test(nueva), texto: 'Sin un año entre 2020 y 2030' },
+      { ok: nueva.length >= 6, texto: 'Al menos 6 caracteres' },
+      { ok: !!nueva && nueva !== actual, texto: previa ? 'Distinta de la temporal' : 'Distinta de la contraseña actual' },
       { ok: !!nueva && nueva === repetir, texto: 'Las dos contraseñas nuevas coinciden' },
     ];
   }
-
-  // 0 = todavía no cumple; 1 = aceptable; 2 = buena; 3 = fuerte.
-  function ingFuerza(nueva, reglas){
-    if (!reglas[0].ok || !reglas[1].ok || !reglas[3].ok || !reglas[4].ok || !reglas[5].ok || !reglas[6].ok) return 0;
-    let extra = 0;
-    if (nueva.length >= 14) extra++;
-    if (/[a-z]/.test(nueva) && /[A-Z]/.test(nueva)) extra++;
-    if (/[^A-Za-z0-9]/.test(nueva)) extra++;
-    return extra === 0 ? 1 : (extra === 1 ? 2 : 3);
-  }
-  const ING_NIVEL_TX = ['Todavía no cumple los requisitos', 'Aceptable', 'Buena', 'Fuerte'];
 
   function pintarCambioClave(contenedor, alListo, opc){
     const o = opc || {};
     const obligatorio = o.obligatorio !== false;
     const token = o.token || (typeof sesion !== 'undefined' && sesion && sesion.token) || '';
-    let usuario = o.usuario || '';
-    if (!usuario && typeof sesion !== 'undefined' && sesion && sesion.alcance && sesion.tipo === 'alcalde'){
-      usuario = 'alcaldia' + ingNormUsuario(sesion.alcance);
-    }
+    // Recién ingresó con la temporal: ya la escribió, no se le pide otra vez (2026-12-18). Solo vive en memoria; el servidor la sigue comprobando.
+    const previa = obligatorio ? String(o.claveActual || '') : '';
     const interior = `
         <h${obligatorio ? 1 : 2}>${obligatorio ? 'Cree su propia contraseña' : 'Cambiar mi contraseña'}</h${obligatorio ? 1 : 2}>
         <p class="in-sub">${obligatorio
-          ? 'Se la pedimos porque es su primer ingreso o porque la Secretaría le dio una contraseña temporal. Esa clave solo sirve para este paso: escriba una nueva que solo usted conozca.'
+          ? 'Se la pedimos porque es su primer ingreso o porque la Secretaría le dio una contraseña temporal. Escriba una nueva que solo usted conozca: con ella entrará de ahora en adelante.'
           : 'Escriba la contraseña actual y la nueva.'}</p>
         <form id="in-form-cl" novalidate>
           <p class="in-error" id="in-error" role="alert" hidden></p>
-          <div class="in-campo">
+          <div class="in-campo"${previa ? ' hidden' : ''}>
             <label class="in-etiqueta" for="in-actual">${obligatorio ? 'Contraseña temporal (la que le entregaron)' : 'Contraseña actual'}</label>
             <input class="in-entrada" id="in-actual" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" maxlength="100">
           </div>
           <div class="in-campo">
             <label class="in-etiqueta" for="in-nueva">Contraseña nueva</label>
-            <input class="in-entrada" id="in-nueva" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" maxlength="100" aria-describedby="in-reglas in-medidor-tx">
-            <div class="in-medidor" id="in-medidor" data-n="0" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-            <p class="in-medidor-tx" id="in-medidor-tx" aria-live="polite">Todavía no cumple los requisitos</p>
+            <input class="in-entrada" id="in-nueva" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" maxlength="100" aria-describedby="in-reglas">
           </div>
           <div class="in-campo">
             <label class="in-etiqueta" for="in-repetir">Repita la contraseña nueva</label>
@@ -442,20 +420,18 @@
     else contenedor.innerHTML = `<div class="in-raiz in-clave in-suelta">${interior}</div>`;
     const cont = contenedor;
     const $ = id => cont.querySelector('#' + id);
+    if (previa) $('in-actual').value = previa;
     ingBotonMostrar(cont, ['in-actual', 'in-nueva', 'in-repetir']);
 
     function repintar(){
-      const reglas = ingReglas($('in-actual').value, $('in-nueva').value, $('in-repetir').value, usuario);
+      const reglas = ingReglas($('in-actual').value, $('in-nueva').value, $('in-repetir').value, previa);
       $('in-reglas').innerHTML = reglas.map(r => `<li class="${r.ok ? 'ok' : ''}"><span class="sr-in">${r.ok ? 'Cumple: ' : 'Falta: '}</span>${esc(r.texto)}</li>`).join('');
-      const n = ingFuerza($('in-nueva').value, reglas);
-      $('in-medidor').dataset.n = n;
-      $('in-medidor-tx').textContent = $('in-nueva').value ? 'Seguridad: ' + ING_NIVEL_TX[n] : ING_NIVEL_TX[0];
       return reglas;
     }
     ['in-actual', 'in-nueva', 'in-repetir'].forEach(id => $(id).addEventListener('input', repintar));
     if (obligatorio){
-      ingCopi('Primero, la contraseña que le entregaron. Después, una nueva que solo usted conozca.', 'alegria', { antena: 'explica' });
-      $('in-nueva').addEventListener('focus', () => $('in-error').hidden && ingCopi('Una frase corta con un número es fácil de recordar. No miro mientras la escribe.', 'nomira'));
+      ingCopi(previa ? 'Ahora cree su propia contraseña. Escríbala dos veces.' : 'Primero, la contraseña que le entregaron. Después, una nueva que solo usted conozca.', 'alegria', { antena: 'explica' });
+      $('in-nueva').addEventListener('focus', () => $('in-error').hidden && ingCopi('Elija una que pueda recordar. No miro mientras la escribe.', 'nomira'));
       ['in-actual', 'in-nueva', 'in-repetir'].forEach(id => $(id).addEventListener('input', () => ingCopi('Escriba con confianza: cierro los ojos para no ver su contraseña.', 'nomira')));
     }
     repintar();
@@ -494,5 +470,5 @@
       const seguir = () => { if (typeof alListo === 'function') alListo(r.token || token); };
       if (obligatorio) ingCelebrar('¡Muy bien! Su contraseña quedó guardada.', seguir); else seguir();
     });
-    obligatorio ? ingEnfocar($('in-actual')) : $('in-actual').focus();
+    obligatorio ? ingEnfocar($(previa ? 'in-nueva' : 'in-actual')) : $('in-actual').focus();
   }

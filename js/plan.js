@@ -884,7 +884,7 @@ const planModulo = (function () {
   function leerLS(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function escribirLS(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   const VISTAS = [
-    { id: 'infra', t: 'Infraestructura', cols: ['municipio', 'matricula', 'nivel_afectacion', 'modalidad_actual', 'plan_accion', 'clasificacion_atencion', 'puesto_municipio'] },
+    { id: 'infra', t: 'Infraestructura', cols: ['municipio', 'matricula', 'nivel_afectacion', 'rec_nivel_actual', 'modalidad_actual', 'plan_accion', 'clasificacion_atencion', 'puesto_municipio'] },
     { id: 'autoriza', t: 'Autorizaciones', cols: ['municipio', 'institucion', 'autorizado', 'nivel_afectacion', 'modalidad_actual', 'rector_*'] },
     { id: 'obra', t: 'Plan de obra', cols: ['municipio', 'plan_accion', 'rec_*'] },
     { id: 'gob', t: 'Gobernación y prioridad', cols: ['municipio', 'plan_accion', 'x_*'] }, // 2026-12-18: columnas del Excel del jefe
@@ -934,7 +934,7 @@ const planModulo = (function () {
   }
   function tono(k, v) {
     v = String(v);
-    if (k === 'nivel_afectacion') { const n = /^Nivel (\d)/.exec(v); return n ? ['rojo', 'naranja', 'ambar', 'azul', 'verde'][n[1] - 1] || 'gris' : ''; }
+    if (k === 'nivel_afectacion' || k === 'rec_nivel_actual') { const n = /^Nivel (\d)/.exec(v); return n ? ['rojo', 'naranja', 'ambar', 'azul', 'verde'][n[1] - 1] || 'gris' : ''; }
     if (k === 'autorizado') return norm(v) === 'si' ? 'verde' : norm(v) === 'no' ? 'rojo' : '';
     if (k === 'modalidad_actual') return /^Presencial 100/.test(v) ? 'verde' : /^Remota/.test(v) ? 'naranja' : /^Presencial/.test(v) ? 'azul' : 'gris';
     if (k === 'rec_estado_obra') return { 'Planeación': 'gris', 'Contratación': 'ambar', 'Ejecución': 'azul', 'Terminada': 'verde' }[v] || '';
@@ -1122,7 +1122,7 @@ const planModulo = (function () {
       <div class="plan-hist-v"><span class="antes">${v(x.valor_anterior)}</span> <span aria-label="cambió a">→</span> <span class="desp">${v(x.valor_nuevo)}</span></div></li>`;
   }
   const FICHA = [
-    ['Daño', ['nivel_afectacion', 'modalidad_actual', 'plan_accion', 'clasificacion_atencion', 'puesto_municipio']],
+    ['Daño', ['nivel_afectacion', 'rec_nivel_actual', 'modalidad_actual', 'plan_accion', 'clasificacion_atencion', 'puesto_municipio']],
     ['Autorización', ['autorizado']],
     ['Obra', ['rec_tiene_intervencion', 'rec_quien_interviene', 'rec_estado_obra', 'rec_valor_obra', 'rec_fecha_planeacion', 'rec_fecha_contratacion', 'rec_fecha_ejecucion', 'rec_fecha_terminacion', 'rec_terminacion_estimada', 'rec_fecha_respuesta'], 'La alcaldía no ha reportado obra.'],
     ['Donantes y aportes', ['rec_nombre_quien', 'rec_aportes'], 'No hay aportes reportados.'],

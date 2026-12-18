@@ -584,6 +584,7 @@
   }
 
   /* ─── ficha de una sede ─── */
+  let c2AfAbre = null; // sede con la lista de niveles abierta
 
   function c2AbrirFicha(dn, orden){
     const s = c2Sede(dn);
@@ -602,7 +603,7 @@
   }
   function c2AlCerrar(){
     const f = c2Ficha;
-    c2TopForm = null;
+    c2TopForm = null; c2AfAbre = null;
     c2Ficha = null; c2Ocupada = false;
     if (!f || !c2D || !c2Raiz || !c2Raiz.isConnected) return;
     c2PintarPasos();
@@ -674,7 +675,7 @@
     if (!nueva) cu.querySelectorAll('details[data-s]').forEach(x => { ab[x.dataset.s] = x.open; });
     const abierta = (k, def) => (k in ab ? ab[k] : def);
     v.titulo(s.sede, `${s.institucion} · DANE ${dn}`);
-    let h = c2RegHtml(s);
+    let h = c2RegHtml(s) + c2AfHtml(s);
     if (s.top140) h += c2TopHtml(s);
     else if (c2Solo) h += s.respuesta ? `<h3 class="c2-h3">Lo que respondió la alcaldía</h3>${c2ResumenHtml(s.respuesta)}` : '<p class="c2-sinresp">Esta sede todavía no tiene respuesta.</p>';
     else {
@@ -776,6 +777,34 @@
     return `<h3 class="c2-h3">Lo que está registrado hoy</h3><dl class="c2-registro">${fila('Afectación', s.nivel_afectacion || 'Sin clasificar')}${fila('Intervención', c ? c.tiene_intervencion : 'Sin dato')}${c && c.tiene_intervencion === 'Sí'
       ? fila('Quién interviene', [c.quien_interviene, c.nombre_quien_interviene].filter(Boolean).join(' — ')) + fila('Estado', c.estado_obra) : ''}</dl>`;
   }
+
+  /* Estado actual del tipo de afectación (2026-12-18): lo reporta la alcaldía, en todas sus sedes, sin cambiar lo registrado.
+     Se guarda al elegir, aparte de las demás respuestas. Con el servidor anterior (sin `niveles`) no aparece. */
+  function c2AfHtml(s){
+    if (!c2D.niveles) return '';
+    const hoy = s.nivel_actual, abre = !c2Solo && c2AfAbre === s.dane_sede, alc = !c2Opc.municipio;
+    const op = (n, t) => { const el = (hoy || '') === n; return `<button type="button" class="c2-af-op" data-c2="af-elegir" data-n="${esc(n)}" aria-pressed="${el}">${esc(t)}</button>`; };
+    return `<section class="c2-af${hoy ? ' con' : ''}" aria-labelledby="c2-af-t"><div class="c2-af-cab"><div><h3 id="c2-af-t">Estado actual del tipo de afectación</h3>
+      <p>${hoy ? `<b>${esc(hoy)}</b>` : alc ? 'Sin cambio. Si la afectación de hoy es distinta a la registrada, indíquelo aquí.' : 'La alcaldía no ha reportado un cambio.'}</p></div>
+      ${c2Solo ? '' : `<button type="button" class="sg-btn sec" data-c2="af-abrir" aria-expanded="${abre}">${abre ? 'Cerrar' : hoy ? 'Cambiar' : 'Reportar un cambio'}</button>`}</div>
+      ${abre ? `<div class="c2-af-ops" role="group" aria-label="¿Cómo está hoy la sede?">${op('', 'Sin cambio: sigue como está registrada')}${c2D.niveles.filter(n => n !== s.nivel_afectacion).map(n => op(n, n)).join('')}</div>
+      <p class="c2-regla">Se guarda al elegir. Aparece en el certificado y no cambia el nivel registrado por la Secretaría.</p>` : ''}</section>`;
+  }
+  async function c2AfElegir(btn, dn, nivel){
+    const s = c2Sede(dn);
+    if (c2Ocupada) return;
+    if ((s.nivel_actual || '') === nivel){ c2AfAbre = null; c2PintarFicha(); return c2AfFoco(); }
+    if (!(await c2ConfirmarInvalidar())) return;
+    c2Ocupada = true;
+    const soltar = ocupar(btn, 'Guardando…');
+    let r; try { r = await backend('guardarAfectacion2', { token: sesion.token, dane_sede: dn, nivel }); } catch (err) { r = { ok: false, error: err.message || 'No se pudo contactar el servidor.' }; }
+    if (r && r.ok){ c2AfAbre = null; await c2Releer(); }
+    c2Ocupada = false; soltar();
+    if (c2Ficha && c2Ficha.id === dn){ c2PintarFicha(); c2AfFoco(); }
+    c2PintarPasos();
+    avisar(r && r.ok ? (nivel ? 'El estado actual quedó guardado.' : 'Quedó sin cambio.') : (r && r.error) || 'No se pudo guardar.', r && r.ok ? 'ok' : 'error');
+  }
+  const c2AfFoco = () => { const x = c2Ficha && c2Ficha.v.cuerpo.querySelector('[data-c2="af-abrir"]'); if (x) x.focus({ preventScroll: true }); };
 
   // Lo que ya está guardado de una sede, en lectura.
   function c2ResumenHtml(r){
@@ -1329,6 +1358,8 @@
       case 'generar': c2GenerarWord(b); break;
       case 'elegir-pdf': { const f = document.getElementById('c2-archivo'); if (f) f.click(); break; }
       case 'descargar-pdf': c2DescargarPdf(b); break;
+      case 'af-abrir': c2AfAbre = c2AfAbre === dn ? null : dn; c2PintarFicha(); c2AfFoco(); break;
+      case 'af-elegir': c2AfElegir(b, dn, b.dataset.n); break;
       case 'top-pedir': c2TopForm = dn; c2PintarFicha(); { const x = document.getElementById('c2-top-motivo'); if (x) x.focus(); } break;
       case 'top-cancelar': c2TopForm = null; c2PintarFicha(); break;
       case 'top-enviar': c2TopEnviar(b, dn); break;

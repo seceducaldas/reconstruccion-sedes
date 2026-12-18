@@ -108,7 +108,7 @@
       pintarCambioClave(document.getElementById('ingreso2'), tokenNuevo => {
         datos.token = tokenNuevo;
         completarIngreso(datos, x);
-      }, { usuario: x.usuario, token: datos.token, obligatorio: true,
+      }, { usuario: x.usuario, token: datos.token, claveActual: x.clave, obligatorio: true,
         alCancelar: () => { ingresoPintado = false; pintarIngresoSiHaceFalta(); } });
       return;
     }

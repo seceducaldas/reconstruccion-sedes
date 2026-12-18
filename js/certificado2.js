@@ -7,10 +7,10 @@
    El texto del certificado NO está aprobado por la jefatura: está armado igual que el del corte 1 (ver pendientes de la entrega). */
 
   const CERT2_TITULO = 'Certificación del corte 2 — Actualización de diciembre de 2026';
-  const CERT2_COL_SEDES = ['N.º', 'Código DANE sede', 'Sede', 'Nivel de afectación', '¿Intervención?', 'Quién interviene',
+  const CERT2_COL_SEDES = ['N.º', 'Código DANE sede', 'Sede', 'Nivel de afectación', 'Estado actual del tipo de afectación', '¿Intervención?', 'Quién interviene',
     'Entidades y aportes', 'Valor de la obra', 'Estado', 'Fechas'];
-  const CERT2_ANCHO_SEDES = [3, 8.5, 16, 9, 6.5, 10, 17, 9, 7, 14];   // % de la tabla; suman 100
-  const CERT2_CENTRO_SEDES = [0, 4];
+  const CERT2_ANCHO_SEDES = [3, 8, 14, 8.5, 8.5, 7, 9, 15, 8.5, 6.5, 12];   // % de la tabla; suman 100
+  const CERT2_CENTRO_SEDES = [0, 5];
   const CERT2_COL_IE = ['N.º', 'DANE de la I.E.', 'Institución educativa', 'Rector', 'Celular', 'Correo', '¿Corrigió los datos?'];
   const CERT2_ANCHO_IE = [4, 11, 27, 22, 10, 18, 8];
   const CERT2_CENTRO_IE = [0, 6];
@@ -38,7 +38,8 @@
         `Ejecución ${r.en_ejecucion || 0} · Terminada ${r.terminadas || 0}) · ${r.sin_intervencion != null ? r.sin_intervencion : n - con} sin intervención · ` +
         `Valor total reportado ${cert2Pesos(r.valor_total)} · ${(datos.instituciones || []).length} instituciones educativas.`,
       // Datos del municipio (2026-12-16). Van aparte: no cambian el texto aprobado.
-      municipales: [datos.valor_estimado ? `Valor que el municipio estima para reconstruir por completo todas sus sedes educativas: ${cert2Pesos(datos.valor_estimado)}. No hace parte del valor total reportado.` : '',
+      municipales: [(datos.sedes || []).some(s => s.nivel_actual) ? 'La columna «Estado actual del tipo de afectación» es lo que reporta la alcaldía y no modifica el nivel registrado por la Secretaría.' : '',
+        datos.valor_estimado ? `Valor que el municipio estima para reconstruir por completo todas sus sedes educativas: ${cert2Pesos(datos.valor_estimado)}. No hace parte del valor total reportado.` : '',
         datos.responsable && datos.responsable.nombre ? `Información registrada por ${datos.responsable.nombre}, ${datos.responsable.cargo}.` : ''].filter(Boolean),
       encabezado: `Municipio de ${muni} · Código de verificación ${codigo}`,
       filas: (datos.sedes || []).map((s, i) => {
@@ -51,7 +52,7 @@
           if (s.fecha_ejecucion) fechas.push('Ejecución: ' + cert2Fecha(s.fecha_ejecucion));
           if (s.fecha_terminacion) fechas.push((s.terminacion_estimada ? 'Terminación (estimada): ' : 'Terminación (real): ') + cert2Fecha(s.fecha_terminacion));
         }
-        return [[String(i + 1)], [s.dane_sede], [s.sede, `I.E.: ${s.institucion}`], [cert2Guion(s.nivel_afectacion)], [cert2Guion(s.tiene_intervencion)],
+        return [[String(i + 1)], [s.dane_sede], [s.sede, `I.E.: ${s.institucion}`], [cert2Guion(s.nivel_afectacion)], [s.nivel_actual || 'Sin cambio'], [cert2Guion(s.tiene_intervencion)],
           [si ? cert2Guion(s.quien_interviene) : '—'], aportes, [si ? (s.valor_obra == null ? 'sin valor aún' : cert2Pesos(s.valor_obra)) : '—'],
           [si ? cert2Guion(s.estado_obra) : '—'], fechas.length ? fechas : ['—']];
       }),

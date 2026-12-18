@@ -287,3 +287,14 @@
 .c2-top-form label{ display:block; font-weight:700; margin:0 0 6px; }
 .c2-top-form .c2-ayuda{ display:block; font-weight:400; font-size:13px; color:var(--c2-tenue, #556060); }
 .c2-top-form textarea, .c2-top-form select, .c2-top-form input[type=file]{ width:100%; min-height:44px; font:inherit; padding:10px; border:1px solid #AFB8B8; border-radius:8px; background:#fff; box-sizing:border-box; }
+
+/* Estado actual del tipo de afectación (2026-12-18) */
+.c2-af{ margin:0 0 18px; padding:14px 16px; border:1px solid var(--linea2,#C9D2CD); border-radius:12px; }
+.c2-af.con{ border-left:4px solid var(--c2-acc); }
+.c2-af-cab{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 16px; }
+.c2-af-cab > div{ flex:1 1 260px; min-width:0; } .c2-af-cab .sg-btn{ min-height:44px; }
+.c2-af h3{ margin:0 0 2px; font-size:15px; } .c2-af-cab p{ margin:0; font-size:14px; color:var(--c2-tenue); } .c2-af-cab p b{ color:var(--c2-tinta); font-size:15px; }
+.c2-af-ops{ display:grid; gap:8px; margin:12px 0 8px; }
+.c2-af-op{ min-height:44px; padding:10px 14px; font:inherit; font-size:15px; color:inherit; text-align:left; border:1px solid var(--linea2,#C9D2CD); border-radius:10px; background:var(--c2-sup); cursor:pointer; }
+.c2-af-op:hover{ border-color:var(--c2-acc); background:var(--suave2,#EAF4EE); }
+.c2-af-op[aria-pressed=true]{ border-color:var(--c2-acc); background:var(--suave2,#EAF4EE); box-shadow:inset 0 0 0 1px var(--c2-acc); font-weight:600; }

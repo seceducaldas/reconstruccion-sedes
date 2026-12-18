@@ -10,7 +10,7 @@
   const INTRO_CLAVE = 'reco-intro-vista';
   const INTRO_GUIAS = {
     alcalde: {
-      video: 'video/intro_alcaldia_app.mp4?v=49', poster: 'video/intro_alcaldia_app.jpg?v=49', dur: 60.2, obligatoria: true,
+      video: 'video/intro_alcaldia_app.mp4?v=50', poster: 'video/intro_alcaldia_app.jpg?v=50', dur: 60.2, obligatoria: true,
       completo: 'video/intro_alcaldia.mp4',              // no se abre desde aquí; nombrarlo hace que publicar.py lo suba (es el enlace del correo)
       titulo: 'Antes de empezar, vea qué debe hacer', aria: 'Copi explica los cinco pasos',
       frases: [                                           // [inicio, fin, paso, subtítulo] — voz_intro_alcaldia7 (2026-12-18, Top 140 sin «Solicitar cambio»)
