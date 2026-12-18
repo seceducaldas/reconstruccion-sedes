@@ -434,7 +434,7 @@
     if (p === 'sedes'){
       const pend = c2Pendientes(), n = c2D.sedes.length - c2Respondidas();
       if (pend.length) return { t: pend.length === 1 ? 'Dejó una sede sin guardar.' : `Dejó ${c2Num(pend.length)} sedes sin guardar.`, d: `Termine y guarde «${esc(corto(pend[0].sede))}».`, b: 'Abrir esa sede', a: `data-c2="abrir" data-dane="${esc(pend[0].dane_sede)}"` };
-      if (n){ const x = c2Sedes().find(s => !s.respuesta);
+      if (n){ const x = c2Sedes().find(s => !c2Lista(s));
         return { t: `${n === 1 ? 'Le falta' : 'Le faltan'} ${c2Plural(n, 'sede por revisar', 'sedes por revisar')}.`, d: n === c2D.sedes.length ? 'En cada una, diga si lo registrado está bien, si hay que corregirlo o si ya fue reconstruida.' : `Sigue «${esc(corto(x.sede))}».`, b: n === c2D.sedes.length ? 'Empezar' : 'Abrir la siguiente', a: 'data-c2="continuar"' }; }
     }
     if (p === 'rectores' && !c2PasoHecho('rectores')){

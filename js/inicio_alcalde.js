@@ -24,7 +24,7 @@
 
   // Cuántas cosas faltan, qué pasos están hechos y qué sigue. La frase dice una sola cosa: lo próximo.
   function inAlEstado(D){
-    const sedes = D.sedes.filter(s => !s.respuesta).length, ies = D.instituciones.filter(i => !i.confirmado).length, c = D.certificacion || {};
+    const sedes = D.sedes.filter(s => !s.respuesta && !s.top140).length, ies = D.instituciones.filter(i => !i.confirmado).length, c = D.certificacion || {};
     const hecho = Object.fromEntries(c2PasosDe(D)), sigue = (INAL_PASOS.find(([p]) => !hecho[p]) || ['cert'])[0];
     let frase = { quien: 'Empiece por decir quién responde por la alcaldía.', valor: 'Le falta el valor estimado de reconstruir sus sedes.', sedes: sedes === 1 ? 'Le falta 1 sede por responder.' : `Le faltan ${sedes} sedes por responder.`,
       rectores: ies === 1 ? 'Le falta confirmar los datos de 1 rector.' : `Le falta confirmar los datos de ${ies} rectores.`,

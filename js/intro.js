@@ -2,47 +2,49 @@
    - Alcaldía: la primera vez que entra se abre a pantalla completa y hay que verla para continuar (cinco pasos del certificado).
    - Planeación (verificador con área PLANEACION, D-82): se abre sola la primera vez y es obligatoria, como la de la alcaldía (2026-12-17); después se repite desde el menú y se puede cerrar.
    Si el video no carga, se deja seguir: los pasos quedan escritos al lado. Se vuelve a ver desde el menú del usuario (#btn-intro).
-   Los videos los hace trabajoVideoReconstruccion/tools (voz_intro_alcaldia5, voz_planeacion). INTRO_GUIAS[...].frases son los
+   Los videos los hace trabajoVideoReconstruccion/tools (voz_intro_alcaldia6, voz_planeacion2). INTRO_GUIAS[...].frases son los
    tiempos de su linea.json: si se rehace la narración, se actualizan aquí.
    Vista por usuario en localStorage «reco-intro-vista» (lista separada por «|»; «1» = no abrir nunca, para las capturas). */
   const INTRO_CLAVE = 'reco-intro-vista';
   const INTRO_GUIAS = {
     alcalde: {
-      video: 'video/intro_alcaldia.mp4?v=30', poster: 'video/intro_alcaldia.jpg?v=30', dur: 53.4, obligatoria: true,
+      video: 'video/intro_alcaldia.mp4?v=31', poster: 'video/intro_alcaldia.jpg?v=31', dur: 66.8, obligatoria: true,
       titulo: 'Antes de empezar, vea qué debe hacer', aria: 'Copi explica los cinco pasos',
-      frases: [                                           // [inicio, fin, paso, subtítulo]
+      frases: [                                           // [inicio, fin, paso, subtítulo] — voz_intro_alcaldia6 (2026-12-17, con el Top 140)
         [0.60, 4.32, 0, '¡Hola! Soy Copi. En un minuto le muestro qué debe hacer aquí.'],
         [4.77, 12.54, 0, 'La Secretaría de Educación necesita saber cómo van las obras en las sedes de su municipio. Son cinco pasos, en un solo certificado.'],
         [13.29, 19.03, 1, 'Paso uno: diga quién responde: su nombre, su cargo, su teléfono y su correo.'],
         [19.48, 27.09, 2, 'Paso dos: abra cada sede y responda si tiene una obra. Si la tiene, cuente quién aporta, cuánto y en qué va.'],
-        [27.54, 32.31, 3, 'Paso tres: revise los datos de cada rector y corrija los que hayan cambiado.'],
-        [32.76, 37.12, 4, 'Paso cuatro: escriba cuánto costaría reconstruir todas sus sedes.'],
-        [37.87, 44.67, 5, 'Y paso cinco: descargue el certificado, el alcalde lo firma y usted lo carga aquí en PDF. ¡Con eso termina!'],
-        [45.12, 50.96, 6, 'Puede guardar por partes y volver cuando quiera. Si tiene dudas, haga clic en mí. ¡Empecemos!'],
+        [27.54, 40.55, 2, 'Las sedes marcadas «Top 140» las atiende la Gobernación: puede verlas, pero no responderlas. Si una no debería estar ahí, pulse «Solicitar cambio», adjunte la carta del rector y proponga otra sede.'],
+        [41.00, 45.77, 3, 'Paso tres: revise los datos de cada rector y corrija los que hayan cambiado.'],
+        [46.22, 50.58, 4, 'Paso cuatro: escriba cuánto costaría reconstruir todas sus sedes.'],
+        [51.33, 58.13, 5, 'Y paso cinco: descargue el certificado, el alcalde lo firma y usted lo carga aquí en PDF. ¡Con eso termina!'],
+        [58.58, 64.42, 6, 'Puede guardar por partes y volver cuando quiera. Si tiene dudas, haga clic en mí. ¡Empecemos!'],
       ],
       pasos: [
         ['Quién responde', 'Su nombre, su cargo, su teléfono y su correo.'],
-        ['Las sedes', 'Si tiene una obra, diga quién aporta, cuánto y en qué va.'],
+        ['Las sedes', 'Si tiene una obra, diga quién aporta, cuánto y en qué va. Las del Top 140 no se responden.'],
         ['Los rectores', 'Corrija los datos que hayan cambiado.'],
         ['El valor estimado', 'Cuánto costaría reconstruir todas sus sedes.'],
         ['El certificado', 'Descárguelo, el alcalde lo firma y usted lo carga en PDF.'],
       ] },
     planea: {
-      video: 'video/intro_planeacion.mp4?v=30', poster: 'video/intro_planeacion.jpg?v=30', dur: 43.3, obligatoria: true,
+      video: 'video/intro_planeacion.mp4?v=31', poster: 'video/intro_planeacion.jpg?v=31', dur: 52.8, obligatoria: true,
       titulo: 'Copi le muestra la aplicación', aria: 'Copi muestra las pantallas de Planeación',
-      frases: [
+      frases: [                                           // voz_planeacion2 (2026-12-17, con las solicitudes del Top 140)
         [0.60, 5.13, 0, '¡Hola! Soy Copi. En un minuto le muestro cómo seguir la reconstrucción desde aquí.'],
         [5.78, 11.01, 1, 'En Inicio está lo del día: cuántas alcaldías ya certificaron y cuáles van atrasadas.'],
         [11.46, 17.59, 2, 'En Avance por municipio ve en qué va cada alcaldía, y la Lista de llamadas le dice a quién llamar hoy.'],
         [18.04, 23.94, 3, 'En la Tabla del plan puede corregir los datos del plan y de los rectores. Cada cambio queda registrado.'],
-        [24.39, 32.26, 4, 'El Tablero de Caldas muestra todo el departamento: una torre por municipio y un ladrillo por sede. Con un clic baja hasta la sede.'],
-        [33.01, 36.88, 5, 'En Cortes compara el primer corte con el segundo y ve qué cambió.'],
-        [37.33, 40.83, 6, 'Si tiene dudas, haga clic en mí. ¡Manos a la obra!'],
+        [24.39, 33.53, 3, 'Si una alcaldía pide sacar una sede del Top 140, verá un aviso en la Tabla del plan: revise la carta del rector y acepte o rechace el cambio.'],
+        [33.98, 41.85, 4, 'El Tablero de Caldas muestra todo el departamento: una torre por municipio y un ladrillo por sede. Con un clic baja hasta la sede.'],
+        [42.60, 46.47, 5, 'En Cortes compara el primer corte con el segundo y ve qué cambió.'],
+        [46.92, 50.42, 6, 'Si tiene dudas, haga clic en mí. ¡Manos a la obra!'],
       ],
       pasos: [
         ['Inicio', 'Cuántas alcaldías certificaron y cuáles van atrasadas.'],
         ['Avance y llamadas', 'En qué va cada alcaldía y a quién llamar hoy.'],
-        ['Tabla del plan', 'Corrija datos del plan y de los rectores; todo queda registrado.'],
+        ['Tabla del plan', 'Corrija datos del plan y de los rectores; todo queda registrado. Ahí llegan las solicitudes del Top 140.'],
         ['Tablero de Caldas', 'Una torre por municipio y un ladrillo por sede.'],
         ['Cortes', 'Qué cambió entre el primer y el segundo corte.'],
       ] },
