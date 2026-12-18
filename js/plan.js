@@ -96,6 +96,7 @@ const planModulo = (function () {
   <div class="plan-vistas" id="plan-vistas"></div>
   <div class="plan-cambios" id="plan-cambios" role="status" hidden></div>
   <div class="plan-revisar" id="plan-revisar" hidden></div>
+  <div class="plan-t140" id="plan-t140" role="status" hidden></div>
   <div class="plan-detalle">
     <div class="plan-det-tx" id="plan-det" aria-live="off">Cargando la tabla…</div>
     <div class="plan-det-acc">
@@ -173,6 +174,7 @@ const planModulo = (function () {
     S.cargado = true;
     construirTabla();
     actualizarBarraCambios(); actualizarRevisar();
+    if (typeof top140Aviso === 'function') top140Aviso(S.cont, actualizar); // solicitudes del Top 140 (2026-12-17)
     if (cambiadas.length) aviso(`${cambiadas.length === 1 ? 'Una fila con cambio pendiente cambió' : cambiadas.length + ' filas con cambio pendiente cambiaron'} en el servidor (${cambiadas.slice(0, 3).join(', ')}${cambiadas.length > 3 ? '…' : ''}). Revise antes de guardar: si otra persona tocó la misma celda, saldrá como conflicto.`, 'info');
     else if (!silencioso && !primera) aviso('Tabla actualizada.', 'ok');
   }

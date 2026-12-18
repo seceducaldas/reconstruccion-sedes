@@ -274,3 +274,15 @@
 @media (max-width:700px){ .c2-mas > summary, .c2-quitar{ min-height:44px; border-radius:22px; } }
 .c2 .c2-peso input::placeholder{ font-weight:400; font-size:16px; opacity:1; color:var(--c2-tenue); }
 @media (max-width:700px){ .c2 .c2-peso input{ min-height:44px; } }
+
+/* Top 140 (2026-12-17): la sede la maneja la Gobernación; la alcaldía puede pedir sacarla */
+.sg-etiqueta.top{ background:#FBF0CC; color:#6B4E00; border:1px solid #E2C766; }
+.c2-fila.e-top .c2-marca::before{ content:"★"; color:#9C7B0B; }
+.c2-top{ margin:0 0 18px; padding:14px 16px; border-radius:12px; background:#FBF6E4; border-left:4px solid #D8AE23; font-size:15px; }
+.c2-top p{ margin:0 0 8px; } .c2-top p:last-child{ margin:0; }
+.c2-top-acc{ display:flex; flex-wrap:wrap; gap:10px; justify-content:flex-end; margin:14px 0 0; }
+.c2-top-form{ margin:18px 0 0; padding:16px; border:1px solid var(--borde, #E0DDD6); border-radius:12px; }
+.c2-top-form .c2-campo{ margin:0 0 14px; }
+.c2-top-form label{ display:block; font-weight:700; margin:0 0 6px; }
+.c2-top-form .c2-ayuda{ display:block; font-weight:400; font-size:13px; color:var(--c2-tenue, #556060); }
+.c2-top-form textarea, .c2-top-form select, .c2-top-form input[type=file]{ width:100%; min-height:44px; font:inherit; padding:10px; border:1px solid #AFB8B8; border-radius:8px; background:#fff; box-sizing:border-box; }
