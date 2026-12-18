@@ -132,7 +132,6 @@
     if (s > 0) p.push(llmPl(s, 'sede', 'sedes'));
     if (r > 0) p.push(llmPl(r, 'rector', 'rectores'));
     if (m.responsable === false) p.push('quién responde');
-    if (m.valor_estimado === false) p.push('valor estimado');
     return p.length ? p.join(' · ') : 'Generar el certificado';
   }
 

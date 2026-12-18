@@ -260,7 +260,7 @@ body.sin-copi .copi-globo{display:none!important}
     2: ["Paso 2: las sedes",
       `<p>Abra cada sede y diga si hay una obra.</p><ul><li>Si lo registrado está bien, marque <b>«Sí, está bien»</b>. Si no, corríjalo.</li><li>Si la obra ya terminó, marque <b>«Ya fue reconstruida»</b>.</li><li>Si hay obra, escriba qué entidades aportan, cuánto aporta cada una y las fechas.</li></ul><p>Puede guardar a medias y seguir después.</p>`],
     3: ["Paso 3: los rectores", `<p>Revise el nombre, el celular y el correo de cada rector o rectora. Si algo cambió, corríjalo.</p>`],
-    4: ["Paso 4: el valor estimado", `<p>Escriba cuánto costaría reconstruir por completo todas las sedes de su municipio. Lo estima la alcaldía. Se guarda aparte y no se suma al valor de las obras.</p>`],
+    4: ["Paso 4: los valores del municipio (opcional)", `<p>Si los conoce, escriba cuánto invirtió la alcaldía en la reconstrucción de las sedes y cuánto cuesta reconstruirlas en total. Puede dejarlos vacíos y seguir. Se guardan aparte y no se suman al valor de las obras.</p>`],
     5: ["Paso 5: el certificado",
       `<ol><li>Descargue el certificado en Word.</li><li>Copie su contenido al formato oficial de su alcaldía, con las tablas completas y el código de verificación.</li><li>El alcalde lo firma.</li><li>Escanéelo y cárguelo en un solo PDF de hasta 10 MB.</li></ol><p>El Word tal como se descarga <b>no se firma</b>.</p>`]};
   const COPI_AYUDAS = {
@@ -278,7 +278,7 @@ body.sin-copi .copi-globo{display:none!important}
       ["¿Qué muestra la historia?", `<p>Los momentos de la reconstrucción, del sismo a hoy: el censo, los conceptos técnicos, el primer plan, los dos cortes de las alcaldías y las cuadrillas de la Gobernación.</p>`],
       ["¿De dónde salen las cifras?", `<p>Las que guarda el sistema se calculan cada vez que abre la pantalla. Las que vienen de otro documento (el primer plan de 13 sedes y las cuadrillas) dicen debajo de qué fuente salen.</p>`]],
     corte2: [
-      ["¿Cómo certifico mi municipio?", `<p>Son 5 pasos, todos en la misma pantalla:</p><ol><li>Decir quién responde.</li><li>Responder las sedes.</li><li>Confirmar los rectores.</li><li>Escribir el valor estimado.</li><li>Descargar, firmar y cargar el certificado.</li></ol><p>El plazo termina el <b>${COPI_PLAZO}</b>.</p>`],
+      ["¿Cómo certifico mi municipio?", `<p>Son 5 pasos, todos en la misma pantalla:</p><ol><li>Decir quién responde.</li><li>Responder las sedes.</li><li>Confirmar los rectores.</li><li>Escribir los valores del municipio, si los conoce.</li><li>Descargar, firmar y cargar el certificado.</li></ol><p>El plazo termina el <b>${COPI_PLAZO}</b>.</p>`],
       PASO[1], PASO[2], PASO[3], PASO[4], PASO[5],
       ["¿Qué es un donante privado?", `<p>Una empresa, fundación, gremio o persona que aporta a la obra y no es una entidad pública. Por ejemplo, el Comité de Cafeteros. Se registra una sola vez y en las demás sedes solo se elige.</p>`],
       ["¿Se pierde lo que ya escribí?", `<p>No. Lo que guarda queda registrado y lo encuentra al volver. Puede responder unas sedes hoy y las demás después, antes del cierre.</p>`]],

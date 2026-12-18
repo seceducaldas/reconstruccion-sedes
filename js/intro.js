@@ -28,7 +28,7 @@
         ['Quién responde', 'Su nombre, su cargo, su teléfono y su correo.'],
         ['Las sedes', 'Si tiene una obra, diga quién aporta, cuánto y en qué va. Las del Top 140 no se responden.'],
         ['Los rectores', 'Corrija los datos que hayan cambiado.'],
-        ['El valor estimado', 'Cuánto costaría reconstruir todas sus sedes.'],
+        ['Los valores del municipio', 'Opcional: cuánto invirtió la alcaldía y cuánto cuesta reconstruir.'],
         ['El certificado', 'Descárguelo, el alcalde lo firma y usted lo carga en PDF.'],
       ] },
     planea: {

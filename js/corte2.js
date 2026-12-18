@@ -1,7 +1,7 @@
 /* app/js/corte2.js — Corte 2 · Actualización de diciembre: pantalla del alcalde (D-56, D-57, D-63; plan §2.4 y §5.2).
    Script clásico: comparte el ámbito global con los demás. Todos sus nombres llevan el prefijo c2 / C2_.
    Entrada pública: pintarCorte2(contenedor, opciones?)
-     · Alcalde: pintarCorte2(el)                       → cinco pasos en un solo módulo (quién responde, sedes, rectores, valor estimado, certificado).
+     · Alcalde: pintarCorte2(el)                       → cinco pasos en un solo módulo (quién responde, sedes, rectores, valores opcionales, certificado).
      · Interno: pintarCorte2(el, {municipio:'ANSERMA'}) → solo lectura del municipio.
    Desde 2026-12-02 (distribución del SIGE): las sedes son una bandeja y cada una se responde en una ventana (marco.js: ventana, encabezado, ic).
    El menú usa c2PasoActual() y c2AbrirPaso(paso).
@@ -31,7 +31,7 @@
   let c2RecErr = {};        // dane_ie -> errores del servidor
   let c2RecMostrar = {};
   let c2Mu = null;          // borrador de «quién responde» {nombre, cargo, celular, correo}; null = sin cambios
-  let c2Val = null;         // borrador del valor estimado (texto con puntos); null = sin cambios
+  let c2Val = null;         // borrador de los dos valores del municipio {valor_estimado, valor_invertido} (texto con puntos); null = sin cambios
   let c2MuErr = {};         // campo -> mensaje
   let c2Paso = 'sedes';
   let c2Filtro = 'todas';
@@ -212,8 +212,11 @@
   const C2_MU = ['nombre', 'cargo', 'celular', 'correo'];
   const c2MuBase = () => (c2D && c2D.responsable) || { nombre: '', cargo: '', celular: '', correo: '' };
   const c2MuSucio = () => !!c2Mu && C2_MU.some(k => String(c2Mu[k] || '').trim() !== String(c2MuBase()[k] || ''));
-  const c2ValSucio = () => c2Val !== null && c2ParseValor(c2Val) !== ((c2D && c2D.valor_estimado) || null);
-  const c2TodoRespondido = () => !!c2D && !!c2D.responsable && !!c2D.valor_estimado && c2Respondidas() === c2D.sedes.length && c2Confirmadas() === c2D.instituciones.length;
+  const c2ValGuardado = k => (c2D && c2D[k] != null ? c2D[k] : null);
+  const c2ValTxt = k => (c2Val && c2Val[k] !== undefined ? c2Val[k] : c2ValGuardado(k) === null ? '' : c2Num(c2ValGuardado(k)));
+  const c2ValSucio = () => !!c2Val && Object.keys(c2Val).some(k => c2ParseValor(c2Val[k]) !== c2ValGuardado(k));
+  const c2HayValores = D => D.valor_estimado != null || D.valor_invertido != null;
+  const c2TodoRespondido = () => !!c2D && !!c2D.responsable && c2Respondidas() === c2D.sedes.length && c2Confirmadas() === c2D.instituciones.length;
   const c2HayCambios = () => !c2Solo && (c2Pendientes().length > 0 || c2RecPendientes().length > 0 || c2MuSucio() || c2ValSucio());
 
   // Errores a mostrar de una sede: los del servidor y, tras intentar guardar, los de las reglas.
@@ -247,7 +250,7 @@
       if (!g) return;
       Object.keys(g.ed || {}).forEach(dn => { const s = c2Sede(dn); if (s && !s.top140 && (!s.respuesta || c2Firma(dn, g.ed[dn]) !== c2Firma(dn, c2DeRespuesta(s.respuesta, s.corte1)))) { const b = g.ed[dn]; if (b.modo === 'igual') b.modo = 'si'; if (C2_MODOS.includes(b.modo)) c2Ed[dn] = b; } });
       Object.keys(g.rec || {}).forEach(ie => { if ((c2D.instituciones || []).some(i => i.dane_ie === ie)) c2RecEd[ie] = g.rec[ie]; });
-      c2Mu = g.mu || null; c2Val = g.val == null ? null : g.val;
+      c2Mu = g.mu || null; c2Val = g.val == null ? null : typeof g.val === 'string' ? { valor_estimado: g.val } : g.val;
     } catch (e) {}
   }
   function c2AvisarSalida(){
@@ -296,11 +299,11 @@
     menuConteo('corte2', c.etapa === 'cargada' ? '' : c2PasosDe(D).filter(x => !x[1]).length || '', true);
     menuTarjeta(`<b>${p.abierto ? 'Cierra' : 'El plazo cerró'} el ${esc(p.dia)}</b>${p.abierto ? p.falta + ' · ' : ''}${resp} de ${nc} sedes<div class="barra"><i style="width:${nc ? Math.round(100 * resp / nc) : 100}%"></i></div>`);
   }
-  // Pasos de la certificación y si cada uno está hecho, solo con lo que devolvió el servidor. Lo usan el menú y el Inicio.
+  // «valor» es opcional: nunca queda pendiente. Pasos de la certificación y si cada uno está hecho, solo con lo que devolvió el servidor. Lo usan el menú y el Inicio.
   function c2PasosDe(D){
     const c = D.certificacion || {};
     return [['quien', !!D.responsable], ['sedes', D.sedes.every(s => s.respuesta || s.top140)], ['rectores', D.instituciones.every(i => i.confirmado)],
-      ['valor', !!D.valor_estimado], ['cert', c.etapa === 'cargada']];
+      ['valor', true], ['cert', c.etapa === 'cargada']];
   }
   function c2Menu(){
     if (!c2EsAlcalde()) return;
@@ -391,14 +394,14 @@
   // [clave, texto, texto corto para el celular]
   function c2ListaPasos(){
     return [['quien', 'Quién responde', 'Quién'], ['sedes', 'Sedes', 'Sedes'], ['rectores', 'Rectores', 'Rectores'],
-      ['valor', 'Valor estimado', 'Valor'], ['cert', 'Certificado', 'Firma']];
+      ['valor', 'Valores (opcional)', 'Valores'], ['cert', 'Certificado', 'Firma']];
   }
   function c2PasoHecho(p){
     const c = c2Cert();
     if (p === 'sedes') return c2Respondidas() === c2D.sedes.length && !c2Pendientes().length;
     if (p === 'rectores') return c2Confirmadas() === c2D.instituciones.length && !c2RecPendientes().length;
     if (p === 'quien') return !!c2D.responsable && !c2MuSucio();
-    if (p === 'valor') return !!c2D.valor_estimado && !c2ValSucio();
+    if (p === 'valor') return c2HayValores(c2D) && !c2ValSucio();
     return c.etapa === 'cargada';
   }
   function c2PintarPasos(){
@@ -408,7 +411,7 @@
     if (chip){ chip.className = 'c2-chip e-' + et; chip.textContent = etTxt; } // la etapa cambia al guardar, sin repintar el encabezado
     el.innerHTML = '<ol>' + c2ListaPasos().map(([p, t, corto], i) => {
       const hecho = c2PasoHecho(p);
-      return `<li${hecho ? ' class="ok"' : ''}><button type="button" class="c2-paso${c2Paso === p ? ' act' : ''}${hecho ? ' ok' : ''}" data-c2="paso" data-p="${p}"${c2Paso === p ? ' aria-current="step"' : ''} aria-label="Paso ${i + 1}: ${esc(t)}, ${hecho ? 'hecho' : 'pendiente'}">
+      return `<li${hecho ? ' class="ok"' : ''}><button type="button" class="c2-paso${c2Paso === p ? ' act' : ''}${hecho ? ' ok' : ''}" data-c2="paso" data-p="${p}"${c2Paso === p ? ' aria-current="step"' : ''} aria-label="Paso ${i + 1}: ${esc(t)}, ${hecho ? 'hecho' : p === 'valor' ? 'sin llenar' : 'pendiente'}">
         <span class="c2-n" aria-hidden="true">${hecho ? '✓' : i + 1}</span><span class="c2-pt"><span class="l">${esc(t)}</span><span class="c">${esc(corto)}</span></span></button></li>`;
     }).join('') + '</ol>';
     c2PintarFalta();
@@ -421,7 +424,7 @@
      Devuelve { t: título, d: detalle, b: texto del botón, a: atributos del botón, ver: selector que señala Copi, di: lo que dice al señalarlo }. */
   const C2_MU_TXT = { nombre: 'su nombre', cargo: 'su cargo', celular: 'su teléfono', correo: 'su correo' };
   const C2_SEGUIR = { quien: ['Falta decir quién responde.', 'Ir a quién responde'], sedes: ['Faltan sedes por revisar.', 'Ir a las sedes'],
-    rectores: ['Sigue confirmar los rectores.', 'Seguir: los rectores'], valor: ['Sigue el valor estimado.', 'Seguir: el valor'], cert: ['Ya respondió todo. Sigue el certificado.', 'Seguir: el certificado'] };
+    rectores: ['Sigue confirmar los rectores.', 'Seguir: los rectores'], valor: ['Tiene valores sin guardar.', 'Seguir: los valores'], cert: ['Ya respondió todo. Sigue el certificado.', 'Seguir: el certificado'] };
   const c2Y = l => (l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1]);
   function c2Guia(){
     const c = c2Cert(), p = c2Paso, sig = c2PrimerPaso(), mostrar = 'data-c2="mostrar"', corto = t => (t.length > 48 ? t.slice(0, 46).trim() + '…' : t);
@@ -442,9 +445,9 @@
       if (n) return { t: `${n === 1 ? 'Le falta' : 'Le faltan'} ${c2Plural(n, 'rector por confirmar', 'rectores por confirmar')}.`, d: 'Revise el nombre, el celular y el correo. Si algo cambió, corríjalo.', b: 'Mostrarme cuál', a: mostrar, ver: '.c2-ie.e-sin [data-c2="rec-ok"]', di: 'Si los datos están bien, pulse este botón.' };
       if (g) return { t: 'Ya revisó todos los rectores.', d: 'Guarde para terminar este paso.', b: 'Guardar los rectores', a: 'data-c2="guardar-rec"' };
     }
-    if (p === 'valor' && !c2PasoHecho('valor')) return c2ValSucio() && c2ParseValor(c2Val) > 0
-      ? { t: 'Revise el valor en letras.', d: 'Si está bien, guárdelo para seguir.', b: 'Mostrarme dónde', a: mostrar, ver: '[data-mf="valor"] [type=submit]', di: 'Guarde aquí.' }
-      : { t: 'Falta el valor estimado.', d: 'Es lo que costaría reconstruir todas las sedes de su municipio, en pesos.', b: 'Mostrarme dónde', a: mostrar, ver: '#c2m-valor', di: 'Escriba aquí el total, en pesos.' };
+    if (p === 'valor' && c2ValSucio()) return { t: 'Revise los valores en letras.', d: 'Si están bien, guárdelos para seguir.', b: 'Mostrarme dónde', a: mostrar, ver: '[data-mf="valor"] [type=submit]', di: 'Guarde aquí.' };
+    if (p === 'valor' && !c2HayValores(c2D)) return { t: 'Este paso es opcional.', d: 'Si conoce los valores, escríbalos. Si no, puede seguir.', b: C2_SEGUIR[sig][1], a: `data-c2="paso" data-p="${sig}"` };
+    if (p === 'rectores' && sig === 'cert' && !c2HayValores(c2D)) return { t: 'Este paso está listo.', d: 'Sigue un paso opcional: los valores del municipio.', b: C2_SEGUIR.valor[1], a: 'data-c2="paso" data-p="valor"' };
     if (sig !== 'cert' || p !== 'cert'){
       const fp = sig !== 'cert' ? sig : c2MuSucio() ? 'quien' : c2Pendientes().length ? 'sedes' : c2RecPendientes().length ? 'rectores' : c2ValSucio() ? 'valor' : 'cert';
       const hecho = p !== 'cert', x = C2_SEGUIR[fp];
@@ -969,7 +972,7 @@
   // Al responder la última sede: felicita y ofrece el paso que sigue.
   function c2Terminado(){
     const v = c2Ficha.v, sig = c2PrimerPaso(), n = c2D.sedes.length;
-    const T = { quien: ['diga quién responde por la alcaldía.', 'Ir a quién responde'], rectores: ['confirme los datos de los rectores.', 'Seguir: los rectores'], valor: ['escriba el valor estimado.', 'Seguir: el valor estimado'] }[sig] || ['descargue el certificado.', 'Seguir: el certificado'];
+    const T = { quien: ['diga quién responde por la alcaldía.', 'Ir a quién responde'], rectores: ['confirme los datos de los rectores.', 'Seguir: los rectores'] }[sig] || ['descargue el certificado.', 'Seguir: el certificado'];
     v.titulo('Sedes respondidas', c2Cap(c2D.municipio)); v.el.querySelector('.c2-vguia').hidden = true;
     v.cuerpo.innerHTML = `<div class="c2 c2-fin"><div class="c2-fin-copi" aria-hidden="true"></div><h3>¡Listo! Respondió ${n === 1 ? 'su sede' : `las ${c2Num(n)} sedes`}.</h3><p>Lo que sigue: ${T[0]}</p></div>`;
     v.pie.innerHTML = `<span class="flex"></span><div class="c2-pie-b"><button type="button" class="sg-btn sec" data-c2="cerrar-ficha">Volver a la lista</button><button type="button" class="sg-btn prim" data-c2="paso" data-p="${sig}">${T[1]}</button></div>`;
@@ -1049,25 +1052,35 @@
       ${c2Solo ? '' : `<div class="c2-acc"><button type="submit" class="sg-btn prim">${c2D.responsable ? 'Guardar' : 'Guardar y seguir'}</button></div>`}</form>`;
   }
 
-  /* ─── paso 4: valor estimado ─── */
+  /* ─── paso 4: valores del municipio (los dos opcionales, 2026-12-18) ─── */
 
+  const C2_VALORES = [
+    ['valor_invertido', '¿Cuánto es el valor estimado que invirtió la alcaldía en la reconstrucción de las sedes educativas del municipio?'],
+    ['valor_estimado', '¿Cuál es el valor total estimado de lo que cuesta la reconstrucción de las sedes educativas en el municipio?'],
+  ];
   function c2PanelValor(){
-    const v = c2Val !== null ? c2Val : c2D.valor_estimado ? c2Num(c2D.valor_estimado) : '', e = c2MuErr.valor_estimado, n = c2D.sedes.length;
     const rep = c2D.sedes.reduce((s, x) => s + ((x.respuesta && x.respuesta.valor_obra) || 0), 0);
-    if (c2Solo && !c2D.valor_estimado) return '<p class="c2-aviso">La alcaldía todavía no ha escrito el valor estimado.</p>';
-    return `<form class="c2-angosto c2-hoja" data-mf="valor" novalidate><h2>¿Cuánto costaría reconstruir por completo ${n === 1 ? 'la sede' : `las ${c2Num(n)} sedes`} de su municipio?</h2>
-      <p>Es el valor que estima la alcaldía para todas sus sedes juntas. Se guarda aparte: no se suma al valor de las obras.</p>
-      <div class="c2-campo c2-valor"><label for="c2m-valor">Valor estimado total</label><div class="c2-peso"><span aria-hidden="true">$</span><input type="text" inputmode="numeric" id="c2m-valor" data-mu="valor_estimado" value="${esc(v)}" placeholder="Escriba el valor" autocomplete="off"${c2Solo ? ' disabled' : ''}${e ? ' aria-invalid="true" aria-describedby="c2m-e-valor"' : ''}></div>
-        <p class="c2-palabras" id="c2m-palabras" aria-live="polite">${esc(c2EnPalabras(c2ParseValor(v)))}</p>${e ? `<p class="c2-err" role="alert" id="c2m-e-valor">${esc(e)}</p>` : ''}</div>
+    if (c2Solo && !c2HayValores(c2D)) return '<p class="c2-aviso">La alcaldía no ha escrito estos valores. Son opcionales.</p>';
+    const campo = ([k, t]) => { const v = c2ValTxt(k), e = c2MuErr[k];
+      return `<div class="c2-campo c2-valor"><label for="c2m-${k}">${t}</label><div class="c2-peso"><span aria-hidden="true">$</span><input type="text" inputmode="numeric" id="c2m-${k}" data-mu="${k}" value="${esc(v)}" placeholder="Escriba el valor" autocomplete="off"${c2Solo ? ' disabled' : ''}${e ? ` aria-invalid="true" aria-describedby="c2m-e-${k}"` : ''}></div>
+        <p class="c2-palabras" id="c2m-p-${k}" aria-live="polite">${esc(c2EnPalabras(c2ParseValor(v)))}</p>${e ? `<p class="c2-err" role="alert" id="c2m-e-${k}">${esc(e)}</p>` : ''}</div>`; };
+    return `<form class="c2-angosto c2-hoja" data-mf="valor" novalidate><h2>Valores del municipio</h2>
+      <p>Son opcionales: si no los conoce, déjelos vacíos y siga. Se guardan aparte y no se suman al valor de las obras.</p>
+      ${C2_VALORES.map(campo).join('')}
       ${rep ? `<p class="c2-regla">En obras con aportes reportó ${c2Pesos(rep)}.</p>` : ''}
-      ${c2Solo ? '' : `<div class="c2-acc"><button type="submit" class="sg-btn prim">${c2D.valor_estimado ? 'Guardar' : 'Guardar y seguir'}</button></div>`}</form>`;
+      ${c2Solo ? '' : `<div class="c2-acc"><button type="submit" class="sg-btn prim">${c2HayValores(c2D) ? 'Guardar' : 'Guardar y seguir'}</button></div>`}</form>`;
   }
 
   // Guarda uno de los dos formularios. Si era lo que seguía, pasa al paso siguiente.
   async function c2GuardarMunicipio(cual, btn){
-    const datos = { token: sesion.token }, nuevo = cual === 'quien' ? !c2D.responsable : !c2D.valor_estimado;
+    const datos = { token: sesion.token }, nuevo = cual === 'quien' ? !c2D.responsable : !c2HayValores(c2D);
     if (cual === 'quien') datos.responsable = Object.assign({}, c2MuBase(), c2Mu || {});
-    else { const v = c2ParseValor(c2Val !== null ? c2Val : c2D.valor_estimado); datos.valor_estimado = v == null || isNaN(v) ? '' : v; }
+    else {
+      c2MuErr = {};
+      C2_VALORES.forEach(([k]) => { const v = c2ParseValor(c2ValTxt(k)); if (isNaN(v)) c2MuErr[k] = 'Escriba el valor solo con números, por ejemplo 1.500.000.'; datos[k] = v == null ? '' : v; });
+      if (Object.keys(c2MuErr).length){ c2PintarPanel(); const mal = c2Panel().querySelector('[aria-invalid]'); if (mal) mal.focus(); return; }
+      if (!c2ValSucio()){ c2Val = null; c2IrAPaso(c2PrimerPaso()); return; } // nada que guardar: sigue
+    }
     if ((cual === 'quien' ? c2MuSucio() : c2ValSucio()) && !(await c2ConfirmarInvalidar())) return;
     const soltar = ocupar(btn, 'Guardando…');
     let r;
@@ -1083,7 +1096,7 @@
     c2GuardarBorr();
     await c2Releer();
     soltar(); c2Pintar();
-    avisar(cual === 'quien' ? 'Sus datos quedaron guardados.' : 'El valor quedó guardado.', 'ok');
+    avisar(cual === 'quien' ? 'Sus datos quedaron guardados.' : 'Los valores quedaron guardados.', 'ok');
     if (nuevo) c2IrAPaso(c2PrimerPaso());
   }
 
@@ -1103,7 +1116,7 @@
     const formatoOk = !!g && c2FormatoCodigo === g.codigo_verificacion;
     const bloqueo = c2HayCambios() ? `Guarde los cambios de ${c2CambiosTxt()} antes de descargar la certificación.` : (!c2TodoRespondido() ? 'Se habilita cuando complete los pasos anteriores.' : '');
     const fp = c2MuSucio() ? 'quien' : c2Pendientes().length ? 'sedes' : c2RecPendientes().length ? 'rectores' : c2ValSucio() ? 'valor' : c2PrimerPaso();
-    const falta = [fp, { quien: 'Ir a quién responde', sedes: 'Ir a las sedes', rectores: 'Ir a los rectores', valor: 'Ir al valor estimado' }[fp] || 'Continuar'];
+    const falta = [fp, { quien: 'Ir a quién responde', sedes: 'Ir a las sedes', rectores: 'Ir a los rectores', valor: 'Ir a los valores' }[fp] || 'Continuar'];
     return `<div class="c2-angosto">${c.etapa === 'desactualizada' ? '<p class="c2-alerta"><b>La certificación que cargó ya no corresponde a sus respuestas.</b> Descargue el Word de nuevo, pase el contenido a su formato, fírmelo y cargue la nueva.</p>' : ''}
       ${c2Instr(1, !!g, 'Descargar la certificación en Word', g ? `Descargada ${esc(c2FechaHora(g.fecha))} · código ${esc(g.codigo_verificacion)}` : 'La aplicación la arma con sus respuestas', `
         <p>La aplicación arma la certificación en Word con sus respuestas. Es el contenido que debe pasar a su formato: <b>no se firma tal como se descarga.</b></p>
@@ -1372,7 +1385,7 @@
     const el = ev.target;
     if (el.dataset.mu){
       const k = el.dataset.mu, err = el.closest('.c2-campo').querySelector('.c2-err');
-      if (k === 'valor_estimado'){ c2FormatearCampo(el); c2Val = el.value; document.getElementById('c2m-palabras').textContent = c2EnPalabras(c2ParseValor(el.value)); }
+      if (k === 'valor_estimado' || k === 'valor_invertido'){ c2FormatearCampo(el); c2Val = Object.assign({}, c2Val, { [k]: el.value }); document.getElementById('c2m-p-' + k).textContent = c2EnPalabras(c2ParseValor(el.value)); }
       else { c2Mu = c2Mu || Object.assign({}, c2MuBase()); c2Mu[k] = el.value; }
       delete c2MuErr[k]; if (err) err.remove(); el.removeAttribute('aria-invalid');
       c2GuardarBorr(); c2PintarFalta(); return;

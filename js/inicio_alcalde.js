@@ -8,7 +8,7 @@
     ['quien', 'Quién responde', 'Su nombre, su cargo y cómo contactarlo.'],
     ['sedes', 'Sedes', 'Diga si hay obra, quién aporta, cuánto y en qué va.'],
     ['rectores', 'Rectores', 'Revise el nombre, el celular y el correo.'],
-    ['valor', 'Valor estimado', 'Cuánto costaría reconstruir todas sus sedes.'],
+    ['valor', 'Valores del municipio', 'Opcional: cuánto invirtió la alcaldía y cuánto cuesta reconstruir.'],
     ['cert', 'Certificado', 'Descárguelo, el alcalde lo firma y usted lo carga en PDF.'],
   ];
   let inAlGen = 0;
@@ -25,12 +25,13 @@
   // Cuántas cosas faltan, qué pasos están hechos y qué sigue. La frase dice una sola cosa: lo próximo.
   function inAlEstado(D){
     const sedes = D.sedes.filter(s => !s.respuesta && !s.top140).length, ies = D.instituciones.filter(i => !i.confirmado).length, c = D.certificacion || {};
-    const hecho = Object.fromEntries(c2PasosDe(D)), sigue = (INAL_PASOS.find(([p]) => !hecho[p]) || ['cert'])[0];
-    let frase = { quien: 'Empiece por decir quién responde por la alcaldía.', valor: 'Le falta el valor estimado de reconstruir sus sedes.', sedes: sedes === 1 ? 'Le falta 1 sede por responder.' : `Le faltan ${sedes} sedes por responder.`,
+    const hecho = Object.fromEntries(c2PasosDe(D)), sigue = (INAL_PASOS.find(([p]) => !hecho[p] && p !== 'valor') || ['cert'])[0];
+    let frase = { quien: 'Empiece por decir quién responde por la alcaldía.', sedes: sedes === 1 ? 'Le falta 1 sede por responder.' : `Le faltan ${sedes} sedes por responder.`,
       rectores: ies === 1 ? 'Le falta confirmar los datos de 1 rector.' : `Le falta confirmar los datos de ${ies} rectores.`,
       cert: c.generado ? 'Falta que el alcalde firme el certificado y cargarlo en PDF.' : 'Ya respondió todo. Falta descargar el certificado.' }[sigue];
     if (hecho.cert) frase = 'Su municipio está certificado. Hoy no tiene pendientes.';
     else if (c.etapa === 'desactualizada' && !sedes && !ies) frase = 'Cambió respuestas después de cargar su certificación: descargue una nueva, fírmela y cárguela otra vez.';
+    hecho.valor = c2HayValores(D); // opcional: no cuenta como pendiente
     return { hecho, sigue, frase, fin: hecho.cert };
   }
 
@@ -75,7 +76,7 @@
       <div class="ia-cols"><section><h2>Certificación, paso a paso</h2><ol class="ia-lista" id="ia-pasos">${INAL_PASOS.map(([p, t, sub], i) => {
         const ok = E && E.hecho[p], act = E && abierto && !E.fin && E.sigue === p;
         return fila(`data-ir="corte2" data-p="${p}"${act ? ' aria-current="step"' : ''}`, `<span class="ia-n${ok ? ' ok' : ''}" aria-hidden="true">${ok ? '✓' : i + 1}</span>`, t, sub,
-          ok ? '<span class="sg-etiqueta ok">Hecho</span>' : act ? '<span class="sg-etiqueta ambar">Sigue</span>' : '');
+          ok ? '<span class="sg-etiqueta ok">Hecho</span>' : act ? '<span class="sg-etiqueta ambar">Sigue</span>' : p === 'valor' ? '<span class="sg-etiqueta no">Opcional</span>' : '');
       }).join('')}</ol></section>
       <section><h2>Para consultar</h2><ul class="ia-lista">
         ${fila('data-ir="cortes:c1"', ic('historia'), 'Primer corte', '<span id="ia-c1">Lo que respondió su alcaldía entre septiembre y octubre.</span>')}
