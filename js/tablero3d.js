@@ -36,7 +36,7 @@
     interv: { t: 'con obra', lista: f => f._si },
     valor: { t: 'con valor reportado', lista: f => f._val > 0 },
     term: { t: 'terminadas', lista: f => f._est === 'Terminada' },
-    porat: { t: 'por atender (nivel 1 a 4 sin intervención reportada)', lista: f => f._niv >= 1 && f._niv <= 4 && !f._si },
+    porat: { t: 'sin obra reportada (nivel 1 a 4)', lista: f => f._niv >= 1 && f._niv <= 4 && !f._si },
     c2: { t: 'ya respondidas en el corte 2', lista: f => !!f.cambio_c1_c2 && f.cambio_c1_c2 !== 'sin_respuesta_c2' } };
   const TAB3D_ORDEN_FOCOS = ['interv', 'term', 'porat', 'valor', 'c2'];
   /* 2026-12-17 (pedido del usuario): modo VISITANTE (publico.js, #publico). Pide `tableroPublico` sin sesión y no muestra valores,
@@ -95,7 +95,7 @@
   }
   const tab3dHayFiltros = () => TAB3D_FILTROS.some(d => tab3dSel[d.k] && tab3dSel[d.k].size);
   function tab3dAgregar(filas){
-    const g = { n: 0, si: 0, no: 0, snr: 0, valor: 0, nValor: 0, term: 0, niv12: 0, niv14: 0, porAtender: 0, matAfect: 0, c2: 0, estados: {}, quien: {}, cambios: {} };
+    const g = { n: 0, si: 0, no: 0, snr: 0, valor: 0, nValor: 0, term: 0, niv12: 0, niv14: 0, porAtender: 0, matAfect: 0, c2: 0, atendidas: 0, inspeccion: 0, fuera: 0, matFuera: 0, pres: 0, conPres: 0, estados: {}, quien: {}, cambios: {} };
     filas.forEach(f => {
       g.n++; if (f._si) g.si++; else if (f._est === 'Sin intervención') g.no++; else g.snr++;
       if (f._val){ g.valor += f._val; g.nValor++; }
@@ -103,6 +103,10 @@
       if (f._niv >= 1 && f._niv <= 2) g.niv12++;
       if (f._niv >= 1 && f._niv <= 4){ g.niv14++; g.matAfect += f._mat; if (!f._si) g.porAtender++; }
       if (f.cambio_c1_c2 && f.cambio_c1_c2 !== 'sin_respuesta_c2') g.c2++;
+      // Las mismas definiciones del tablero del jefe (2026-12-18)
+      if (/^(INTERVENIDAS|RECONSTRUCCI)/.test(f.plan_accion || '')) g.atendidas++; else if (/^REALIZAR INSPECCI/.test(f.plan_accion || '')) g.inspeccion++;
+      if (f.modalidad && !/^Presencial 100/.test(f.modalidad)){ g.fuera++; g.matFuera += f._mat; }
+      if (f.presupuesto_gob != null){ g.conPres++; g.pres += Number(f.presupuesto_gob) || 0; }
       g.estados[f._est] = (g.estados[f._est] || 0) + 1;
       if (f._si){ const q = f.quien || 'Sin dato'; g.quien[q] = (g.quien[q] || 0) + 1; }
       const c = f.cambio_c1_c2 || 'sin_respuesta_c2'; g.cambios[c] = (g.cambios[c] || 0) + 1;
@@ -117,7 +121,7 @@
     const s = tab3dSel.municipio;
     return tab3dAgregados.filter(a => sinFiltroMuni || !s || !s.size || [...s].some(v => tab3dNorm(v) === tab3dNorm(a.municipio)));
   }
-  const TAB3D_SUMAS = ['n', 'si', 'no', 'snr', 'valor', 'nValor', 'term', 'niv12', 'niv14', 'porAtender', 'matAfect', 'c2'];
+  const TAB3D_SUMAS = ['n', 'si', 'no', 'snr', 'valor', 'nValor', 'term', 'niv12', 'niv14', 'porAtender', 'matAfect', 'c2', 'atendidas', 'inspeccion', 'fuera', 'matFuera'];
   function tab3dSumarG(g, aggs){
     const out = Object.assign({}, g, { estados: Object.assign({}, g.estados), quien: Object.assign({}, g.quien), cambios: Object.assign({}, g.cambios) });
     aggs.forEach(a => {
@@ -239,6 +243,7 @@
     <p class="tab3d-hero-nota"><span class="tab3d-clave-copi" id="tab3d-clave-copi" aria-hidden="true"></span><span id="tab3d-hero-nota"></span></p>
     <div class="tab3d-kpis" id="tab3d-kpis" role="group" aria-label="Cifras principales: toque una para verla en el mapa y en la lista"></div>
   </section>
+  ${tab3dPublico ? '' : '<section class="tab3d-card tab3d-plan" id="tab3d-plan" aria-labelledby="tab3d-plan-t"></section>'}
   <section class="tab3d-filtros" aria-label="Segmentadores: filtran todo el tablero a la vez">
     <div class="tab3d-fgrid" id="tab3d-filtros"></div>
     <div class="tab3d-frase-f"><p id="tab3d-frase" class="tab3d-frase" role="status"></p><button type="button" class="tab3d-btn" data-k="quitar" id="tab3d-quitar">Quitar filtros</button></div>
@@ -329,7 +334,7 @@
     tab3dAggMapa = tab3dAgregarPorMuni(tab3dFiltrar('municipio'), true);
     if (datosNuevos || !Object.keys(tab3dNombres).length) tab3dActualizarNombres();
     tab3dPintarFiltros();
-    tab3dPintarKpis(!!animar && !quieto);
+    tab3dPintarKpis(!!animar && !quieto); tab3dPintarPlan();
     tab3dEscenaAvance(tab3dGTot);
     tab3dPintarClave();
     tab3dPintarLista();
@@ -394,6 +399,20 @@
     tab3dRender(true, false);
   }
 
+  /* Avance del plan (2026-12-18): las cifras que muestra el tablero del jefe, con sus mismas definiciones. Salen de la tabla del
+     plan. Los totales de otros municipios de un servidor anterior no las traen: entonces no se muestran. */
+  function tab3dPintarPlan(){
+    const el = tab3dQ('plan'); if (!el) return;
+    const g = tab3dGTot, listo = g.n && tab3dAggsActivos(false).every(a => a.atendidas != null); el.hidden = !listo; if (!listo) return;
+    const deben = g.atendidas + g.inspeccion;
+    const K = [['Atendidas', tab3dEnt(g.atendidas), 'intervenidas o en reconstrucción'], ['Por atender', tab3dEnt(g.inspeccion), 'esperan inspección, estudios y diseños'],
+      ['Cobertura', deben ? tab3dPct(g.atendidas, deben) + ' %' : '—', `de las ${tab3dEnt(deben)} que necesitan atención`],
+      ['En riesgo grave', tab3dEnt(g.niv12), 'sedes de nivel 1 y 2'], ['Fuera de su aula', tab3dEnt(g.fuera), `sedes · ${tab3dEnt(g.matFuera)} estudiantes`]];
+    if (g.conPres) K.push(['Presupuesto Gobernación', tab3dMillones(g.pres), 'costo directo de las cuadrillas']);
+    el.innerHTML = `<div class="tab3d-plan-c"><h3 class="tab3d-h3" id="tab3d-plan-t">Avance del plan</h3><p>Según la tabla del plan. Las cifras de arriba son lo que reportan las alcaldías.</p></div>
+      <dl class="tab3d-plan-k">${K.map(k => `<div><dt>${esc(k[0])}</dt><dd><b>${esc(k[1])}</b><span>${esc(k[2])}</span></dd></div>`).join('')}</dl>`;
+  }
+
   /* Cifras grandes. Cada una dice sobre qué conjunto se cuenta. */
   function tab3dPintarKpis(animar){
     const g = tab3dGTot, n = g.n;
@@ -401,7 +420,7 @@
     const K = [
       { fo: 'interv', t: 'Sedes con obra', n: g.si, f: tab3dEnt(g.si), s: `de ${tab3dEnt(n)} sedes (${tab3dPct(g.si, n)} %)` },
       { fo: 'term', t: 'Terminadas', n: g.term, f: tab3dEnt(g.term), s: `de ${tab3dEnt(g.si)} sedes con obra` },
-      { fo: 'porat', t: 'Por atender', n: g.porAtender, f: tab3dEnt(g.porAtender), s: `de ${tab3dEnt(g.niv14)} sedes de nivel 1 a 4` },
+      { fo: 'porat', t: 'Sin obra reportada', n: g.porAtender, f: tab3dEnt(g.porAtender), s: `de ${tab3dEnt(g.niv14)} sedes de nivel 1 a 4` },
       { fo: 'valor', t: 'Valor reportado', n: g.valor, f: tab3dMillones(g.valor), tip: tab3dMoneda(g.valor), s: `en ${tab3dEnt(g.nValor)} de ${tab3dEnt(g.si)} sedes con obra`, dinero: true },
       { fo: 'c2', t: 'Alcaldías que certificaron', n: cargadas, f: String(cargadas), s: `de ${munisF.length} · ${tab3dEnt(g.c2)} sedes ya respondidas` } ].filter(k => !(tab3dPublico && k.dinero));
     tab3dQ('kpis').innerHTML = K.map((k, i) => `<button type="button" class="tab3d-kpi" style="--i:${i}" data-foco="${k.fo}" aria-pressed="${tab3dFoco === k.fo}"${k.tip ? ` data-tip="${esc(k.tip)}"` : ''}>
@@ -434,7 +453,7 @@
     const el = tab3dQ('clave-l'); if (!el || !tab3dGTot) return;
     const g = tab3dGTot, fr = [];
     const ks = Object.keys(tab3dAggMapa).filter(k => !tab3dMuniFiltrado(k) && tab3dAggMapa[k].porAtender > 0).sort((a, b) => tab3dAggMapa[b].porAtender - tab3dAggMapa[a].porAtender);
-    if (ks.length) fr.push(`${tab3dAggMapa[ks[0]].nombre} es el municipio con más sedes por atender: ${tab3dEnt(tab3dAggMapa[ks[0]].porAtender)} de nivel 1 a 4 sin intervención reportada.`);
+    if (ks.length) fr.push(`${tab3dAggMapa[ks[0]].nombre} es el municipio con más sedes sin obra reportada: ${tab3dEnt(tab3dAggMapa[ks[0]].porAtender)} de nivel 1 a 4.`);
     else if (g.niv14) fr.push('Todas las sedes de nivel 1 a 4 tienen una intervención reportada.');
     const { munisF, cargadas } = tab3dCorte2(), ci = tab3dMeta.cierre ? new Date(tab3dMeta.cierre) : null;
     if (munisF.length) fr.push(`${cargadas} de ${munisF.length} alcaldías ya cargaron su certificado${ci && ci > new Date() ? `, que cierra el ${ci.toLocaleDateString('es-CO', { day: 'numeric', month: 'long', timeZone: 'America/Bogota' })}` : ''}.`);
@@ -532,8 +551,8 @@
     const k = tab3dFoco || 'interv', n = { interv: d.si, term: d.term, porat: d.porAtender, valor: d.valor, c2: d.c2 }[k], de = { interv: d.n, term: d.si, porat: d.niv14, valor: 0, c2: d.n }[k];
     return { n, de, tx: k === 'valor' ? (n ? tab3dMillones(n) : '—') : `${tab3dEnt(n)} <small>de ${tab3dEnt(de)}</small>`, corto: k === 'valor' ? (n ? tab3dMillones(n) : '') : tab3dEnt(n) };
   }
-  const TAB3D_MCHIP = { interv: 'Con obra', term: 'Terminadas', porat: 'Por atender', valor: 'Valor', c2: 'Segundo corte' };
-  const TAB3D_MAPA_TX = { interv: 'sedes con obra', term: 'obras terminadas', porat: 'sedes por atender', valor: 'valor reportado', c2: 'sedes ya respondidas en el segundo corte' };
+  const TAB3D_MCHIP = { interv: 'Con obra', term: 'Terminadas', porat: 'Sin obra', valor: 'Valor', c2: 'Segundo corte' };
+  const TAB3D_MAPA_TX = { interv: 'sedes con obra', term: 'obras terminadas', porat: 'sedes sin obra reportada', valor: 'valor reportado', c2: 'sedes ya respondidas en el segundo corte' };
   // Un ladrillo por sede, con los colores del muro. De los otros municipios (vista del alcalde) solo hay totales.
   function tab3dLadrillos(){
     const por = {}, F = tab3dFoco ? TAB3D_FOCOS[tab3dFoco].lista : null, orden = e => TAB3D_MURO.indexOf(e), obra = e => orden(e) < 5;
@@ -623,7 +642,7 @@
     return cab + `<p class="tab3d-mgran"><b>${tab3dEnt(d.si)}</b> de ${tab3dEnt(d.n)} sedes con obra</p>${tab3dTira(d)}
       <ul class="tab3d-mest">${TAB3D_MURO.filter(s => d.estados[s]).map(s => `<li><i class="tab3d-c-${tab3dClaseEstado(s)}"></i>${esc(s)}<b>${d.estados[s]}</b></li>`).join('')}</ul>
       ${suyo ? `<h4 class="tab3d-mt">Instituciones educativas <span>${ies.length}</span></h4><div class="tab3d-ies">${ies.map(x => `<button type="button" class="tab3d-mfila" data-ie="${esc(x.k)}"><b>${esc(x.t)}</b><span class="tab3d-mn"><small>${tab3dSedes(x.sedes.length)}</small></span>${tab3dTiraDe(x.sedes)}</button>`).join('')}</div>` : '<p class="tab3d-vacio tab3d-solo">De los otros municipios solo se muestran los totales.</p>'}
-      <dl class="tab3d-mdl"><div><dt>Por atender</dt><dd>${tab3dEnt(d.porAtender)} <small>de ${tab3dEnt(d.niv14)} de nivel 1 a 4</small></dd></div>
+      <dl class="tab3d-mdl"><div><dt>Sin obra reportada</dt><dd>${tab3dEnt(d.porAtender)} <small>de ${tab3dEnt(d.niv14)} de nivel 1 a 4</small></dd></div>
         ${tab3dPublico || !tab3dFilas.some(f => f._m === clave) && tab3dPublicas.length ? '' : `<div><dt>Valor reportado</dt><dd title="${esc(tab3dMoneda(d.valor))}">${d.valor ? tab3dMillones(d.valor) : '—'}</dd></div>`}${e ? `<div><dt>Segundo corte</dt><dd>${esc(e.t)}</dd></div>` : ''}</dl>
       <div class="tab3d-mac"><button type="button" class="tab3d-btn" data-solo="${esc(clave)}">${solo ? 'Quitar el filtro' : 'Filtrar todo el tablero'}</button></div>`;
   }
@@ -640,5 +659,5 @@
   function tab3dPintarPie(){
     const pub = tab3dPublico ? `<p><b>Reportado por las alcaldías.</b> Corte de los datos: ${esc(tab3dMeta.generado ? new Date(tab3dMeta.generado).toLocaleString('es-CO', { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—')}; las cifras cambian a medida que las alcaldías reportan.</p>` : '';
     tab3dQ('pie').innerHTML = pub + `<p><b>Universo:</b> ${esc(tab3dMeta.universo || 'Esperando los datos…')}</p>
-      <p>Por atender = sedes de nivel 1 a 4 sin intervención reportada.${tab3dPublico ? '' : ' Matrícula afectada = matrícula de las sedes de nivel 1 a 4.'} Por cada sede se usa la respuesta vigente: la del corte 2 si ya respondió; si no, la del corte 1. Datos agregados, sin datos personales.${tab3dAgregados.length ? ' De los otros municipios se muestra lo mismo que ve el público: sin valores en pesos.' : ''}${tab3dMeta.cierre ? ' El corte 2 cierra el ' + esc(String(tab3dMeta.cierre).slice(0, 10)) + '.' : ''}</p>`;
+      <p>Sin obra reportada = sedes de nivel 1 a 4 en las que la alcaldía no reporta intervención.${tab3dPublico ? '' : ' Las cifras de «Avance del plan» salen del plan de acción de cada sede (tabla del plan): no cambian con las respuestas de las alcaldías, sino cuando la Secretaría actualiza el plan.'}${tab3dPublico ? '' : ' Matrícula afectada = matrícula de las sedes de nivel 1 a 4.'} Por cada sede se usa la respuesta vigente: la del corte 2 si ya respondió; si no, la del corte 1. Datos agregados, sin datos personales.${tab3dAgregados.length ? ' De los otros municipios se muestra lo mismo que ve el público: sin valores en pesos.' : ''}${tab3dMeta.cierre ? ' El corte 2 cierra el ' + esc(String(tab3dMeta.cierre).slice(0, 10)) + '.' : ''}</p>`;
   }

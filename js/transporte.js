@@ -21,7 +21,7 @@
     'volcarCarga', 'guardarConfirmaciones', 'generarCertificado', 'subirCertificado',
     // Plan del 2026-11-30. Lectura: tabla, historial, cortes y tablero. Idempotentes: guardar lo mismo no crea filas
     // (guardarCorte2, guardarCambiosPlan), generar con lo mismo devuelve la misma certificación y el mismo PDF no se carga dos veces.
-    'listarPlan', 'historialPlan', 'resumenCorte1', 'tableroPlan', 'listarCorte2', 'avanceCorte2', 'descargarCertificado2',
+    'listarPlan', 'hojaTablero', 'historialPlan', 'resumenCorte1', 'tableroPlan', 'listarCorte2', 'avanceCorte2', 'descargarCertificado2',
     'guardarCorte2', 'guardarCambiosPlan', 'generarCertificado2', 'subirCertificado2',
     // Ideas 9.4 a 9.6 (2026-12-09): solo lectura. registrarLlamada y guardarCifrasOficio no: repetirlas crea otra fila.
     'listaLlamadas', 'cifrasOficio', 'resumenLunes']);

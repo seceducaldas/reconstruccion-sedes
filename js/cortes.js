@@ -97,7 +97,7 @@
     const filas = ctD.tab.filas, mio = !ctInterno() && (ctD.tab.municipios || []).find(m => filas[0] && m.municipio === filas[0].municipio);
     return { k: 'c2', t: ctSumar(filas.map(ctResp2)), mio,
       munis: ((ctD.av && ctD.av.municipios) || []).map(m => { const c = m.certificado;
-        return { municipio: m.municipio, sedes: m.sedes, resp: m.respondidas, fecha: c && c.fecha, cert: c || null, codigo: '', alcalde: m.alcalde || '', p: av2Paso(m).p, entrega: null }; }) };
+        return { municipio: m.municipio, sedes: av2ACargo(m), resp: av2Hechas(m), fecha: c && c.fecha, cert: c || null, codigo: '', alcalde: m.alcalde || '', p: av2Paso(m).p, entrega: null }; }) };
   }
 
   /* Lo respondido en el primer corte, por DANE: la Secretaría lo tiene en CONF y la alcaldía en «propio». */
@@ -163,8 +163,8 @@
 
   function ctCorteHtml(C){
     const c1 = C.k === 'c1', t = C.t, suyo = !ctInterno(), nMun = C.munis.length, cert = C.munis.filter(m => m.p === 'car').length;
-    const abierto = !c1 && ctAbiertoC2(), hay = t.si + t.no;
-    const cifras = (c1 ? ctCifra(t.sedes, suyo && ctAmbito === 'muni' ? 'sedes de su municipio' : `sedes de ${ctNum(nMun)} municipios`) : ctCifra(hay, 'sedes respondidas', abierto ? 'hasta hoy' : '', t.sedes)) +
+    const abierto = !c1 && ctAbiertoC2(), hay = t.si + t.no, propias = c1 ? [] : ctD.tab.filas.filter(f => !/TOP 140/.test(f.clasificacion || '')); // las del Top 140 no las responde la alcaldía
+    const cifras = (c1 ? ctCifra(t.sedes, suyo && ctAmbito === 'muni' ? 'sedes de su municipio' : `sedes de ${ctNum(nMun)} municipios`) : ctCifra(propias.filter(ctResp2).length, 'sedes respondidas', propias.length < t.sedes ? 'sin las del Top 140' : abierto ? 'hasta hoy' : '', propias.length)) +
       ctCifra(t.si, 'con intervención', 'terminada o en proceso') + ctCifra(t.no, 'sin intervención') + (suyo ? '' : ctCifra(cert, 'alcaldías certificaron', 'con el PDF firmado cargado', nMun));
     const aviso = abierto ? `<div class="ct-aviso"><p><b>Este corte está abierto.</b> Las cifras cambian cada vez que una alcaldía guarda una respuesta.</p>
         ${suyo ? '<button type="button" class="sg-btn prim" data-ct-ir="corte2">Ir a la certificación</button>' : '<button type="button" class="sg-btn sec" data-ct-ir="avance2">Ver a quién le falta</button>'}</div>` : '';

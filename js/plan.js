@@ -85,6 +85,7 @@ const planModulo = (function () {
 <section class="plan-root${S.pc ? ' plan-root-pc' : ''}" aria-label="Tabla del plan">
   ${encabezado({ icono: 'tabla', titulo: 'Tabla del plan', acciones: `<button type="button" class="plan-btn" id="plan-b-act">Actualizar</button>
       <button type="button" class="plan-btn" id="plan-b-exp">Exportar a Excel</button>
+      <button type="button" class="plan-btn" id="plan-b-tab" hidden>Exportar para el tablero</button>
       <button type="button" class="plan-btn" id="plan-b-pc" aria-pressed="false">Pantalla completa</button>` })}
   <div class="plan-filtros">
     <label class="plan-busca"><span class="plan-sr">Buscar en toda la tabla</span>
@@ -117,11 +118,12 @@ const planModulo = (function () {
     const d = S.dom = { raiz: c.querySelector('.plan-root'), caja: c.querySelector('#plan-caja'), cont: c.querySelector('#plan-cont'),
       chips: c.querySelector('#plan-chips'), cambios: c.querySelector('#plan-cambios'), revisar: c.querySelector('#plan-revisar'),
       det: c.querySelector('#plan-det'), err: c.querySelector('#plan-err'), lado: c.querySelector('#plan-lado'), pie: c.querySelector('#plan-pie'),
-      bAct: c.querySelector('#plan-b-act'), bExp: c.querySelector('#plan-b-exp'), bQuitar: c.querySelector('#plan-b-quitar'), bPC: c.querySelector('#plan-b-pc'),
+      bAct: c.querySelector('#plan-b-act'), bExp: c.querySelector('#plan-b-exp'), bTab: c.querySelector('#plan-b-tab'), bQuitar: c.querySelector('#plan-b-quitar'), bPC: c.querySelector('#plan-b-pc'),
       vistas: c.querySelector('#plan-vistas'), bFicha: c.querySelector('#plan-b-ficha'), bAbajo: c.querySelector('#plan-b-abajo'),
       bEdit: c.querySelector('#plan-b-edit'), bHist: c.querySelector('#plan-b-hist'), bFiltro: c.querySelector('#plan-b-filtro'), busca: c.querySelector('#plan-busca') };
     d.bAct.onclick = () => actualizar(false);
     d.bExp.onclick = () => exportarXlsx(d.bExp);
+    d.bTab.onclick = () => exportarTablero(d.bTab);
     d.bQuitar.onclick = quitarFiltros;
     d.bPC.onclick = () => (S.pc ? salirPC() : entrarPC());
     d.bEdit.onclick = () => { if (S.view.length) iniciarEdicion(S.act.r, S.act.c, null); };
@@ -188,9 +190,10 @@ const planModulo = (function () {
       if (S.anchos[c.clave] == null) S.anchos[c.clave] = anchoIni(c);
       if (c.clave === 'autorizado') c.editable = false; // decisión 1 (2026-12-10): solo se cambia desde Autorizar, aunque un servidor viejo diga lo contrario
       c.msg = c.clave === 'autorizado' ? (VER_AUTORIZACION ? 'Se cambia en Autorizar' : 'Por ahora solo se consulta') : c.editable ? '' : (c.grupo === 'rec' ? 'Se cambia solo con la recolección del alcalde'
-        : c.grupo === 'ident' ? 'Sale de la base maestra' : 'Su perfil solo permite consultar esta columna');
+        : c.grupo === 'ident' ? 'Sale de la base maestra' : /_final$/.test(c.clave) ? 'Se calcula sola con la cuadrilla, el nivel y lo que reporta la alcaldía' : c.grupo === 'prio' ? 'Viene de la priorización del 17 de diciembre de 2026' : 'Su perfil solo permite consultar esta columna');
     });
     S.hayEditables = v.some(c => c.editable);
+    S.dom.bTab.hidden = !colT('x_puesto'); // solo la Secretaría y cuando el servidor ya tiene las columnas del Excel del jefe
     Object.keys(S.filtros).forEach(k => { if (!v.some(c => c.clave === k)) delete S.filtros[k]; });
     if (S.orden && !v.some(c => c.clave === S.orden.clave)) S.orden = null;
     aplicarVista();
@@ -526,6 +529,7 @@ const planModulo = (function () {
     }
     if (col.tipo === 'numero' || col.tipo === 'dinero') {
       if (t === '') return { v: '' };
+      if (col.clave === 'x_presupuesto') { if (norm(t) === 'presupuesto no encontrado') return { v: 'Presupuesto no encontrado' }; t = t.replace(/[$\s]/g, ''); }
       const n = Number(t.replace(/\./g, '').replace(',', '.'));
       return isFinite(n) ? { v: n } : { e: 'Escriba un número.' };
     }
@@ -883,6 +887,7 @@ const planModulo = (function () {
     { id: 'infra', t: 'Infraestructura', cols: ['municipio', 'matricula', 'nivel_afectacion', 'modalidad_actual', 'plan_accion', 'clasificacion_atencion', 'puesto_municipio'] },
     { id: 'autoriza', t: 'Autorizaciones', cols: ['municipio', 'institucion', 'autorizado', 'nivel_afectacion', 'modalidad_actual', 'rector_*'] },
     { id: 'obra', t: 'Plan de obra', cols: ['municipio', 'plan_accion', 'rec_*'] },
+    { id: 'gob', t: 'Gobernación y prioridad', cols: ['municipio', 'plan_accion', 'x_*'] }, // 2026-12-18: columnas del Excel del jefe
     { id: 'todas', t: 'Todas las columnas' }].filter(v => VER_AUTORIZACION || v.id !== 'autoriza'); // D-77
   // el ancho del servidor, pero nunca menos que la palabra más larga del título
   /* el título cabe en dos líneas: se busca el corte que deja la línea más larga lo más corta posible */
@@ -945,7 +950,7 @@ const planModulo = (function () {
     const foco = d.contains(document.activeElement) ? document.activeElement.dataset.k : '', x = d.scrollLeft, n = { ojo: 0, falta: 0 };
     S.rows.forEach(r => { const a = Object.values(senales(r)); Object.keys(n).forEach(t => { if (a.some(s => s.t === t)) n[t]++; }); });
     const b = (k, t, p, extra) => `<button type="button" class="plan-btn plan-btn-mini${extra || ''}" data-k="${k}"${p == null ? ' aria-haspopup="dialog"' : ` aria-pressed="${p}"`}>${t}</button>`;
-    d.innerHTML = `<div class="plan-vs" role="group" aria-label="Columnas que se muestran">${VISTAS.filter(v => !v.cols || colsVista(v).length).map(v => b('v:' + v.id, v.t, S.vista === v.id)).join('')}</div>
+    d.innerHTML = `<div class="plan-vs" role="group" aria-label="Columnas que se muestran">${VISTAS.filter(v => v.id === 'gob' ? colT('x_puesto') : !v.cols || colsVista(v).length).map(v => b('v:' + v.id, v.t, S.vista === v.id)).join('')}</div>
       <div class="plan-vs" role="group" aria-label="Señales y filtros">${Object.keys(n).filter(t => n[t] || S.senal === t).map(t => b('s:' + t, `${SENALES[t]} (${n[t]})`, S.senal === t, ' plan-sn-' + t)).join('')}${b('g', 'Filtros guardados', null)}</div>`;
     d.scrollLeft = x;
     d.querySelectorAll('[data-k]').forEach(e => { e.onclick = () => { const [q, id] = e.dataset.k.split(':');
@@ -1241,6 +1246,39 @@ const planModulo = (function () {
       } catch (e) { aviso('No se pudo armar el archivo de Excel: ' + ((e && e.message) || e), 'error'); }
       finally { fin(); }
     }, 30);
+  }
+
+  /* La misma hoja «Las 975 sedes» que lee el tablero del jefe: 34 columnas, encabezado en la fila 5. La arma el servidor con lo
+     guardado (backend/HojaTablero.gs); aquí solo se vuelve archivo. Es el respaldo de la hoja de Google que se actualiza sola. */
+  async function exportarTablero(btn) {
+    if (S.pend.size) { aviso('Tiene cambios sin guardar. Guárdelos o deséchelos antes de exportar: este archivo sale con lo guardado.', 'error'); return; }
+    const fin = ocuparBtn(btn, 'Preparando…');
+    try {
+      const r = await backend('hojaTablero', { token: token() });
+      if (!r || !r.ok) { aviso((r && r.error) || 'No se pudo preparar el archivo.', 'error'); return; }
+      const nc = r.columnas.length, ns = 'http://schemas.openxmlformats.org/', rel = ns + 'officeDocument/2006/relationships', xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+      const cab = ['LAS 975 SEDES: PRIORIZACIÓN, LOTE 1, ATENDIDAS Y NO INCLUIDAS', 'Exportada de la aplicación de reconstrucción de sedes. Los cambios se hacen en la aplicación.',
+        'Fecha de corte: ' + fechaHora(r.generado), 'Universo: sedes oficiales, activas y con matrícula de los 26 municipios no certificados de Caldas (sin Manizales)'];
+      let sd = cab.map((t, i) => `<row r="${i + 1}">${celdaTx('A' + (i + 1), t, i ? 0 : 1)}</row>`).join('') + `<row r="5" ht="48" customHeight="1">${r.columnas.map((t, i) => celdaTx(refCol(i) + '5', t, 2)).join('')}</row>`;
+      r.filas.forEach((f, j) => {
+        const n = j + 6;
+        sd += `<row r="${n}">${f.map((v, i) => (r.numericas[i] && v !== '' && isFinite(Number(v)) ? `<c r="${refCol(i) + n}"${r.columnas[i].startsWith('Código') ? ' s="3"' : ''}><v>${Number(v)}</v></c>` : celdaTx(refCol(i) + n, v))).join('')}</row>`;
+      });
+      const anchos = r.columnas.map((t, i) => `<col min="${i + 1}" max="${i + 1}" width="${r.numericas[i] ? 16 : 26}" customWidth="1"/>`).join(''), tipo = 'application/vnd.openxmlformats-officedocument.spreadsheetml.';
+      const blob = zipStore([
+        { nombre: '[Content_Types].xml', texto: `${xml}<Types xmlns="${ns}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${tipo}sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${tipo}worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${tipo}styles+xml"/></Types>` },
+        { nombre: '_rels/.rels', texto: `${xml}<Relationships xmlns="${ns}package/2006/relationships"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>` },
+        { nombre: 'xl/workbook.xml', texto: `${xml}<workbook xmlns="${ns}spreadsheetml/2006/main" xmlns:r="${rel}"><sheets><sheet name="${xe(r.hoja)}" sheetId="1" r:id="rId1"/></sheets></workbook>` },
+        { nombre: 'xl/_rels/workbook.xml.rels', texto: `${xml}<Relationships xmlns="${ns}package/2006/relationships"><Relationship Id="rId1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${rel}/styles" Target="styles.xml"/></Relationships>` },
+        { nombre: 'xl/styles.xml', texto: `${xml}<styleSheet xmlns="${ns}spreadsheetml/2006/main"><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF12392B"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="2" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="1" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>` },
+        { nombre: 'xl/worksheets/sheet1.xml', texto: `${xml}<worksheet xmlns="${ns}spreadsheetml/2006/main"><dimension ref="A1:${refCol(nc - 1)}${r.filas.length + 5}"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="5" topLeftCell="A6" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${anchos}</cols><sheetData>${sd}</sheetData><autoFilter ref="A5:${refCol(nc - 1)}${r.filas.length + 5}"/></worksheet>` },
+      ]);
+      const url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = `las_975_sedes_tablero_${hoyISO()}.xlsx`; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      aviso(`Se exportó la hoja «${r.hoja}» con ${r.filas.length} sedes. No lleva nombre, celular ni correo de los rectores.`, 'ok');
+    } catch (e) { aviso('No se pudo preparar el archivo: ' + ((e && e.message) || e), 'error'); }
+    finally { fin(); }
   }
 
   return { pintar, hayCambios, salirPC: () => { if (S) salirPC(); else document.body.classList.remove('plan-pc'); }, _estado: () => S };

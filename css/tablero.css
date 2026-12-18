@@ -211,3 +211,11 @@ button.tab3d-kpi:focus-visible{ outline-offset:-3px; border-radius:0; }
 @media (prefers-reduced-transparency:reduce){
   .tab3d:not([data-tema="claro"]) :is(.tab3d-card,.tab3d-kpis,.tab3d-fd summary,.tab3d-opts){background:var(--t3d-panel);-webkit-backdrop-filter:none;backdrop-filter:none}
 }
+
+/* Avance del plan (2026-12-18): las cifras del tablero del jefe */
+.tab3d-plan{ display:grid; grid-template-columns:minmax(0,230px) minmax(0,1fr); gap:14px 24px; align-items:center; } .tab3d-plan[hidden]{ display:none; }
+.tab3d-plan-c p{ margin:4px 0 0; font-size:13px; line-height:1.4; color:var(--t3d-mut); }
+.tab3d-plan-k{ margin:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(132px,1fr)); gap:14px 18px; }
+.tab3d-plan-k>div{ min-width:0; } .tab3d-plan-k dt{ font-size:13.5px; font-weight:650; } .tab3d-plan-k dd{ margin:2px 0 0; }
+.tab3d-plan-k b{ display:block; font-size:clamp(22px,2vw,28px); line-height:1.15; font-variant-numeric:lining-nums tabular-nums; overflow-wrap:anywhere; } .tab3d-plan-k dd span{ display:block; margin-top:2px; font-size:12.5px; line-height:1.35; color:var(--t3d-mut); }
+@media (max-width:860px){ .tab3d-plan{ grid-template-columns:minmax(0,1fr); } .tab3d-plan-k{ grid-template-columns:repeat(2,minmax(0,1fr)); } }

@@ -292,9 +292,9 @@
     }
     if (typeof menuPaso !== 'function' || !D) return;
     const c = D.certificacion || {}, ns = D.sedes.length, ni = D.instituciones.length;
-    const resp = D.sedes.filter(s => s.respuesta || s.top140).length, conf = D.instituciones.filter(i => i.confirmado).length, p = c2Plazo(D);
+    const resp = D.sedes.filter(s => s.respuesta && !s.top140).length, nc = D.sedes.filter(s => !s.top140).length, conf = D.instituciones.filter(i => i.confirmado).length, p = c2Plazo(D);
     menuConteo('corte2', c.etapa === 'cargada' ? '' : c2PasosDe(D).filter(x => !x[1]).length || '', true);
-    menuTarjeta(`<b>${p.abierto ? 'Cierra' : 'El plazo cerró'} el ${esc(p.dia)}</b>${p.abierto ? p.falta + ' · ' : ''}${resp} de ${ns} sedes<div class="barra"><i style="width:${ns ? Math.round(100 * resp / ns) : 0}%"></i></div>`);
+    menuTarjeta(`<b>${p.abierto ? 'Cierra' : 'El plazo cerró'} el ${esc(p.dia)}</b>${p.abierto ? p.falta + ' · ' : ''}${resp} de ${nc} sedes<div class="barra"><i style="width:${nc ? Math.round(100 * resp / nc) : 100}%"></i></div>`);
   }
   // Pasos de la certificación y si cada uno está hecho, solo con lo que devolvió el servidor. Lo usan el menú y el Inicio.
   function c2PasosDe(D){
@@ -484,11 +484,11 @@
   /* La cadena (muestra aprobada por los directivos, 2026-12-15): una casilla por sede y, al final, el sello del municipio.
      El sello solo se cierra cuando el certificado firmado está cargado. */
   function c2CadenaHtml(){
-    const n = c2D.sedes.length, r = c2Respondidas(), et = c2Cert().etapa, listo = c2TodoRespondido();
-    const cl = { guardada: 'car', lista: 'res', incompleta: 'res', sin: '' };
+    const top = c2D.sedes.filter(s => s.top140).length, n = c2D.sedes.length - top, r = c2Respondidas() - top, et = c2Cert().etapa, listo = c2TodoRespondido(); // sin las del Top 140
+    const cl = { guardada: 'car', lista: 'res', incompleta: 'res', sin: '', top: 'top' };
     return `<div class="c2-cad${et === 'cargada' ? ' cert' : listo ? ' listo' : ''}" role="img" aria-label="${r} de ${n} sedes respondidas. Certificado ${et === 'cargada' ? 'cargado' : 'pendiente'}.">
       ${c2D.sedes.map(s => `<i class="${cl[c2EstadoSede(s)]}" title="${esc(s.sede)}"></i>`).join('')}<span>${ic('sello')}</span></div>
-      <p class="c2-cad-t"><b>${r} de ${n}</b> sedes respondidas</p>`;
+      <p class="c2-cad-t"><b>${r} de ${n}</b> sedes respondidas${top ? ` · ${top} del Top 140, a cargo de la Gobernación` : ''}</p>`;
   }
   function c2PintarFalta(){
     const el = document.getElementById('c2-falta'), h = c2FaltaHtml();

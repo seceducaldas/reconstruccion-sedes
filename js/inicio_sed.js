@@ -43,7 +43,7 @@
     const ms = r.municipios || [], de = e => ms.filter(m => m.etapa === e), suma = k => ms.reduce((a, m) => a + (Number(m[k]) || 0), 0);
     const cierre = new Date(r.cierre), falta = cierre - Date.now();
     return { ms, cierre, falta, sin: de('sin_empezar'), res: de('respondiendo'), pdf: de('falta_cargar'), car: de('cargada'), des: de('desactualizada'),
-      sedes: suma('sedes'), respondidas: suma('respondidas'), ies: suma('instituciones'), rectores: suma('rectores_confirmados') };
+      sedes: av2Total(ms, av2ACargo), respondidas: av2Total(ms, av2Hechas), topNota: av2TopNota(ms), ies: suma('instituciones'), rectores: suma('rectores_confirmados') };
   }
 
   function isHeroe(d){
@@ -81,7 +81,7 @@
     const ult = d.ms.filter(m => m.ultima_respuesta).sort((a, b) => (a.ultima_respuesta < b.ultima_respuesta ? 1 : -1)).slice(0, 4);
     return `<section class="vd is-vd" aria-label="Lo que le toca y avance del corte 2"><div id="is-toca"></div><h2 class="vd-tit">Avance del corte 2</h2><div class="vd-kpi">
         ${cifra('firma', d.car.length, d.ms.length, 'municipios certificaron', 'con el PDF firmado en el sistema')}
-        ${cifra('escuela', d.respondidas, d.sedes, 'sedes respondidas', 'oficiales activas, sin Manizales')}
+        ${cifra('escuela', d.respondidas, d.sedes, 'sedes respondidas', d.topNota)}
         ${cifra('rector', d.rectores, d.ies, 'rectores confirmados', 'uno por cada institución educativa')}</div></section>
       <div class="is-cols"><section aria-labelledby="is-pend"><h2 id="is-pend">Lo que falta</h2>
           <div class="is-lista" id="is-lista">${filas || `<div class="is-bien">${ic('bien')}<span>Todos los municipios tienen su certificación al día.</span></div>`}</div></section>

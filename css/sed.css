@@ -119,3 +119,6 @@
   .a2-barra input{height:44px}
   .a2-hoja .a2-nom{min-height:44px;display:inline-flex;align-items:center}
 }
+
+.a2-top{display:block;margin-top:2px;font-size:12px;color:var(--tenue);white-space:nowrap}
+@media (max-width:380px){ .a2-hoja .a2-b{width:34px} }
