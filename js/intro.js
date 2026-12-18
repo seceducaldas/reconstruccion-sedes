@@ -2,13 +2,16 @@
    - Alcaldía: la primera vez que entra se abre a pantalla completa y hay que verla para continuar (cinco pasos del certificado).
    - Planeación (verificador con área PLANEACION, D-82): se abre sola la primera vez y es obligatoria, como la de la alcaldía (2026-12-17); después se repite desde el menú y se puede cerrar.
    Si el video no carga, se deja seguir: los pasos quedan escritos al lado. Se vuelve a ver desde el menú del usuario (#btn-intro).
+   intro_alcaldia.mp4 es la versión completa que se envía por correo (empieza con el ingreso y la contraseña, alcaldia8);
+   aquí dentro se usa intro_alcaldia_app.mp4, sin ese tramo, porque quien la ve ya ingresó.
    Los videos los hace trabajoVideoReconstruccion/tools (voz_intro_alcaldia7, voz_planeacion2). INTRO_GUIAS[...].frases son los
    tiempos de su linea.json: si se rehace la narración, se actualizan aquí.
    Vista por usuario en localStorage «reco-intro-vista» (lista separada por «|»; «1» = no abrir nunca, para las capturas). */
   const INTRO_CLAVE = 'reco-intro-vista';
   const INTRO_GUIAS = {
     alcalde: {
-      video: 'video/intro_alcaldia.mp4?v=48', poster: 'video/intro_alcaldia.jpg?v=48', dur: 60.2, obligatoria: true,
+      video: 'video/intro_alcaldia_app.mp4?v=49', poster: 'video/intro_alcaldia_app.jpg?v=49', dur: 60.2, obligatoria: true,
+      completo: 'video/intro_alcaldia.mp4',              // no se abre desde aquí; nombrarlo hace que publicar.py lo suba (es el enlace del correo)
       titulo: 'Antes de empezar, vea qué debe hacer', aria: 'Copi explica los cinco pasos',
       frases: [                                           // [inicio, fin, paso, subtítulo] — voz_intro_alcaldia7 (2026-12-18, Top 140 sin «Solicitar cambio»)
         [0.60, 4.32, 0, '¡Hola! Soy Copi. En un minuto le muestro qué debe hacer aquí.'],
