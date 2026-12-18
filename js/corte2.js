@@ -146,8 +146,8 @@
       if (c2ConNombre(a.tipo) && /^[=+\-@]/.test(String(a.nombre || '').trim())) err(campo, 'El nombre de la entidad no puede empezar por = + - @.');
       const v = c2ParseValor(a.valor);
       if (isNaN(v)) err(campo, 'Escriba el valor solo con números, por ejemplo 1.500.000.');
-      else if (v == null){ if (d.estado_obra && d.estado_obra !== 'Planeación') err(campo, 'Escriba el valor del aporte: es obligatorio desde Contratación.'); }
-      else if (!(v > 0)) err(campo, 'El valor debe ser mayor que cero.');
+      else if (v != null && !(v > 0)) // vacío es válido en todos los estados (2026-12-18)
+        err(campo, 'El valor debe ser mayor que cero.');
     });
     // Misma regla que el servidor: una entidad (tipo + nombre, sin tildes ni mayúsculas) va en una sola fila.
     const vistas = new Set();
@@ -845,7 +845,7 @@
     }
     h += c2AcHtml('int', 1, 'Intervención', '', a, abierta('int', true));
     if (si && k >= 0){
-      a = `<p class="c2-regla">Valor en pesos, sin decimales (por ejemplo 1.500.000). ${d.estado_obra === 'Planeación' ? 'En planeación el valor puede quedar vacío.' : 'Es obligatorio desde Contratación.'}</p>`
+      a = `<p class="c2-regla">Valor en pesos, sin decimales (por ejemplo 1.500.000). Es opcional: si no lo conoce, déjelo vacío.</p>`
         + (c1.quien_interviene && !s.respuesta && !(c2D.entidades || []).includes(c1.quien_interviene) ? `<p class="c2-nota">Hoy está registrado «${esc(c1.quien_interviene)}»: agregue cada entidad con su aporte.</p>` : '')
         + d.aportes.map((x, i) => c2AporteHtml(dn, x, i, errs, d.aportes.length)).join('') + E('aportes')
         + `<button type="button" class="sg-btn sec" data-c2="agregar">Agregar otra entidad</button>
@@ -870,7 +870,7 @@
       <div class="c2-campo"><label for="${id('t')}">Tipo de entidad</label><select id="${id('t')}" data-f="ap-tipo" data-i="${i}"${mal}>
         <option value="">Elija…</option>${(c2D.entidades || []).map(t => `<option${t === a.tipo ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></div>
       ${c2EsDonante(a.tipo) ? c2DonanteHtml(id, a, i, mal) : c2ConNombre(a.tipo) ? `<div class="c2-campo"><label for="${id('n')}">Nombre de la entidad</label><input type="text" id="${id('n')}" data-f="ap-nombre" data-i="${i}" maxlength="200" value="${esc(a.nombre)}" autocomplete="off"${mal}></div>` : ''}
-      <div class="c2-campo"><label for="${id('v')}">Valor del aporte</label><div class="c2-peso"><span aria-hidden="true">$</span>
+      <div class="c2-campo"><label for="${id('v')}">Valor del aporte (opcional)</label><div class="c2-peso"><span aria-hidden="true">$</span>
         <input type="text" inputmode="numeric" id="${id('v')}" data-f="ap-valor" data-i="${i}" value="${esc(a.valor)}" placeholder="Ej.: 1.500.000" autocomplete="off"${mal}></div></div></div>${c2EsDonante(a.tipo) ? c2DonantePie(a, i) : ''}${e}
       ${total > 1 ? `<button type="button" class="c2-quitar" data-c2="quitar" data-i="${i}" aria-label="Quitar la entidad ${i + 1}">Quitar esta entidad</button>` : ''}</div>`;
   }

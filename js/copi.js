@@ -258,7 +258,7 @@ body.sin-copi .copi-globo{display:none!important}
   const PASO = {
     1: ["Paso 1: quién responde", `<p>Escriba su nombre, su cargo en el municipio, su teléfono y su correo. Quedan en la certificación. Quien firma es el alcalde o la alcaldesa.</p>`],
     2: ["Paso 2: las sedes",
-      `<p>Abra cada sede y diga si hay una obra.</p><ul><li>Si lo registrado está bien, marque <b>«Sí, está bien»</b>. Si no, corríjalo.</li><li>Si la obra ya terminó, marque <b>«Ya fue reconstruida»</b>.</li><li>Si hay obra, escriba qué entidades aportan, cuánto aporta cada una y las fechas.</li></ul><p>Puede guardar a medias y seguir después.</p>`],
+      `<p>Abra cada sede y diga si hay una obra.</p><ul><li>Si lo registrado está bien, marque <b>«Sí, está bien»</b>. Si no, corríjalo.</li><li>Si la obra ya terminó, marque <b>«Ya fue reconstruida»</b>.</li><li>Si hay obra, escriba qué entidades aportan, cuánto aporta cada una (si lo sabe) y las fechas.</li></ul><p>Puede guardar a medias y seguir después.</p>`],
     3: ["Paso 3: los rectores", `<p>Revise el nombre, el celular y el correo de cada rector o rectora. Si algo cambió, corríjalo.</p>`],
     4: ["Paso 4: los valores del municipio (opcional)", `<p>Si los conoce, escriba cuánto invirtió la alcaldía en la reconstrucción de las sedes y cuánto cuesta reconstruirlas en total. Puede dejarlos vacíos y seguir. Se guardan aparte y no se suman al valor de las obras.</p>`],
     5: ["Paso 5: el certificado",
