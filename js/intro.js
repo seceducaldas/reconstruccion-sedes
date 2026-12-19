@@ -10,23 +10,23 @@
   const INTRO_CLAVE = 'reco-intro-vista';
   const INTRO_GUIAS = {
     alcalde: {
-      video: 'video/intro_alcaldia_app.mp4?v=50', poster: 'video/intro_alcaldia_app.jpg?v=50', dur: 60.2, obligatoria: true,
+      video: 'video/intro_alcaldia_app.mp4?v=53', poster: 'video/intro_alcaldia_app.jpg?v=53', dur: 66.8, obligatoria: true,
       completo: 'video/intro_alcaldia.mp4',              // no se abre desde aquí; nombrarlo hace que publicar.py lo suba (es el enlace del correo)
       titulo: 'Antes de empezar, vea qué debe hacer', aria: 'Copi explica los cinco pasos',
-      frases: [                                           // [inicio, fin, paso, subtítulo] — voz_intro_alcaldia7 (2026-12-18, Top 140 sin «Solicitar cambio»)
+      frases: [                                           // [inicio, fin, paso, subtítulo] — voz_alcaldia9 (2026-12-18, app v52)
         [0.60, 4.32, 0, '¡Hola! Soy Copi. En un minuto le muestro qué debe hacer aquí.'],
         [4.77, 12.54, 0, 'La Secretaría de Educación necesita saber cómo van las obras en las sedes de su municipio. Son cinco pasos, en un solo certificado.'],
-        [13.29, 19.03, 1, 'Paso uno: diga quién responde: su nombre, su cargo, su teléfono y su correo.'],
-        [19.48, 27.09, 2, 'Paso dos: abra cada sede y responda si tiene una obra. Si la tiene, cuente quién aporta, cuánto y en qué va.'],
-        [27.54, 33.87, 2, 'Las sedes marcadas «Top 140» las atiende la Gobernación: puede verlas, pero no responderlas.'],
-        [34.43, 39.21, 3, 'Paso tres: revise los datos de cada rector y corrija los que hayan cambiado.'],
-        [39.66, 44.01, 4, 'Paso cuatro: escriba cuánto costaría reconstruir todas sus sedes.'],
-        [44.76, 51.56, 5, 'Y paso cinco: descargue el certificado, el alcalde lo firma y usted lo carga aquí en PDF. ¡Con eso termina!'],
-        [52.01, 57.85, 6, 'Puede guardar por partes y volver cuando quiera. Si tiene dudas, haga clic en mí. ¡Empecemos!'],
+        [12.99, 18.73, 1, 'Paso uno: diga quién responde: su nombre, su cargo, su teléfono y su correo.'],
+        [19.18, 31.21, 2, 'Paso dos: abra cada sede y responda si tiene una obra. Si la tiene, cuente quién aporta, en qué va y, si lo sabe, cuánto. Y si la afectación cambió, repórtelo ahí mismo.'],
+        [31.66, 38.14, 2, 'Las sedes marcadas «Top 140» las atiende la Gobernación: puede verlas, pero no responderlas.'],
+        [38.59, 43.37, 3, 'Paso tres: revise los datos de cada rector y corrija los que hayan cambiado.'],
+        [43.82, 50.82, 4, 'Paso cuatro es opcional: si los conoce, escriba cuánto invirtió la alcaldía y cuánto cuesta reconstruir las sedes.'],
+        [51.27, 58.06, 5, 'Y paso cinco: descargue el certificado, el alcalde lo firma y usted lo carga aquí en PDF. ¡Con eso termina!'],
+        [58.52, 64.36, 6, 'Puede guardar por partes y volver cuando quiera. Si tiene dudas, haga clic en mí. ¡Empecemos!'],
       ],
       pasos: [
         ['Quién responde', 'Su nombre, su cargo, su teléfono y su correo.'],
-        ['Las sedes', 'Si tiene una obra, diga quién aporta, cuánto y en qué va. Las del Top 140 no se responden.'],
+        ['Las sedes', 'Si tiene una obra, diga quién aporta, en qué va y, si lo sabe, cuánto. Si la afectación cambió, repórtelo. Las del Top 140 no se responden.'],
         ['Los rectores', 'Corrija los datos que hayan cambiado.'],
         ['Los valores del municipio', 'Opcional: cuánto invirtió la alcaldía y cuánto cuesta reconstruir.'],
         ['El certificado', 'Descárguelo, el alcalde lo firma y usted lo carga en PDF.'],
