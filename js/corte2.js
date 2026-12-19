@@ -82,9 +82,10 @@
   const c2DonDe = a => c2Donantes(a.tipo).find(d => c2Sin(d.nombre) === c2Sin(String(a.nombre || '').trim().replace(/\s+/g, ' ')));
   const c2Cert = () => (c2D && c2D.certificacion) || { etapa: 'sin_empezar', generado: null, cargado: null };
 
-  // «¿Está de acuerdo con lo registrado?» (muestra aprobada): si | no | ya (ya fue reconstruida) | nuevo (sin registro anterior).
+  // «¿Está de acuerdo con lo registrado?» (muestra aprobada): si | no | ya (ya fue reconstruida) | no_requiere (no requiere intervención, 2026-12-19) | nuevo (sin registro anterior).
   // Las respuestas de antes de esta pregunta no la traen: se deduce comparando con lo registrado.
-  const C2_MODOS = ['si', 'no', 'ya', 'nuevo'];
+  const C2_MODOS = ['si', 'no', 'ya', 'nuevo', 'no_requiere'];
+  const c2PideMotivo = m => m === 'no' || m === 'no_requiere';
   const c2ModoDe = (r, c1) => (C2_MODOS.includes(r.acuerdo) ? r.acuerdo : !c1 ? 'nuevo'
     : r.tiene_intervencion === c1.tiene_intervencion && (r.estado_obra || '') === (c1.estado_obra || '') ? 'si' : r.estado_obra === 'Terminada' ? 'ya' : 'no');
   function c2DeRespuesta(r, c1){
@@ -95,7 +96,7 @@
   }
   // El borrador, ya limpio, en la forma que espera guardarCorte2.
   function c2Payload(dane, d){
-    const base = { dane_sede: dane, acuerdo: d.modo, observacion: d.modo === 'no' ? String(d.obs || '').trim() : '', tiene_intervencion: d.tiene_intervencion };
+    const base = { dane_sede: dane, acuerdo: d.modo, observacion: c2PideMotivo(d.modo) ? String(d.obs || '').trim() : '', tiene_intervencion: d.tiene_intervencion };
     if (d.tiene_intervencion !== 'Sí')
       return Object.assign(base, { estado_obra: '', aportes: [], fecha_planeacion: '', fecha_contratacion: '', fecha_ejecucion: '', fecha_terminacion: '', terminacion_estimada: false });
     const k = c2Etapa(d);
@@ -134,6 +135,7 @@
   function c2Validar(d){
     const e = [], err = (campo, mensaje) => e.push({ campo, mensaje });
     if (d.modo === 'no' && !String(d.obs || '').trim()) err('observacion', 'Escriba qué no está bien.');
+    if (d.modo === 'no_requiere' && !String(d.obs || '').trim()) err('observacion', 'Explique por qué la sede no requiere intervención.');
     if (d.tiene_intervencion !== 'Sí' && d.tiene_intervencion !== 'No'){ err('tiene_intervencion', 'Responda Sí o No.'); return e; }
     if (d.tiene_intervencion === 'No') return e;
     if (!c2Estados().includes(d.estado_obra)) err('estado_obra', 'Elija el estado de la obra.');
@@ -574,7 +576,7 @@
     if (cuenta) cuenta.textContent = vis.length === c2D.sedes.length ? c2Plural(vis.length, 'sede', 'sedes') : `${vis.length} de ${c2D.sedes.length} sedes`;
   }
 
-  const c2ResTxt = d => !d || !d.tiene_intervencion ? '' : d.tiene_intervencion === 'No' ? 'Sin intervención' : [d.estado_obra || 'Con intervención', c2Quien(d)].filter(Boolean).join(' · ');
+  const c2ResTxt = d => !d || !d.tiene_intervencion ? '' : d.modo === 'no_requiere' || d.acuerdo === 'no_requiere' ? 'No requiere intervención' : d.tiene_intervencion === 'No' ? 'Sin intervención' : [d.estado_obra || 'Con intervención', c2Quien(d)].filter(Boolean).join(' · ');
   const C2_EST_COLOR = { guardada: 'ok', lista: 'ambar', incompleta: 'ambar', sin: 'no', top: 'top' };
 
   function c2FilaHtml(s){
@@ -684,9 +686,9 @@
     else {
       const op = (m, t, x, off) => `<button type="button" class="c2-opcion" data-c2="acuerdo" data-d="${m}" aria-pressed="${!!d && d.modo === m}"${off ? ' disabled' : ''}><b>${t}</b><span>${x}</span></button>`;
       h += `<p class="c2-pregunta" id="c2-q">${s.corte1 ? '¿Está de acuerdo con lo registrado?' : '¿Cómo está la sede?'}</p>
-        <div class="c2-eleccion ${s.corte1 ? 'c2-tres' : ''}" role="group" aria-labelledby="c2-q">${s.corte1
+        <div class="c2-eleccion ${s.corte1 ? 'c2-cuatro' : 'c2-tres'}" role="group" aria-labelledby="c2-q">${s.corte1
         ? op('si', 'Sí, está bien', 'Complete solo lo que falte.') + op('no', 'No, hay que corregir', 'Cambie los datos y diga por qué.')
-        : op('nuevo', 'Registrar la información', 'Esta sede no tiene un registro anterior.')}${op('ya', 'Ya fue reconstruida', 'La obra está terminada.')}</div>`
+        : op('nuevo', 'Registrar la información', 'Esta sede no tiene un registro anterior.')}${op('ya', 'Ya fue reconstruida', 'La obra está terminada.')}${op('no_requiere', 'No requiere intervención', 'Explique por qué.')}</div>`
         + (d && d.modo ? c2FormHtml(s, d, abierta) : '');
     }
     cu.innerHTML = `<div class="c2 c2-ficha" data-dane="${esc(dn)}">${h}</div>`;
@@ -812,7 +814,7 @@
   // Lo que ya está guardado de una sede, en lectura.
   function c2ResumenHtml(r){
     const fila = (t, v, a) => `<div${a ? ' class="ancho"' : ''}><dt>${esc(t)}</dt><dd>${v}</dd></div>`;
-    let h = fila('¿Hay intervención?', `<b>${esc(r.tiene_intervencion)}</b>`);
+    let h = fila('¿Hay intervención?', `<b>${r.acuerdo === 'no_requiere' ? 'No requiere intervención' : esc(r.tiene_intervencion)}</b>`);
     if (r.tiene_intervencion === 'Sí'){
       h += fila('Estado de la obra', esc(r.estado_obra));
       h += fila('Quién interviene', esc(r.quien_interviene + (r.nombre_quien_interviene && r.aportes.length < 2 ? ' — ' + r.nombre_quien_interviene : '')));
@@ -821,7 +823,7 @@
       h += fila('Fechas de inicio', [['Planeación', r.fecha_planeacion], ['Contratación', r.fecha_contratacion], ['Ejecución', r.fecha_ejecucion]].filter(x => x[1]).map(x => `${x[0]}: ${c2FechaTxt(x[1])}`).join(' · ') || '—', true);
       h += fila('Entidades y aportes', '<ul class="c2-ul">' + (r.aportes || []).map(a => `<li>${esc(a.entidad_nombre ? a.entidad_tipo + ' — ' + a.entidad_nombre : a.entidad_tipo)}: <b>${a.valor_aporte == null ? 'sin valor aún' : c2Pesos(a.valor_aporte)}</b></li>`).join('') + '</ul>', true);
     }
-    if (r.observacion) h += fila('Qué no estaba bien en lo registrado', esc(r.observacion), true);
+    if (r.observacion) h += fila(r.acuerdo === 'no_requiere' ? 'Por qué no la requiere' : 'Qué no estaba bien en lo registrado', esc(r.observacion), true);
     return `<dl class="c2-res">${h}</dl><p class="c2-reg">Guardada ${esc(c2FechaHora(r.fecha_registro))} por ${esc(r.registrado_por || '')}.</p>`;
   }
 
@@ -836,6 +838,7 @@
     const c1 = s.corte1 || {}, abre = d.modo === 'no' || d.modo === 'nuevo', fijo = abre ? '' : ' disabled';
     const fijoEst = abre || (d.modo === 'si' && !c2Estados().includes(c1.estado_obra)) ? '' : ' disabled';
     if (d.modo === 'no') h += `<div class="c2-campo c2-obs"><label for="${id('obs')}">¿Qué no está bien?</label><textarea id="${id('obs')}" data-f="obs" maxlength="500" rows="3"${mal('observacion', 'e-obs')}>${esc(d.obs || '')}</textarea>${E('observacion', id('e-obs'))}</div>`;
+    if (d.modo === 'no_requiere') return h + `<div class="c2-campo c2-obs"><label for="${id('obs')}">Explique por qué la sede no requiere intervención</label><textarea id="${id('obs')}" data-f="obs" maxlength="500" rows="4"${mal('observacion', 'e-obs')}>${esc(d.obs || '')}</textarea>${E('observacion', id('e-obs'))}</div>`;
     let a = `<fieldset class="c2-fs"><legend>¿La sede tiene una intervención terminada o en proceso?</legend>
       <div class="c2-sino"><label class="c2-opt"><input type="radio" name="${id('ti')}" value="Sí" data-f="tiene"${si ? ' checked' : ''}${fijo}><span>Sí</span></label>
       <label class="c2-opt"><input type="radio" name="${id('ti')}" value="No" data-f="tiene"${d.tiene_intervencion === 'No' ? ' checked' : ''}${fijo}><span>No</span></label></div>${E('tiene_intervencion')}</fieldset>`;
@@ -1339,7 +1342,7 @@
         const m = b.dataset.d, c = c2Sede(dn).corte1 || {}; if (c2Ed[dn] && c2Ed[dn].modo === m) break;
         c2Mod(dn, d => {
           d.modo = m;
-          d.tiene_intervencion = m === 'ya' ? 'Sí' : c.tiene_intervencion || '';
+          d.tiene_intervencion = m === 'ya' ? 'Sí' : m === 'no_requiere' ? 'No' : c.tiene_intervencion || '';
           d.estado_obra = m === 'ya' ? 'Terminada' : d.tiene_intervencion === 'Sí' && c2Estados().includes(c.estado_obra) ? c.estado_obra : '';
           if (d.tiene_intervencion === 'Sí' && !d.aportes.length)
             d.aportes = [(c2D.entidades || []).includes(c.quien_interviene) ? { tipo: c.quien_interviene, nombre: c2ConNombre(c.quien_interviene) ? c.nombre_quien_interviene || '' : '', valor: '' } : c2AporteVacio()];

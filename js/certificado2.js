@@ -35,7 +35,7 @@
         'referencia; no hace parte de lo que se certifica. El valor de la obra es la suma de los aportes de las entidades.',
       ],
       resumen: `Resumen: ${n} sedes · ${con} con intervención (Planeación ${r.planeacion || 0} · Contratación ${r.contratacion || 0} · ` +
-        `Ejecución ${r.en_ejecucion || 0} · Terminada ${r.terminadas || 0}) · ${r.sin_intervencion != null ? r.sin_intervencion : n - con} sin intervención · ` +
+        `Ejecución ${r.en_ejecucion || 0} · Terminada ${r.terminadas || 0}) · ${r.sin_intervencion != null ? r.sin_intervencion : n - con} sin intervención${r.no_requiere ? ` · ${r.no_requiere} no ${r.no_requiere === 1 ? 'requiere' : 'requieren'} intervención` : ''} · ` +
         `${r.valor_total ? `Valor total reportado ${cert2Pesos(r.valor_total)}` : 'Valor total: sin valor reportado'} · ${(datos.instituciones || []).length} instituciones educativas.`,
       // Datos del municipio (2026-12-16). Van aparte: no cambian el texto aprobado.
       municipales: [(datos.sedes || []).some(s => s.nivel_actual) ? 'La columna «Estado actual del tipo de afectación» es lo que reporta la alcaldía y no modifica el nivel registrado por la Secretaría.' : '',
@@ -53,10 +53,11 @@
           if (s.fecha_ejecucion) fechas.push('Ejecución: ' + cert2Fecha(s.fecha_ejecucion));
           if (s.fecha_terminacion) fechas.push((s.terminacion_estimada ? 'Terminación (estimada): ' : 'Terminación (real): ') + cert2Fecha(s.fecha_terminacion));
         }
-        return [[String(i + 1)], [s.dane_sede], [s.sede, `I.E.: ${s.institucion}`], [cert2Guion(s.nivel_afectacion)], [s.nivel_actual || 'Sin cambio'], [cert2Guion(s.tiene_intervencion)],
+        return [[String(i + 1)], [s.dane_sede], [s.sede, `I.E.: ${s.institucion}`], [cert2Guion(s.nivel_afectacion)], [s.nivel_actual || 'Sin cambio'], [s.acuerdo === 'no_requiere' ? 'No requiere' : cert2Guion(s.tiene_intervencion)],
           [si ? cert2Guion(s.quien_interviene) : '—'], aportes, [si ? (s.valor_obra == null ? 'sin valor aún' : cert2Pesos(s.valor_obra)) : '—'],
           [si ? cert2Guion(s.estado_obra) : '—'], fechas.length ? fechas : ['—']];
       }),
+      noRequiere: (datos.sedes || []).filter(s => s.acuerdo === 'no_requiere').map(s => `${s.sede} (DANE ${s.dane_sede}), ${s.institucion}: ${s.observacion}`),
       filasIE: (datos.instituciones || []).map((x, i) => [[String(i + 1)], [x.dane_ie], [x.institucion], [cert2Guion(x.rector_nombre)],
         [cert2Guion(x.rector_celular)], [cert2Guion(x.rector_correo)], [x.cambio ? 'Sí' : 'No']]),
       firma: { linea: '______________________________________', nombre: datos.alcalde_nombre || '',
@@ -114,6 +115,8 @@
       ...t.municipales.map(x => wParrafo(x, { justificado: true, tam: 9 })),
       wParrafo('1. Sedes educativas', { negrita: true, antes: 4, despues: 3, conSiguiente: true }),
       cert2Tabla(CERT2_COL_SEDES, CERT2_ANCHO_SEDES, CERT2_CENTRO_SEDES, t.encabezado, t.filas, ANCHO_UTIL),
+      ...(t.noRequiere.length ? [wParrafo('Sedes que no requieren intervención, según la alcaldía', { negrita: true, antes: 4, despues: 3, conSiguiente: true }),
+        ...t.noRequiere.map(x => wParrafo(x, { justificado: true, tam: 9, despues: 2 }))] : []),
       wParrafo('2. Rectores por institución educativa', { negrita: true, antes: 4, despues: 3, conSiguiente: true }),
       cert2Tabla(CERT2_COL_IE, CERT2_ANCHO_IE, CERT2_CENTRO_IE, t.encabezado, t.filasIE, ANCHO_UTIL),
       wParrafo(t.firma.linea, { antes: 40, despues: 0, conSiguiente: true }),
