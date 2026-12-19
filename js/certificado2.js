@@ -36,7 +36,7 @@
       ],
       resumen: `Resumen: ${n} sedes · ${con} con intervención (Planeación ${r.planeacion || 0} · Contratación ${r.contratacion || 0} · ` +
         `Ejecución ${r.en_ejecucion || 0} · Terminada ${r.terminadas || 0}) · ${r.sin_intervencion != null ? r.sin_intervencion : n - con} sin intervención · ` +
-        `Valor total reportado ${cert2Pesos(r.valor_total)} · ${(datos.instituciones || []).length} instituciones educativas.`,
+        `${r.valor_total ? `Valor total reportado ${cert2Pesos(r.valor_total)}` : 'Valor total: sin valor reportado'} · ${(datos.instituciones || []).length} instituciones educativas.`,
       // Datos del municipio (2026-12-16). Van aparte: no cambian el texto aprobado.
       municipales: [(datos.sedes || []).some(s => s.nivel_actual) ? 'La columna «Estado actual del tipo de afectación» es lo que reporta la alcaldía y no modifica el nivel registrado por la Secretaría.' : '',
         datos.valor_invertido != null ? `Valor estimado que la alcaldía invirtió en la reconstrucción de las sedes educativas del municipio: ${cert2Pesos(datos.valor_invertido)}. No hace parte del valor total reportado.` : '',
