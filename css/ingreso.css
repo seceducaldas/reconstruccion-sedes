@@ -75,7 +75,7 @@
 .in-pestanas.dos{grid-template-columns:repeat(2,minmax(0,1fr))}
 .in-pestanas.dos::before{width:calc((100% - 8px)/2)}
 .in-pestanas.dos[data-modo="interno"]::before{left:50%}
-.in-tablero{position:absolute;z-index:1;left:clamp(28px,4vw,76px);top:calc(clamp(26px,5.5vh,64px) + clamp(30px,3.5vw,60px)*3.18 + 24px);width:min(430px,34vw);
+.in-tablero{position:absolute;z-index:1;left:clamp(28px,4vw,76px);bottom:clamp(18px,3.5vh,40px);width:min(430px,34vw);
   display:grid;grid-template-columns:minmax(96px,.62fr) 1fr;gap:12px 18px;align-items:center;padding:18px 20px;border-radius:22px;color:#fff;text-decoration:none;
   background:linear-gradient(140deg,rgba(8,44,29,.90),rgba(8,44,29,.84));border:1px solid rgba(255,221,122,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 24px 50px -20px rgba(3,24,16,.8);transition:transform .2s,border-color .2s}
 .in-tablero:hover{transform:translateY(-3px);border-color:#FFDD7A}
@@ -100,7 +100,7 @@
 }
 @keyframes it-luz{0%,55%,100%{opacity:.35}20%{opacity:1}}
 @media (min-width:1600px){.in-tablero{width:520px;padding:22px 24px}.it-tx b{font-size:24px}.it-de{font-size:15.5px}.it-sobre{font-size:13.5px}}
-@media (min-width:900px) and (max-height:700px){.in-tablero{top:auto;bottom:22px;padding:14px 16px}.it-de{display:none}}
+@media (min-width:900px) and (max-height:700px){.in-tablero{bottom:14px;padding:14px 16px}.it-de{display:none}}
 @media (max-width:899px){.in-tablero{position:relative;left:auto;top:auto;width:auto;max-width:496px;margin:0 12px 24px}}
 @media (min-width:520px) and (max-width:899px){.in-tablero{margin-inline:auto}}
 
