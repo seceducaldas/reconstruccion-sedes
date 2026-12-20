@@ -16,6 +16,8 @@ const planModulo = (function () {
   const COLORES = { gris: 'gris', azul: 'azul', verde: 'verde', ambar: 'ambar', 'ámbar': 'ambar' };
   const FILLS_XLSX = ['FFE4E8E6', 'FFD6E6F5', 'FFD5ECDD', 'FFFBE7B5'];
   const MAX_LISTA_VALORES = 400;
+  // Título propio de la app (2026-12-20). El servidor conserva «¿Hay intervención?» porque ese nombre llega a la hoja del jefe (Power BI).
+  const PLAN_TIT_INTERV = '¿Tiene o tendrá intervención?';
   const SOBRA = 8; // filas de reserva arriba y abajo del tramo visible
   const COLATOR = new Intl.Collator('es', { numeric: true, sensitivity: 'base' });
 
@@ -167,7 +169,7 @@ const planModulo = (function () {
         if (vieja && nueva && nueva.version !== vieja.version) cambiadas.push(vieja.sede || p.dane);
       });
     }
-    S.grupos = r.grupos || []; S.cols = r.columnas || []; S.rows = (r.filas || []).slice();
+    S.grupos = r.grupos || []; S.cols = (r.columnas || []).map(c => c.clave === 'rec_tiene_intervencion' ? { ...c, titulo: PLAN_TIT_INTERV } : c); S.rows = (r.filas || []).slice();
     S.universo = r.universo || ''; S.generado = r.generado || '';
     S.porDane = new Map(S.rows.map(f => [String(f.dane_sede), f])); S.blobs = new WeakMap(); S.hist = new Map();
     // retira pendientes de sedes que ya no vienen
@@ -1118,7 +1120,7 @@ const planModulo = (function () {
     const v = k => (vacio(k) ? '<i>(vacío)</i>' : h(k));
     return `<li><div class="plan-hist-f"><time datetime="${h(x.fecha)}">${h(fechaHora(x.fecha))}</time><span class="plan-orig">${h(ORIGENES[x.origen] || x.origen || '')}</span></div>
       <div class="plan-hist-q">${h(x.nombre || '')}${x.usuario ? ` <span>(${h(x.usuario)})</span>` : ''}${x.rol ? ` · <span>${h(x.rol)}</span>` : ''}</div>
-      ${conCol || x.columna === '*' ? `<div class="plan-hist-c">${h(x.titulo || x.columna)}</div>` : ''}
+      ${conCol || x.columna === '*' ? `<div class="plan-hist-c">${h(x.columna === 'rec_tiene_intervencion' ? PLAN_TIT_INTERV : x.titulo || x.columna)}</div>` : ''}
       <div class="plan-hist-v"><span class="antes">${v(x.valor_anterior)}</span> <span aria-label="cambió a">→</span> <span class="desp">${v(x.valor_nuevo)}</span></div></li>`;
   }
   const FICHA = [

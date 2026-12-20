@@ -82,9 +82,11 @@
   const c2DonDe = a => c2Donantes(a.tipo).find(d => c2Sin(d.nombre) === c2Sin(String(a.nombre || '').trim().replace(/\s+/g, ' ')));
   const c2Cert = () => (c2D && c2D.certificacion) || { etapa: 'sin_empezar', generado: null, cargado: null };
 
-  // «¿Está de acuerdo con lo registrado?» (muestra aprobada): si | no | ya (ya fue reconstruida) | no_requiere (no requiere intervención, 2026-12-19) | nuevo (sin registro anterior).
+  // «¿Está de acuerdo con lo registrado?» (muestra aprobada): si | no | ya (ya fue reconstruida) | nuevo (sin registro anterior).
+  // no_requiere se ofreció el 2026-12-19 y se retiró el 2026-12-20: ya no se puede elegir, pero lo guardado se sigue viendo y su certificado sigue valiendo.
   // Las respuestas de antes de esta pregunta no la traen: se deduce comparando con lo registrado.
   const C2_MODOS = ['si', 'no', 'ya', 'nuevo', 'no_requiere'];
+  const c2NoReq = s => !!(s.respuesta && s.respuesta.acuerdo === 'no_requiere');
   const c2PideMotivo = m => m === 'no' || m === 'no_requiere';
   const c2ModoDe = (r, c1) => (C2_MODOS.includes(r.acuerdo) ? r.acuerdo : !c1 ? 'nuevo'
     : r.tiene_intervencion === c1.tiene_intervencion && (r.estado_obra || '') === (c1.estado_obra || '') ? 'si' : r.estado_obra === 'Terminada' ? 'ya' : 'no');
@@ -250,7 +252,7 @@
     try {
       const g = JSON.parse(sessionStorage.getItem(c2ClaveBorr()) || 'null');
       if (!g) return;
-      Object.keys(g.ed || {}).forEach(dn => { const s = c2Sede(dn); if (s && !s.top140 && (!s.respuesta || c2Firma(dn, g.ed[dn]) !== c2Firma(dn, c2DeRespuesta(s.respuesta, s.corte1)))) { const b = g.ed[dn]; if (b.modo === 'igual') b.modo = 'si'; if (C2_MODOS.includes(b.modo)) c2Ed[dn] = b; } });
+      Object.keys(g.ed || {}).forEach(dn => { const s = c2Sede(dn); if (s && !s.top140 && (g.ed[dn].modo !== 'no_requiere' || c2NoReq(s)) && (!s.respuesta || c2Firma(dn, g.ed[dn]) !== c2Firma(dn, c2DeRespuesta(s.respuesta, s.corte1)))) { const b = g.ed[dn]; if (b.modo === 'igual') b.modo = 'si'; if (C2_MODOS.includes(b.modo)) c2Ed[dn] = b; } });
       Object.keys(g.rec || {}).forEach(ie => { if ((c2D.instituciones || []).some(i => i.dane_ie === ie)) c2RecEd[ie] = g.rec[ie]; });
       c2Mu = g.mu || null; c2Val = g.val == null ? null : typeof g.val === 'string' ? { valor_estimado: g.val } : g.val;
     } catch (e) {}
@@ -475,14 +477,21 @@
     el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true });
     if (typeof copiVolar === 'function') copiVolar(el.closest('.c2-campo, .c2-casilla') || el, g.di, 'alegria');
   }
+  // Qué pasa con cada opción. Copi lo dice en la guía de la sede mientras falten datos (2026-12-20).
+  const C2_RUTA = {
+    si: 'Lo registrado queda igual: complete solo lo que falte.',
+    no: 'Diga qué no está bien y corrija los datos.',
+    ya: 'La obra queda como terminada: diga quién aportó y las fechas.',
+    nuevo: 'Diga si la sede tiene una obra y complete los datos.',
+  };
   // En la ventana de una sede, la guía va encima de los botones: solo lo primero que falta.
   function c2GuiaSede(dn, e){
     const caja = c2Ficha && c2Ficha.v.el.querySelector('.c2-vguia p'), s = c2Sede(dn), d = c2Ed[dn];
     if (!caja) return;
     caja.parentElement.hidden = c2Solo;
-    const h = s.top140 ? 'Esta sede la maneja la <b>Gobernación</b> (Top 140): no hay que responderla.' : !d || !d.modo ? (s.corte1 ? 'Compare con la obra y elija <b>una de las cuatro opciones</b>.' : 'Elija <b>una opción</b> para empezar.')
-      : e.length ? `<b>Sigue:</b> ${esc(e[0].mensaje.charAt(0).toLowerCase() + e[0].mensaje.slice(1))}${e.length > 1 ? ` Después, ${c2Plural(e.length - 1, 'dato más', 'datos más')}.` : ''}`
-      : s.respuesta && !c2Sucia(s) ? 'Esta sede ya está guardada.' : '<b>Todo completo.</b> Guarde la sede.';
+    const h = s.top140 ? 'Esta sede la maneja la <b>Gobernación</b> (Top 140): no hay que responderla.' : !d || !d.modo ? (s.corte1 ? 'Compare con la obra y elija <b>una de las tres opciones</b>.' : 'Elija <b>una opción</b> para empezar.')
+      : e.length ? `${C2_RUTA[d.modo] ? `<span class="c2-ruta">${C2_RUTA[d.modo]}</span>` : ''}<b>Sigue:</b> ${esc(e[0].mensaje.charAt(0).toLowerCase() + e[0].mensaje.slice(1))}${e.length > 1 ? ` Después, ${c2Plural(e.length - 1, 'dato más', 'datos más')}.` : ''}`
+      : s.respuesta && !c2Sucia(s) ? 'Esta sede ya está guardada.' : `<b>Todo completo.</b> ${c2D.niveles && !s.nivel_actual ? 'Si la afectación cambió, actualícela al final. Después, guarde la sede.' : 'Guarde la sede.'}`;
     if (caja.innerHTML !== h) caja.innerHTML = h;
     caja.nextElementSibling.hidden = !d || !d.modo || !e.length;
   }
@@ -680,16 +689,16 @@
     if (!nueva) cu.querySelectorAll('details[data-s]').forEach(x => { ab[x.dataset.s] = x.open; });
     const abierta = (k, def) => (k in ab ? ab[k] : def);
     v.titulo(s.sede, `${s.institucion} · DANE ${dn}`);
-    let h = c2RegHtml(s) + c2AfHtml(s);
+    let h = c2RegHtml(s) + (s.top140 || c2Solo ? c2AfHtml(s) : c2AfVerHtml(s, d));
     if (s.top140) h += c2TopHtml(s);
     else if (c2Solo) h += s.respuesta ? `<h3 class="c2-h3">Lo que respondió la alcaldía</h3>${c2ResumenHtml(s.respuesta)}` : '<p class="c2-sinresp">Esta sede todavía no tiene respuesta.</p>';
     else {
       const op = (m, t, x, off) => `<button type="button" class="c2-opcion" data-c2="acuerdo" data-d="${m}" aria-pressed="${!!d && d.modo === m}"${off ? ' disabled' : ''}><b>${t}</b><span>${x}</span></button>`;
       h += `<p class="c2-pregunta" id="c2-q">${s.corte1 ? '¿Está de acuerdo con lo registrado?' : '¿Cómo está la sede?'}</p>
-        <div class="c2-eleccion ${s.corte1 ? 'c2-cuatro' : 'c2-tres'}" role="group" aria-labelledby="c2-q">${s.corte1
+        <div class="c2-eleccion ${s.corte1 ? (c2NoReq(s) ? 'c2-cuatro' : 'c2-tres') : ''}" role="group" aria-labelledby="c2-q">${s.corte1
         ? op('si', 'Sí, está bien', 'Complete solo lo que falte.') + op('no', 'No, hay que corregir', 'Cambie los datos y diga por qué.')
-        : op('nuevo', 'Registrar la información', 'Esta sede no tiene un registro anterior.')}${op('ya', 'Ya fue reconstruida', 'La obra está terminada.')}${op('no_requiere', 'No requiere intervención', 'Explique por qué.')}</div>`
-        + (d && d.modo ? c2FormHtml(s, d, abierta) : '');
+        : op('nuevo', 'Registrar la información', 'Esta sede no tiene un registro anterior.')}${op('ya', 'Ya fue reconstruida', 'La obra está terminada.')}${c2NoReq(s) ? op('no_requiere', 'No requiere intervención', 'Es lo que respondió antes.') : ''}</div>`
+        + (d && d.modo ? c2FormHtml(s, d, abierta) + c2AfHtml(s) : '');
     }
     cu.innerHTML = `<div class="c2 c2-ficha" data-dane="${esc(dn)}">${h}</div>`;
     const i = f.orden.indexOf(dn), n = f.orden.length;
@@ -779,17 +788,26 @@
   // Lo que está registrado hoy de la sede, siempre a la vista (muestra aprobada).
   function c2RegHtml(s){
     const c = s.corte1, fila = (t, v) => `<div><dt>${t}</dt><dd>${esc(v || '—')}</dd></div>`;
-    return `<h3 class="c2-h3">Lo que está registrado hoy</h3><dl class="c2-registro">${fila('Afectación', s.nivel_afectacion || 'Sin clasificar')}${fila('Intervención', c ? c.tiene_intervencion : 'Sin dato')}${c && c.tiene_intervencion === 'Sí'
+    return `<h3 class="c2-h3">Lo que está registrado hoy</h3><dl class="c2-registro">${fila('Afectación', s.nivel_afectacion || 'Sin clasificar')}${fila('¿Tiene o tendrá intervención?', c ? c.tiene_intervencion : 'Sin dato')}${c && c.tiene_intervencion === 'Sí'
       ? fila('Quién interviene', [c.quien_interviene, c.nombre_quien_interviene].filter(Boolean).join(' — ')) + fila('Estado', c.estado_obra) : ''}</dl>`;
   }
 
   /* Estado actual del tipo de afectación (2026-12-18): lo reporta la alcaldía, en todas sus sedes, sin cambiar lo registrado.
-     Se guarda al elegir, aparte de las demás respuestas. Con el servidor anterior (sin `niveles`) no aparece. */
+     Se guarda al elegir, aparte de las demás respuestas. Con el servidor anterior (sin `niveles`) no aparece.
+     2026-12-20 (pedido del usuario): arriba solo se ve; se cambia en la segunda parte, después de elegir una opción.
+     Las del Top 140 no tienen opciones iniciales: conservan el control arriba. */
+  function c2AfVerHtml(s, d){
+    if (!c2D.niveles) return '';
+    const ya = !!(d && d.modo);
+    return `<section class="c2-af ver${s.nivel_actual ? ' con' : ''}" aria-labelledby="c2-af-v"><div class="c2-af-cab"><div><h3 id="c2-af-v">Estado actual del tipo de afectación</h3>
+      <p><b>${esc(s.nivel_actual || 'Sin cambio')}</b></p><p class="c2-af-nota">${ya ? 'Puede actualizar este dato al final de la sede.' : 'Podrá actualizar este dato después de elegir una de las opciones de abajo.'}</p></div>
+      ${ya ? '<button type="button" class="sg-btn sec" data-c2="af-ir">Ir a actualizarlo</button>' : ''}</div></section>`;
+  }
   function c2AfHtml(s){
     if (!c2D.niveles) return '';
     const hoy = s.nivel_actual, abre = !c2Solo && c2AfAbre === s.dane_sede, alc = !c2Opc.municipio;
     const op = (n, t) => { const el = (hoy || '') === n; return `<button type="button" class="c2-af-op" data-c2="af-elegir" data-n="${esc(n)}" aria-pressed="${el}">${esc(t)}</button>`; };
-    return `<section class="c2-af${hoy ? ' con' : ''}" aria-labelledby="c2-af-t"><div class="c2-af-cab"><div><h3 id="c2-af-t">Estado actual del tipo de afectación</h3>
+    return `<section class="c2-af${hoy ? ' con' : ''}" aria-labelledby="c2-af-t"><div class="c2-af-cab"><div><h3 id="c2-af-t">${c2Solo || s.top140 ? 'Estado actual del tipo de afectación' : '¿Cambió el tipo de afectación?'}</h3>
       <p>${hoy ? `<b>${esc(hoy)}</b>` : alc ? 'Sin cambio. Si la afectación de hoy es distinta a la registrada, indíquelo aquí.' : 'La alcaldía no ha reportado un cambio.'}</p></div>
       ${c2Solo ? '' : `<button type="button" class="sg-btn sec" data-c2="af-abrir" aria-expanded="${abre}">${abre ? 'Cerrar' : hoy ? 'Cambiar' : 'Reportar un cambio'}</button>`}</div>
       ${abre ? `<div class="c2-af-ops" role="group" aria-label="¿Cómo está hoy la sede?">${op('', 'Sin cambio: sigue como está registrada')}${c2D.niveles.filter(n => n !== s.nivel_afectacion).map(n => op(n, n)).join('')}</div>
@@ -814,7 +832,7 @@
   // Lo que ya está guardado de una sede, en lectura.
   function c2ResumenHtml(r){
     const fila = (t, v, a) => `<div${a ? ' class="ancho"' : ''}><dt>${esc(t)}</dt><dd>${v}</dd></div>`;
-    let h = fila('¿Hay intervención?', `<b>${r.acuerdo === 'no_requiere' ? 'No requiere intervención' : esc(r.tiene_intervencion)}</b>`);
+    let h = fila('¿Tiene o tendrá intervención?', `<b>${r.acuerdo === 'no_requiere' ? 'No requiere intervención' : esc(r.tiene_intervencion)}</b>`);
     if (r.tiene_intervencion === 'Sí'){
       h += fila('Estado de la obra', esc(r.estado_obra));
       h += fila('Quién interviene', esc(r.quien_interviene + (r.nombre_quien_interviene && r.aportes.length < 2 ? ' — ' + r.nombre_quien_interviene : '')));
@@ -839,12 +857,13 @@
     const fijoEst = abre || (d.modo === 'si' && !c2Estados().includes(c1.estado_obra)) ? '' : ' disabled';
     if (d.modo === 'no') h += `<div class="c2-campo c2-obs"><label for="${id('obs')}">¿Qué no está bien?</label><textarea id="${id('obs')}" data-f="obs" maxlength="500" rows="3"${mal('observacion', 'e-obs')}>${esc(d.obs || '')}</textarea>${E('observacion', id('e-obs'))}</div>`;
     if (d.modo === 'no_requiere') return h + `<div class="c2-campo c2-obs"><label for="${id('obs')}">Explique por qué la sede no requiere intervención</label><textarea id="${id('obs')}" data-f="obs" maxlength="500" rows="4"${mal('observacion', 'e-obs')}>${esc(d.obs || '')}</textarea>${E('observacion', id('e-obs'))}</div>`;
-    let a = `<fieldset class="c2-fs"><legend>¿La sede tiene una intervención terminada o en proceso?</legend>
+    let a = `<fieldset class="c2-fs"><legend>¿La sede tiene o tendrá intervención?</legend>
+      <p class="c2-regla ayuda"><b>Sí</b>: la obra terminó, está en marcha o una entidad ya la tiene planificada, aunque no haya empezado. <b>No</b>: no hay obra ni está planificada.</p>
       <div class="c2-sino"><label class="c2-opt"><input type="radio" name="${id('ti')}" value="Sí" data-f="tiene"${si ? ' checked' : ''}${fijo}><span>Sí</span></label>
       <label class="c2-opt"><input type="radio" name="${id('ti')}" value="No" data-f="tiene"${d.tiene_intervencion === 'No' ? ' checked' : ''}${fijo}><span>No</span></label></div>${E('tiene_intervencion')}</fieldset>`;
     if (si){
       a += `<div class="c2-campo corto"><label for="${id('estado')}">Estado de la obra</label><select id="${id('estado')}" data-f="estado"${fijoEst}${mal('estado_obra', 'e-estado')}>
-        <option value="">Elija…</option>${c2Estados().map(e => `<option${e === d.estado_obra ? ' selected' : ''}>${esc(e)}</option>`).join('')}</select>${E('estado_obra', id('e-estado'))}</div>`;
+        <option value="">Elija…</option>${c2Estados().map(e => `<option${e === d.estado_obra ? ' selected' : ''}>${esc(e)}</option>`).join('')}</select>${E('estado_obra', id('e-estado'))}</div>${fijoEst ? '' : '<p class="c2-regla">Si está planificada y aún no empieza, elija «Planeación».</p>'}`;
     }
     h += c2AcHtml('int', 1, 'Intervención', '', a, abierta('int', true));
     if (si && k >= 0){
@@ -933,7 +952,7 @@
     const t = c2Total(d), si = d.tiene_intervencion === 'Sí', e = c2Validar(d).filter(x => !si || d.estado_obra || ['int', 'obs'].includes(c2Seccion(x.campo))), marcados = c2ErrsDe(dn);
     const total = t.suma || !t.sin ? c2Pesos(t.suma) + (t.sin ? ` · ${c2Plural(t.sin, 'aporte sin valor aún', 'aportes sin valor aún')}` : '') : 'Sin valor aún';
     pon('total', total); pon('quien', c2Quien(d) || '—');
-    pon('r-int', !d.tiene_intervencion ? 'Responda Sí o No' : si ? (d.estado_obra ? 'Sí · ' + d.estado_obra : 'Elija el estado de la obra') : 'No hay intervención');
+    pon('r-int', !d.tiene_intervencion ? 'Responda Sí o No' : si ? (d.estado_obra ? 'Sí · ' + d.estado_obra : 'Elija el estado de la obra') : 'No hay obra ni está planificada');
     pon('r-ap', c2Quien(d) ? `${c2Quien(d)} · ${total}` : 'Elija al menos una entidad');
     const nFe = C2_FECHAS.concat('fecha_terminacion').filter(c => d[c]).length;
     pon('r-fe', nFe ? c2Plural(nFe, 'fecha escrita', 'fechas escritas') : 'Todavía sin fechas');
@@ -1374,6 +1393,7 @@
       case 'generar': c2GenerarWord(b); break;
       case 'elegir-pdf': { const f = document.getElementById('c2-archivo'); if (f) f.click(); break; }
       case 'descargar-pdf': c2DescargarPdf(b); break;
+      case 'af-ir': { const x = c2Ficha.v.cuerpo.querySelector('[data-c2="af-abrir"]'); if (x){ x.closest('.c2-af').scrollIntoView({ block: 'center' }); x.focus({ preventScroll: true }); } break; }
       case 'af-abrir': c2AfAbre = c2AfAbre === dn ? null : dn; c2PintarFicha(); c2AfFoco(); break;
       case 'af-elegir': c2AfElegir(b, dn, b.dataset.n); break;
       case 'top-pedir': c2TopForm = dn; c2PintarFicha(); { const x = document.getElementById('c2-top-motivo'); if (x) x.focus(); } break;

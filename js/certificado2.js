@@ -4,10 +4,10 @@
    Entrada pública: descargarWordCorte2(datos, codigo, fecha) con lo que devuelve backend('generarCertificado2'):
      datos = {municipio, alcalde_nombre, sedes:[…], instituciones:[…], resumen:{…}}.
    Los nombres propios de este archivo llevan el prefijo cert2 / CERT2_.
-   El texto del certificado NO está aprobado por la jefatura: está armado igual que el del corte 1 (ver pendientes de la entrega). */
+   El texto parte del que se usó en el corte 1; «o planificadas» lo aprobó el usuario el 2026-12-20. Falta el visto de la jefatura. */
 
   const CERT2_TITULO = 'Certificación del corte 2 — Actualización de diciembre de 2026';
-  const CERT2_COL_SEDES = ['N.º', 'Código DANE sede', 'Sede', 'Nivel de afectación', 'Estado actual del tipo de afectación', '¿Intervención?', 'Quién interviene',
+  const CERT2_COL_SEDES = ['N.º', 'Código DANE sede', 'Sede', 'Nivel de afectación', 'Estado actual del tipo de afectación', '¿Tiene o tendrá intervención?', 'Quién interviene',
     'Entidades y aportes', 'Valor de la obra', 'Estado', 'Fechas'];
   const CERT2_ANCHO_SEDES = [3, 8, 14, 8.5, 8.5, 7, 9, 15, 8.5, 6.5, 12];   // % de la tabla; suman 100
   const CERT2_CENTRO_SEDES = [0, 5];
@@ -29,7 +29,7 @@
         `El suscrito Alcalde Municipal de ${muni} certifica que la información relacionada en este documento, registrada en la ` +
         `aplicación de la Secretaría de Educación Departamental de Caldas en la actualización de diciembre de 2026 (corte 2), ` +
         `corresponde a la situación actual de las ${n} sedes educativas oficiales del municipio en cuanto a las intervenciones ` +
-        `terminadas o en proceso para atender los daños causados por el sismo del 10 de agosto de 2026: entidades que aportan y ` +
+        `terminadas, en proceso o planificadas para atender los daños causados por el sismo del 10 de agosto de 2026: entidades que aportan y ` +
         `su aporte, valor de la obra, estado y fechas; y a los datos de contacto del rector de cada institución educativa.`,
         'El nivel de afectación de cada sede es el registrado por la Unidad de Planeación de la Secretaría y se incluye como ' +
         'referencia; no hace parte de lo que se certifica. El valor de la obra es la suma de los aportes de las entidades.',

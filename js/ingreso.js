@@ -74,6 +74,19 @@
 
   let ingEscenario = null; // lo que está montado: {cont, raiz, escena, copi, vista, obs, redibujar}
 
+  // 2026-12-20 (pedido del usuario): la pestaña «Público» se oculta y en su lugar se invita al tablero de la jefatura.
+  // No se borró: con `true` vuelve la pestaña (publico.js y #publico siguen funcionando).
+  const VER_PUBLICO = false;
+  const TABLERO_JEFE = 'https://claude.ai/artifact/L8aJzQfznVhB4sd26KLatQ';
+  // Contorno de Caldas simplificado de data/caldas3d.json. Es un dibujo: los puntos no representan cifras.
+  const ING_CALDAS = `<svg class="it-mapa" viewBox="-6 -6 212 163" aria-hidden="true"><path class="lim" d="M52 123 52 129 54 130M9 130 10 128 10 119M52 123 49 118M52 123 60 119 60 115 63 112 71 117 77 117 83 116 88 118 91 118 91 114M33 108 33 116 38 121 40 120 45 122 49 118M10 119 14 117 18 110 23 111M12 108 10 119M38 99 40 104 38 107 44 111 46 110 50 113 49 118M90 113 85 110 86 106 89 103M27 114 28 112M28 112 23 111M28 112 33 108M12 108 14 108 16 104 20 104 19 101 21 102 25 105 23 111M33 108 35 106 34 103M12 108 13 104 17 102M89 103 91 104 93 102 93 92 87 90 85 86M89 103 87 98 79 98 75 101 70 101 66 98 61 102 58 100 57 98 55 96 43 97 42 95 40 95M13 103 17 102M34 103 30 101 26 96 27 95 26 93 20 95 20 98 17 102M38 99 34 101 34 103M38 99 40 95M110 76 105 81 105 84 109 88 111 93 115 93 117 94M35 81 34 86 35 92 40 93 40 95M39 78 44 86 49 86 54 89 57 88M57 88 61 87 66 85 73 87 77 83 85 86M57 88 58 81 62 79 62 76 61 71 59 70M85 86 87 82 89 70 92 68 95 69 98 66M64 69 66 67 67 71 71 72 73 76 80 76 85 86M110 76 114 79 117 76 119 76 121 73 124 72M134 79 127 75 123 77 124 72M98 66 100 66 106 62 110 66 110 76M148 74 147 72 148 67M42 73 44 73 44 68 49 62M124 72 129 69 136 69 137 67M171 26 171 29 175 30 176 31 185 30 188 32 185 34 186 36 188 41 180 47 182 50 178 56 174 59 176 61 175 64 178 65 172 71 174 72 175 74M148 67 144 67 141 70 139 67 137 67M59 70 58 65 51 66 49 62M59 70 64 69M64 69 60 52M148 67 150 67 151 63 156 58 155 48 158 43 158 40 160 34M122 36 127 39 126 43 130 43 129 47 130 58 136 61 137 67M98 66 94 62 99 57 99 53M99 52 94 49M49 62 43 61 39 56 37 52 38 43 34 40 34 38M34 38 33 37M49 62 52 51M84 55 80 53 72 50 66 52 62 49 60 52M84 55 90 54 93 51 94 49M54 36 63 31 67 31 70 35 76 35 78 37 79 42 85 44 84 55M60 52 57 52 53 50M52 51 48 50 47 43 45 42 44 39M53 50 52 51M95 48 94 49M53 50 53 40M160 34 158 33 155 37 153 38 147 35 152 31 153 24 156 22 158 24 161 23 164 17 160 8 161 5M160 34 171 26M171 26 174 25 176 21 181 17 183 12"/><path class="bor" d="M54 130 60 133 64 132 68 133 74 141 77 149 84 151 93 140 93 137 90 134 88 127 93 119 93 115 91 114M27 114 24 116 20 124 20 130 16 133 9 131 9 130M54 130 47 131 46 126 45 125 41 129 34 129 27 114M9 130 4 126 2 116 0 113 1 107 5 100 8 101 11 103 13 103M90 113 91 114M117 94 112 96 107 100 100 99 97 100 89 108 90 113M35 81 29 80 27 77 24 78 21 77 15 79 16 82 18 85 18 89 14 97 13 103M117 94 122 96 125 95 126 90 134 79M35 81 39 78M134 79 139 76 144 76 148 74M42 73 39 78M175 74 177 74 180 77 184 76 189 65 192 62 192 59 194 57 193 54 196 52 195 50 193 41 198 36 196 31 198 25 200 22 199 19 200 12 196 9 194 2 192 0 187 1 183 12M148 74 153 72 162 75 165 72 169 71 175 74M33 37 29 33 21 37 14 44 9 43 9 51 11 56 10 62 18 64 31 59 39 66 42 73M34 38 34 38M99 53 102 53 108 43 115 40 120 39 122 36M95 48 99 47 99 52M99 52 99 53M54 36 51 21 53 18 50 14 51 7 58 9 60 13 68 17 76 13 78 13 84 16 85 26 90 28 92 39 94 42 95 48M53 40 50 40 47 38 44 39M44 39 39 38 36 40 34 38M33 37 34 38M53 40 54 36M161 5 144 10 140 15 135 18 129 19 127 21 129 29 122 36M183 12 176 13 169 10 167 6 161 5"/><circle cx="6" cy="112" r="2.6" style="--i:0"/><circle cx="15" cy="123" r="2.6" style="--i:1"/><circle cx="21" cy="107" r="2.6" style="--i:2"/><circle cx="26" cy="48" r="2.6" style="--i:3"/><circle cx="26" cy="86" r="2.6" style="--i:4"/><circle cx="29" cy="106" r="2.6" style="--i:5"/><circle cx="36" cy="125" r="2.6" style="--i:6"/><circle cx="39" cy="114" r="2.6" style="--i:7"/><circle cx="43" cy="53" r="2.6" style="--i:8"/><circle cx="50" cy="45" r="2.6" style="--i:9"/><circle cx="52" cy="75" r="2.6" style="--i:10"/><circle cx="56" cy="59" r="2.6" style="--i:11"/><circle cx="64" cy="41" r="2.6" style="--i:12"/><circle cx="68" cy="79" r="2.6" style="--i:13"/><circle cx="73" cy="94" r="2.6" style="--i:14"/><circle cx="74" cy="25" r="2.6" style="--i:15"/><circle cx="77" cy="128" r="2.6" style="--i:16"/><circle cx="79" cy="65" r="2.6" style="--i:17"/><circle cx="96" cy="78" r="2.6" style="--i:18"/><circle cx="116" cy="54" r="2.6" style="--i:19"/><circle cx="119" cy="86" r="2.6" style="--i:20"/><circle cx="133" cy="73" r="2.6" style="--i:21"/><circle cx="142" cy="49" r="2.6" style="--i:22"/><circle cx="168" cy="49" r="2.6" style="--i:23"/><circle cx="170" cy="18" r="2.6" style="--i:24"/><circle cx="189" cy="21" r="2.6" style="--i:25"/></svg>`;
+  const ingTablero = () => `<a class="in-tablero" href="${TABLERO_JEFE}" target="_blank" rel="noopener noreferrer">
+    ${ING_CALDAS}
+    <span class="it-tx"><span class="it-sobre">Abierto a todos, sin contraseña</span>
+      <b>Vea cómo avanza la reconstrucción</b>
+      <span class="it-de">Recorra el mapa, siga las obras y busque la sede que le interesa.</span></span>
+    <span class="it-btn">Explorar el tablero ${ingIcono('flecha')}<span class="it-oc"> (se abre en otra pestaña)</span></span></a>`;
+
   // Monta (o reutiliza) el escenario en el contenedor y devuelve el hueco de la tarjeta.
   function ingMontar(cont, redibujar){
     let E = ingEscenario;
@@ -90,7 +103,10 @@
               <div class="in-cuerpo"></div>
             </main>
           </div>
+          ${ingTablero()}
         </div>`;
+      const inv = cont.querySelector('.in-tablero'), di = () => ingCopi('En el tablero están el mapa, las obras y la ficha de cada sede. Cualquiera puede verlo.', 'alegria', { antena: 'explica', senala: inv });
+      inv.addEventListener('mouseenter', di); inv.addEventListener('focus', di);
       E = ingEscenario = { cont, raiz: cont.firstElementChild, escena: null, copi: null, vista: cont.closest('.view'), obs: null };
       // Al salir del ingreso se suelta todo (WebGL, Copi y el formulario); al volver, se monta de nuevo.
       if (E.vista){
@@ -172,10 +188,10 @@
       const pestana = (id, modo, ic, texto) => `<button type="button" role="tab" id="${id}" aria-controls="in-panel" aria-selected="${est.modo === modo}" tabindex="${est.modo === modo ? 0 : -1}">${ingIcono(ic)}${texto}</button>`;
       hueco.innerHTML = `
         <h1>Reconstrucción de sedes educativas</h1>
-        <div class="in-pestanas" role="tablist" aria-label="¿Desde dónde ingresa?" data-modo="${est.modo}">
+        <div class="in-pestanas${VER_PUBLICO ? '' : ' dos'}" role="tablist" aria-label="¿Desde dónde ingresa?" data-modo="${est.modo}">
           ${pestana('in-sel-alcaldia', 'alcaldia', 'alcaldia', 'Alcaldía')}
           ${pestana('in-sel-interno', 'interno', 'sed', 'Secretaría')}
-          ${pestana('in-sel-publico', 'publico', 'mapa', 'Público')}
+          ${VER_PUBLICO ? pestana('in-sel-publico', 'publico', 'mapa', 'Público') : ''}
         </div>
         <div class="in-hoja" id="in-panel" role="tabpanel" aria-labelledby="${ING_PESTANA[est.modo]}">${interior}</div>`;
       // «¿Quiere adoptar una sede?» no se muestra por ahora (2026-12-17: Jurídica lo revisa primero). adopte.js sigue cargado.
@@ -195,7 +211,7 @@
       });
     }
 
-    const ING_MODOS = ['alcaldia', 'interno', 'publico'];
+    const ING_MODOS = VER_PUBLICO ? ['alcaldia', 'interno', 'publico'] : ['alcaldia', 'interno'];
     const ING_PESTANA = { alcaldia: 'in-sel-alcaldia', interno: 'in-sel-interno', publico: 'in-sel-publico' };
     function dibujarModo(modo){ modo === 'interno' ? dibujarCorreo() : modo === 'publico' ? dibujarPublico() : dibujarAlcaldia(); }
 

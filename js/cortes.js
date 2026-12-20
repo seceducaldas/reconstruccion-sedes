@@ -13,7 +13,7 @@
   const CT_TODOS = ['Sin respuesta', 'Sin intervención', 'Sin estado', ...CT_ESTADOS]; // de menos a más avance
   const CT_NOMBRE = { c1: 'Primer corte', c2: 'Segundo corte', dif: 'Qué cambió' };
   const CT_MOV = [
-    { k: 'empezo', t: 'Empezaron intervención', u: 'Empezó intervención' },
+    { k: 'empezo', t: 'Ahora reportan intervención', u: 'Ahora reporta intervención' },
     { k: 'avanzo', t: 'Avanzaron de etapa', u: 'Avanzó de etapa' },
     { k: 'volvio', t: 'Volvieron a una etapa anterior', u: 'Volvió a una etapa anterior', ojo: true },
     { k: 'dejo', t: 'Ya no reportan intervención', u: 'Ya no reporta intervención', ojo: true },
@@ -146,12 +146,12 @@
 
   const ctCifra = (n, t, s, de) => `<div class="vd-k"><span class="vd-k-n">${ctNum(n)}${de != null ? `<small> de ${ctNum(de)}</small>` : ''}</span><span class="vd-k-l">${t}</span>${s ? `<span class="vd-k-s">${s}</span>` : ''}</div>`;
 
-  function ctResultados(t){
+  function ctResultados(t, c1){
     const partes = [[t.si, 'var(--accion)', 'con intervención'], [t.no, '#AEB8B2', 'sin intervención'], [t.snr, '#E39AA8', 'sin responder']].filter(x => x[0]);
     const quien = Object.entries(t.quien).sort((a, b) => b[1] - a[1]), max = quien.length ? quien[0][1] : 1;
     const est = CT_ESTADOS.concat(t.estados['Sin estado'] ? ['Sin estado'] : []), alto = Math.max(1, ...est.map(e => t.estados[e] || 0));
     return `<div class="ct-res">
-      <section class="ct-caja ct-ancha"><h3>¿La sede tiene una intervención?</h3>
+      <section class="ct-caja ct-ancha"><h3>${c1 ? '¿La sede tiene una intervención?' : '¿La sede tiene o tendrá intervención?'}</h3>
         <div class="ct-apila" aria-hidden="true">${partes.map(x => `<i style="flex:${x[0]} 0 0;background:${x[1]}"></i>`).join('')}</div>
         <ul class="ct-ley">${partes.map(x => `<li><i style="background:${x[1]}"></i><b>${ctNum(x[0])}</b> ${x[2]} <small>${ctPct(x[0], t.sedes)}</small></li>`).join('')}</ul></section>
       ${t.si ? `<section class="ct-caja"><h3>En qué etapa va la obra</h3>
@@ -165,13 +165,13 @@
     const c1 = C.k === 'c1', t = C.t, suyo = !ctInterno(), nMun = C.munis.length, cert = C.munis.filter(m => m.p === 'car').length;
     const abierto = !c1 && ctAbiertoC2(), hay = t.si + t.no, propias = c1 ? [] : ctD.tab.filas.filter(f => !/TOP 140/.test(f.clasificacion || '')); // las del Top 140 no las responde la alcaldía
     const cifras = (c1 ? ctCifra(t.sedes, suyo && ctAmbito === 'muni' ? 'sedes de su municipio' : `sedes de ${ctNum(nMun)} municipios`) : ctCifra(propias.filter(ctResp2).length, 'sedes respondidas', propias.length < t.sedes ? 'sin las del Top 140' : abierto ? 'hasta hoy' : '', propias.length)) +
-      ctCifra(t.si, 'con intervención', 'terminada o en proceso') + ctCifra(t.no, 'sin intervención') + (suyo ? '' : ctCifra(cert, 'alcaldías certificaron', 'con el PDF firmado cargado', nMun));
+      ctCifra(t.si, 'con intervención', c1 ? 'terminada o en proceso' : 'terminada, en proceso o planificada') + ctCifra(t.no, 'sin intervención') + (suyo ? '' : ctCifra(cert, 'alcaldías certificaron', 'con el PDF firmado cargado', nMun));
     const aviso = abierto ? `<div class="ct-aviso"><p><b>Este corte está abierto.</b> Las cifras cambian cada vez que una alcaldía guarda una respuesta.</p>
         ${suyo ? '<button type="button" class="sg-btn prim" data-ct-ir="corte2">Ir a la certificación</button>' : '<button type="button" class="sg-btn sec" data-ct-ir="avance2">Ver a quién le falta</button>'}</div>` : '';
     return `<div class="vd ct-vd"><div class="vd-kpi">${cifras}</div></div>${aviso}
       ${suyo ? ctSuyoHtml(C) : ''}
       <div class="ct-h"><h2>Resultados</h2>${suyo && c1 ? `<div class="sg-chips" role="group" aria-label="De quién son los resultados">${[['muni', 'Su municipio'], ['caldas', 'Todo Caldas']].map(([k, x]) => `<button type="button" class="sg-chip" data-ct-amb="${k}" aria-pressed="${ctAmbito === k}">${x}</button>`).join('')}</div>` : ''}</div>
-      ${hay ? ctResultados(t) : '<div class="sg-vacio"><b>Todavía no hay respuestas en este corte</b><p>Cuando se guarde la primera, aquí se verán los resultados.</p></div>'}
+      ${hay ? ctResultados(t, c1) : '<div class="sg-vacio"><b>Todavía no hay respuestas en este corte</b><p>Cuando se guarde la primera, aquí se verán los resultados.</p></div>'}
       ${suyo ? ctSedesSuyasHtml() : ctCertificadosHtml(C)}
       <details class="ct-como"><summary>Qué se preguntó y cómo se cuenta</summary><div>${c1
         ? `<ol>${((ctD.c1.corte && ctD.c1.corte.preguntas) || []).map(p => `<li>${esc(p)}</li>`).join('')}</ol><p>Al terminar, cada alcalde firmó una certificación con sus respuestas y la cargó aquí. Este corte ya no se puede cambiar.</p>`
