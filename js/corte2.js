@@ -480,7 +480,7 @@
     const caja = c2Ficha && c2Ficha.v.el.querySelector('.c2-vguia p'), s = c2Sede(dn), d = c2Ed[dn];
     if (!caja) return;
     caja.parentElement.hidden = c2Solo;
-    const h = s.top140 ? 'Esta sede la maneja la <b>Gobernación</b> (Top 140): no hay que responderla.' : !d || !d.modo ? (s.corte1 ? 'Compare con la obra y elija <b>una de las tres opciones</b>.' : 'Elija <b>una opción</b> para empezar.')
+    const h = s.top140 ? 'Esta sede la maneja la <b>Gobernación</b> (Top 140): no hay que responderla.' : !d || !d.modo ? (s.corte1 ? 'Compare con la obra y elija <b>una de las cuatro opciones</b>.' : 'Elija <b>una opción</b> para empezar.')
       : e.length ? `<b>Sigue:</b> ${esc(e[0].mensaje.charAt(0).toLowerCase() + e[0].mensaje.slice(1))}${e.length > 1 ? ` Después, ${c2Plural(e.length - 1, 'dato más', 'datos más')}.` : ''}`
       : s.respuesta && !c2Sucia(s) ? 'Esta sede ya está guardada.' : '<b>Todo completo.</b> Guarde la sede.';
     if (caja.innerHTML !== h) caja.innerHTML = h;
