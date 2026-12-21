@@ -2,35 +2,37 @@
    - Alcaldía: la primera vez que entra se abre a pantalla completa y hay que verla para continuar (cinco pasos del certificado).
    - Planeación (verificador con área PLANEACION, D-82): se abre sola la primera vez y es obligatoria, como la de la alcaldía (2026-12-17); después se repite desde el menú y se puede cerrar.
    Si el video no carga, se deja seguir: los pasos quedan escritos al lado. Se vuelve a ver desde el menú del usuario (#btn-intro).
-   intro_alcaldia.mp4 es la versión completa que se envía por correo (empieza con el ingreso y la contraseña, alcaldia14);
+   intro_alcaldia.mp4 es la versión completa que se envía por correo (empieza con el ingreso y la contraseña, alcaldia16);
    aquí dentro se usa intro_alcaldia_app.mp4, sin ese tramo, porque quien la ve ya ingresó.
-   Los videos los hace trabajoVideoReconstruccion/tools (hacer_v58.sh: alcaldia13 y alcaldia14; voz_planeacion2). INTRO_GUIAS[...].frases son los
+   Los videos los hace trabajoVideoReconstruccion/tools (hacer_v60.sh: alcaldia15 y alcaldia16; voz_planeacion2). INTRO_GUIAS[...].frases son los
    tiempos de su linea.json: si se rehace la narración, se actualizan aquí.
    Vista por usuario en localStorage «reco-intro-vista» (lista separada por «|»; «1» = no abrir nunca, para las capturas). */
   const INTRO_CLAVE = 'reco-intro-vista';
   const INTRO_GUIAS = {
     alcalde: {
-      video: 'video/intro_alcaldia_app.mp4?v=58', poster: 'video/intro_alcaldia_app.jpg?v=58', dur: 99.4, obligatoria: true,
+      video: 'video/intro_alcaldia_app.mp4?v=61', poster: 'video/intro_alcaldia_app.jpg?v=61', dur: 119.1, obligatoria: true,
       completo: 'video/intro_alcaldia.mp4',              // no se abre desde aquí; nombrarlo hace que publicar.py lo suba (es el enlace del correo)
       titulo: 'Antes de empezar, vea qué debe hacer', aria: 'Copi explica los cinco pasos',
-      frases: [                                           // [inicio, fin, paso, subtítulo] — voz_alcaldia13 (2026-12-20, app v58)
+      frases: [                                           // [inicio, fin, paso, subtítulo] — voz_alcaldia15 (2026-12-21, app v60)
         [0.60, 4.32, 0, '¡Hola! Soy Copi. En un minuto le muestro qué debe hacer aquí.'],
         [4.77, 12.54, 0, 'La Secretaría de Educación necesita saber cómo van las obras en las sedes de su municipio. Son cinco pasos, en un solo certificado.'],
         [12.99, 18.73, 1, 'Paso uno: diga quién responde: su nombre, su cargo, su teléfono y su correo.'],
         [19.18, 28.61, 2, 'Paso dos: abra cada sede y elija una de tres opciones. Si marca «Sí, está bien», lo registrado queda igual y solo completa lo que falte.'],
         [29.06, 40.33, 2, 'Si marca «No, hay que corregir», diga qué no está bien y cambie los datos. Y si marca «Ya fue reconstruida», la obra queda como terminada: diga quién aportó y las fechas.'],
         [40.78, 52.50, 2, '¿Tiene o tendrá intervención? Marque «Sí» cuando la obra terminó, está en marcha o alguien ya la tiene planificada, aunque no haya empezado. En ese último caso, elija el estado: Planeación.'],
-        [52.95, 57.09, 2, 'Si hay una obra, cuente quién aporta y, si lo sabe, cuánto.'],
-        [57.53, 63.82, 2, 'Arriba verá el tipo de afectación. Si cambió, actualícelo al final de la sede, después de elegir una opción.'],
-        [64.27, 70.76, 2, 'Las sedes marcadas «Top 140» las atiende la Gobernación: puede verlas, pero no responderlas.'],
-        [71.21, 75.98, 3, 'Paso tres: revise los datos de cada rector y corrija los que hayan cambiado.'],
-        [76.44, 83.43, 4, 'Paso cuatro es opcional: si los conoce, escriba cuánto invirtió la alcaldía y cuánto cuesta reconstruir las sedes.'],
-        [83.88, 90.68, 5, 'Y paso cinco: descargue el certificado, el alcalde lo firma y usted lo carga aquí en PDF. ¡Con eso termina!'],
-        [91.13, 96.97, 6, 'Puede guardar por partes y volver cuando quiera. Si tiene dudas, haga clic en mí. ¡Empecemos!'],
+        [52.95, 64.55, 2, 'Si marca «No», aparecen dos preguntas más: si la sede debe entrar en los futuros planes de intervención de la Gobernación, y por qué. Escriba qué necesita la sede, o por qué no lo necesita.'],
+        [65.00, 72.28, 2, 'Si ya había guardado una sede con «No», verá la etiqueta «Pregunta nueva». Ábrala y responda esas dos preguntas.'],
+        [72.73, 76.86, 2, 'Si hay una obra, cuente quién aporta y, si lo sabe, cuánto.'],
+        [77.31, 83.60, 2, 'Arriba verá el tipo de afectación. Si cambió, actualícelo al final de la sede, después de elegir una opción.'],
+        [84.05, 90.54, 2, 'Las sedes marcadas «Top 140» las atiende la Gobernación: puede verlas, pero no responderlas.'],
+        [90.99, 95.76, 3, 'Paso tres: revise los datos de cada rector y corrija los que hayan cambiado.'],
+        [96.21, 103.21, 4, 'Paso cuatro es opcional: si los conoce, escriba cuánto invirtió la alcaldía y cuánto cuesta reconstruir las sedes.'],
+        [103.66, 110.46, 5, 'Y paso cinco: descargue el certificado, el alcalde lo firma y usted lo carga aquí en PDF. ¡Con eso termina!'],
+        [110.91, 116.75, 6, 'Puede guardar por partes y volver cuando quiera. Si tiene dudas, haga clic en mí. ¡Empecemos!'],
       ],
       pasos: [
         ['Quién responde', 'Su nombre, su cargo, su teléfono y su correo.'],
-        ['Las sedes', 'Elija una de las tres opciones y complete lo que le pida. En «¿Tiene o tendrá intervención?», marque «Sí» también si la obra está planificada. Si la afectación cambió, actualícela al final de la sede. Las del Top 140 no se responden.'],
+        ['Las sedes', 'Elija una de las tres opciones y complete lo que le pida. En «¿Tiene o tendrá intervención?», marque «Sí» también si la obra está planificada. Si marca «No», diga si la sede debe entrar en los futuros planes de la Gobernación y por qué. Si la afectación cambió, actualícela al final de la sede. Las del Top 140 no se responden.'],
         ['Los rectores', 'Corrija los datos que hayan cambiado.'],
         ['Los valores del municipio', 'Opcional: cuánto invirtió la alcaldía y cuánto cuesta reconstruir.'],
         ['El certificado', 'Descárguelo, el alcalde lo firma y usted lo carga en PDF.'],
@@ -95,7 +97,7 @@
         </header>
         <div class="intro-cine">
           <video playsinline preload="auto" poster="${G.poster}" src="${G.video}" aria-label="${G.aria}"></video>
-          <button type="button" class="intro-play"><i aria-hidden="true"></i><span>Ver la explicación (1 minuto)</span></button>
+          <button type="button" class="intro-play"><i aria-hidden="true"></i><span>Ver la explicación (${Math.round(G.dur / 60) === 1 ? '1 minuto' : Math.round(G.dur / 60) + ' minutos'})</span></button>
         </div>
         <div class="intro-barra"><progress max="1" value="0" aria-label="Avance del video"></progress><span class="intro-t">${introHora(G.dur)}</span>
           <button type="button" class="intro-pausa intro-atras" hidden aria-label="Devolver 10 segundos">‹ 10 s</button><button type="button" class="intro-pausa" hidden>Pausar</button></div>
