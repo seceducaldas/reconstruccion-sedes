@@ -456,7 +456,7 @@
     if (ks.length) fr.push(`${tab3dAggMapa[ks[0]].nombre} es el municipio con más sedes sin obra reportada: ${tab3dEnt(tab3dAggMapa[ks[0]].porAtender)} de nivel 1 a 4.`);
     else if (g.niv14) fr.push('Todas las sedes de nivel 1 a 4 tienen una intervención reportada.');
     const { munisF, cargadas } = tab3dCorte2(), ci = tab3dMeta.cierre ? new Date(tab3dMeta.cierre) : null;
-    if (munisF.length) fr.push(`${cargadas} de ${munisF.length} alcaldías ya cargaron su certificado${ci && ci > new Date() ? `, que cierra el ${ci.toLocaleDateString('es-CO', { day: 'numeric', month: 'long', timeZone: 'America/Bogota' })}` : ''}.`);
+    if (munisF.length) fr.push(`${cargadas} de ${munisF.length} alcaldías ya cargaron su certificado${ci && ci > new Date() && !ocultarPlazo() ? `, que cierra el ${ci.toLocaleDateString('es-CO', { day: 'numeric', month: 'long', timeZone: 'America/Bogota' })}` : ''}.`);
     el.innerHTML = fr.map(t => `<li>${esc(t)}</li>`).join('') || '<li>Esperando los datos…</li>';
   }
   function tab3dPintarLista(){
@@ -659,5 +659,5 @@
   function tab3dPintarPie(){
     const pub = tab3dPublico ? `<p><b>Reportado por las alcaldías.</b> Corte de los datos: ${esc(tab3dMeta.generado ? new Date(tab3dMeta.generado).toLocaleString('es-CO', { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—')}; las cifras cambian a medida que las alcaldías reportan.</p>` : '';
     tab3dQ('pie').innerHTML = pub + `<p><b>Universo:</b> ${esc(tab3dMeta.universo || 'Esperando los datos…')}</p>
-      <p>Sin obra reportada = sedes de nivel 1 a 4 en las que la alcaldía no reporta intervención.${tab3dPublico ? '' : ' Las cifras de «Avance del plan» salen del plan de acción de cada sede (tabla del plan): no cambian con las respuestas de las alcaldías, sino cuando la Secretaría actualiza el plan.'}${tab3dPublico ? '' : ' Matrícula afectada = matrícula de las sedes de nivel 1 a 4.'} Por cada sede se usa la respuesta vigente: la del corte 2 si ya respondió; si no, la del corte 1. Datos agregados, sin datos personales.${tab3dAgregados.length ? ' De los otros municipios se muestra lo mismo que ve el público: sin valores en pesos.' : ''}${tab3dMeta.cierre ? ' El corte 2 cierra el ' + esc(String(tab3dMeta.cierre).slice(0, 10)) + '.' : ''}</p>`;
+      <p>Sin obra reportada = sedes de nivel 1 a 4 en las que la alcaldía no reporta intervención.${tab3dPublico ? '' : ' Las cifras de «Avance del plan» salen del plan de acción de cada sede (tabla del plan): no cambian con las respuestas de las alcaldías, sino cuando la Secretaría actualiza el plan.'}${tab3dPublico ? '' : ' Matrícula afectada = matrícula de las sedes de nivel 1 a 4.'} Por cada sede se usa la respuesta vigente: la del corte 2 si ya respondió; si no, la del corte 1. Datos agregados, sin datos personales.${tab3dAgregados.length ? ' De los otros municipios se muestra lo mismo que ve el público: sin valores en pesos.' : ''}${tab3dMeta.cierre && !ocultarPlazo() ? ' El corte 2 cierra el ' + esc(String(tab3dMeta.cierre).slice(0, 10)) + '.' : ''}</p>`;
   }

@@ -124,7 +124,7 @@
     const pon = (k, t) => { const el = ctRaiz.querySelector('#ct-s-' + k); if (el) el.textContent = t; };
     const c = ctD.c1 && ctD.c1.corte, cierre = ctD.tab && ctD.tab.cierre;
     pon('c1', c ? `Cerró el ${ctFecha(c.hasta, true)}` : 'Cerrado');
-    pon('c2', cierre ? (ctAbiertoC2() ? `Abierto hasta el ${ctFecha(cierre, true)}` : `Cerró el ${ctFecha(cierre, true)}`) : 'En curso');
+    pon('c2', cierre ? (ctAbiertoC2() ? ocultarPlazo() ? 'En curso' : `Abierto hasta el ${ctFecha(cierre, true)}` : `Cerró el ${ctFecha(cierre, true)}`) : 'En curso');
     pon('dif', 'Del primero al segundo');
     ctRaiz.querySelectorAll('.ct-tab').forEach(b => { const si = b.dataset.ctP === ctPest; b.setAttribute('aria-selected', si); b.tabIndex = si ? 0 : -1; });
     ctRaiz.querySelector('#ct-panel').setAttribute('aria-labelledby', 'ct-t-' + ctPest);

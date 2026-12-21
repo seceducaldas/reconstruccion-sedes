@@ -313,7 +313,7 @@
     const c = D.certificacion || {}, ns = D.sedes.length, ni = D.instituciones.length;
     const resp = D.sedes.filter(s => s.respuesta && !s.top140).length, nc = D.sedes.filter(s => !s.top140).length, conf = D.instituciones.filter(i => i.confirmado).length, p = c2Plazo(D);
     menuConteo('corte2', c.etapa === 'cargada' ? '' : c2PasosDe(D).filter(x => !x[1]).length || '', true);
-    menuTarjeta(`<b>${p.abierto ? 'Cierra' : 'El plazo cerró'} el ${esc(p.dia)}</b>${p.abierto ? p.falta + ' · ' : ''}${resp} de ${nc} sedes<div class="barra"><i style="width:${nc ? Math.round(100 * resp / nc) : 100}%"></i></div>`);
+    menuTarjeta(`<b>${p.abierto && ocultarPlazo() ? 'Su avance' : `${p.abierto ? 'Cierra' : 'El plazo cerró'} el ${esc(p.dia)}`}</b>${p.abierto && !ocultarPlazo() ? p.falta + ' · ' : ''}${resp} de ${nc} sedes<div class="barra"><i style="width:${nc ? Math.round(100 * resp / nc) : 100}%"></i></div>`);
   }
   // «valor» es opcional: nunca queda pendiente. Pasos de la certificación y si cada uno está hecho, solo con lo que devolvió el servidor. Lo usan el menú y el Inicio.
   function c2PasosDe(D){
@@ -396,11 +396,12 @@
     const D = c2D, c = c2Cert(), p = c2Plazo(D);
     const [et, etTxt] = C2_ETAPAS[c.etapa] || ['sin', '—'];
     const plazo = !D.abierto ? '<b>El plazo cerró.</b> Puede consultar sus respuestas, pero ya no cambiarlas.'
+      : ocultarPlazo() ? ''
       : `Cierra el <b>${esc(c2FechaHora(D.cierre))}</b> · ${p.dias >= 1 ? `${p.dias === 1 ? 'falta 1 día' : `faltan ${p.dias} días`} y ${p.horas} h` : `faltan ${p.horas} h`}`;
     const lectura = c2Opc.municipio ? '<p class="c2-aviso">Está viendo este municipio en <b>solo lectura</b>: nadie de la Secretaría responde por una alcaldía.</p>'
       : (!D.abierto ? '<p class="c2-aviso">Fuera de plazo todo queda en <b>solo lectura</b>. Si necesita cambiar algo, comuníquese con la Secretaría de Educación.</p>' : '');
     c2Raiz.innerHTML = encabezado({ icono: 'sello', titulo: 'Certificación',
-      sub: `${esc(c2Cap(D.municipio))}${c2Opc.municipio && D.alcalde_nombre ? ' · ' + esc(c2Cap(D.alcalde_nombre)) : ''} · ${plazo}`, acciones: `<span class="c2-chip e-${et}">${esc(etTxt)}</span>` })
+      sub: `${esc(c2Cap(D.municipio))}${c2Opc.municipio && D.alcalde_nombre ? ' · ' + esc(c2Cap(D.alcalde_nombre)) : ''}${plazo ? ' · ' + plazo : ''}`, acciones: `<span class="c2-chip e-${et}">${esc(etTxt)}</span>` })
       + `${lectura}<nav class="c2-pasos" aria-label="Pasos de la certificación" id="c2-pasos"></nav><div id="c2-falta"></div>
       <section id="c2-panel" class="c2-panel" tabindex="-1"></section>`;
     c2PintarPasos();
@@ -911,9 +912,8 @@
       const fe = (c, oblig) => `<div class="c2-campo"><label for="${id(c)}">${C2_TIT_FECHA[c]}${oblig ? '' : ' <small>(opcional)</small>'}</label>
         <input type="date" id="${id(c)}" data-f="${c}" value="${esc(d[c])}" min="${C2_MIN}" max="${hoy}"${mal(c, 'e-' + c)}>${E(c, id('e-' + c))}</div>`;
       const term = d.estado_obra === 'Terminada' ? 'Fecha real de terminación' : 'Terminación estimada' + (d.estado_obra === 'Ejecución' ? '' : ' <small>(si la conoce)</small>');
-      a = `<div class="c2-fechas">${fe(C2_FECHAS[k], true)}<div class="c2-campo"><label for="${id('term')}">${term}</label>
+      a = `<div class="c2-fechas">${C2_FECHAS.slice(0, k + 1).map((c, i) => fe(c, i === k)).join('')}<div class="c2-campo"><label for="${id('term')}">${term}</label>
         <input type="date" id="${id('term')}" data-f="fecha_terminacion" value="${esc(d.fecha_terminacion)}" min="${C2_MIN}" max="${C2_MAX_TERM}"${mal('fecha_terminacion', 'e-term')}>${E('fecha_terminacion', id('e-term'))}</div></div>`
-        + (k > 0 ? `<div class="c2-fechas">${C2_FECHAS.slice(0, k).map(c => fe(c, false)).join('')}</div>` : '')
         + `${E('fechas')}<p class="c2-regla">Las fechas van en orden, desde el 10 de agosto de 2026.</p>`;
       h += c2AcHtml('fe', 3, 'Fechas de la obra', '', a, abierta('fe', true));
     }
@@ -1181,7 +1181,7 @@
         ${bloqueo ? `<button type="button" class="sg-btn prim" data-c2="paso" data-p="${falta[0]}">${falta[1]}</button>` : ''}</div>`, !g || !!bloqueo)}
       ${c2Instr(2, formatoOk, 'Pasar el contenido al formato de su alcaldía', g ? (formatoOk ? 'Hecho' : 'Con su membrete, sin cambiar nada') : 'Se habilita cuando descargue la certificación', g ? `
         <ol class="c2-pasos-l"><li>Abra el formato oficial de su alcaldía (con su membrete).</li><li>Copie el texto y las <b>dos tablas completas</b>, sin cambiar nada.</li>
-        <li>Conserve el código de verificación <b class="mono">${esc(g.codigo_verificacion)}</b>: está en la fila de encabezado de las tablas.</li></ol>
+        <li>Conserve el código de verificación <b class="mono">${esc(g.codigo_verificacion)}</b>: está en la fila de encabezado de las tablas.</li><li>Si después cambia algún dato, descargue la certificación de nuevo: el código cambia y la anterior deja de valer.</li></ol>
         <label class="c2-casilla"><input type="checkbox" id="c2-formato" ${formatoOk ? 'checked' : ''}${c2Solo ? ' disabled' : ''}> <span>Ya pasé el contenido al formato de mi alcaldía</span></label>
 `
         : '<p class="c2-regla">Se habilita cuando descargue la certificación.</p>', !!g && !bloqueo && !formatoOk)}</div>`;

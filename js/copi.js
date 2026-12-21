@@ -278,10 +278,10 @@ body.sin-copi .copi-globo{display:none!important}
       ["¿Qué muestra la historia?", `<p>Los momentos de la reconstrucción, del sismo a hoy: el censo, los conceptos técnicos, el primer plan, los dos cortes de las alcaldías y las cuadrillas de la Gobernación.</p>`],
       ["¿De dónde salen las cifras?", `<p>Las que guarda el sistema se calculan cada vez que abre la pantalla. Las que vienen de otro documento (el primer plan de 13 sedes y las cuadrillas) dicen debajo de qué fuente salen.</p>`]],
     corte2: [
-      ["¿Cómo certifico mi municipio?", `<p>Son 5 pasos, todos en la misma pantalla:</p><ol><li>Decir quién responde.</li><li>Responder las sedes.</li><li>Confirmar los rectores.</li><li>Escribir los valores del municipio, si los conoce.</li><li>Descargar, firmar y cargar el certificado.</li></ol><p>El plazo termina el <b>${COPI_PLAZO}</b>.</p>`],
+      ["¿Cómo certifico mi municipio?", `<p>Son 5 pasos, todos en la misma pantalla:</p><ol><li>Decir quién responde.</li><li>Responder las sedes.</li><li>Confirmar los rectores.</li><li>Escribir los valores del municipio, si los conoce.</li><li>Descargar, firmar y cargar el certificado.</li></ol>`],
       PASO[1], PASO[2], PASO[3], PASO[4], PASO[5],
       ["¿Qué es un donante privado?", `<p>Una empresa, fundación, gremio o persona que aporta a la obra y no es una entidad pública. Por ejemplo, el Comité de Cafeteros. Se registra una sola vez y en las demás sedes solo se elige.</p>`],
-      ["¿Se pierde lo que ya escribí?", `<p>No. Lo que guarda queda registrado y lo encuentra al volver. Puede responder unas sedes hoy y las demás después, antes del cierre.</p>`]],
+      ["¿Se pierde lo que ya escribí?", `<p>No. Lo que guarda queda registrado y lo encuentra al volver. Puede responder unas sedes hoy y las demás después.</p>`]],
     tabla: [
       ["¿Cómo edito una celda?", `<ol><li>Haga doble clic en la celda, o muévase con las flechas y pulse <b>Enter</b> o <b>F2</b>.</li><li>Escriba o elija el valor de la lista y pulse Enter. Con <b>Esc</b> cancela.</li><li>Los cambios quedan marcados. Abajo aparece «N cambios sin guardar»: pulse <b>Guardar</b> o <b>Descartar</b>.</li></ol><p>También puede pegar desde Excel una columna de valores.</p>`],
       ["¿Qué significan los colores?", `<p>Cada grupo de columnas tiene su color en el encabezado: <b>Plan</b> en azul, <b>Recolección</b> en verde y <b>Rector</b> en ámbar. Las columnas de identificación (DANE, sede, municipio) no se editan aquí.</p>`],
@@ -317,7 +317,8 @@ body.sin-copi .copi-globo{display:none!important}
       const l = COPI_AYUDAS.corte2.slice(), i = l.indexOf(PASO[m[1]]);
       l.splice(i, 1); l.unshift(PASO[m[1]]); return l;
     }
-    return COPI_AYUDAS[pantalla] || COPI_AYUDAS.inicio;
+    const l = COPI_AYUDAS[pantalla] || COPI_AYUDAS.inicio;
+    return typeof ocultarPlazo === 'function' && ocultarPlazo() ? l.filter(x => !x[1].includes(COPI_PLAZO)) : l;   // la alcaldía no ve el plazo (D-90)
   }
 
   /* ---------- el panel de ayuda: menú de preguntas, respuesta y «Ocultar a Copi» ---------- */

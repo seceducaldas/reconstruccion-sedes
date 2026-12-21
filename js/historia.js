@@ -66,7 +66,7 @@
         fuente: 'certificaciones cargadas en el sistema', ir: ['cortes:c1', 'Ver el primer corte'] } : null,
       { k: 'cuadrillas', cuando: 'Según el último reporte de entregables', titulo: 'Las cuadrillas de la Gobernación', texto: 'Las cuadrillas de la Gobernación intervinieron directamente algunas sedes.',
         datos: dato(20, 'intervenciones') + dato(19, 'sedes') + dato(17, 'quedan como «Atendida · cuadrilla Gobernación»'), fuente: `${FUENTE_PLAN} (último reporte de entregables de las cuadrillas)` },
-      c2 ? { k: 'corte2', hoy: c2.abierto, cuando: c2.abierto ? `En curso · cierra el ${histFecha(c2.cierre)}` : `Cerró el ${histFecha(c2.cierre)}`, titulo: 'Las alcaldías vuelven a certificar',
+      c2 ? { k: 'corte2', hoy: c2.abierto, cuando: c2.abierto ? ocultarPlazo() ? 'En curso' : `En curso · cierra el ${histFecha(c2.cierre)}` : `Cerró el ${histFecha(c2.cierre)}`, titulo: 'Las alcaldías vuelven a certificar',
         texto: 'Las alcaldías actualizan cada sede: quién aporta, cuánto, en qué etapa va la obra y las fechas, y confirman los datos del rector.',
         datos: dato(c2.respondidas, `de ${histNum(c2.sedes)} sedes respondidas`) + dato(c2.certificados, `de ${histNum(c2.municipios)} alcaldías ya cargaron`),
         fuente: 'respuestas del corte 2 en el sistema', ir: sesion && ROLES[rol] && ROLES[rol].ve.includes('avance2') ? ['avance2', 'Ver el avance del corte 2'] : null } : null,

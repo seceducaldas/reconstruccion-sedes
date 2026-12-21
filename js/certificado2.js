@@ -4,10 +4,12 @@
    Entrada pública: descargarWordCorte2(datos, codigo, fecha) con lo que devuelve backend('generarCertificado2'):
      datos = {municipio, alcalde_nombre, sedes:[…], instituciones:[…], resumen:{…}}.
    Los nombres propios de este archivo llevan el prefijo cert2 / CERT2_.
-   El texto parte del que se usó en el corte 1; «o planificadas» lo aprobó el usuario el 2026-12-20. Falta el visto de la jefatura. */
+   El texto parte del que se usó en el corte 1; «o planificadas» lo aprobó el usuario el 2026-12-20. Falta el visto de la jefatura.
+   Título y retiro de la nota de uso: pedido del usuario, 2026-12-21 (las instrucciones están en la pantalla).
+   También retiró las frases del nivel de afectación, la columna de estado actual y el valor invertido (este se sigue preguntando y guardando). */
 
-  const CERT2_TITULO = 'Certificación del corte 2 — Actualización de diciembre de 2026';
-  const CERT2_COL_SEDES = ['N.º', 'Código DANE sede', 'Sede', 'Nivel de afectación', 'Estado actual del tipo de afectación', '¿Tiene o tendrá intervención?', 'Quién interviene',
+  const CERT2_TITULO = 'CERTIFICACIÓN DEL ESTADO DE LAS SEDES EDUCATIVAS OFICIALES';
+  const CERT2_COL_SEDES = ['N.º', 'Código DANE sede', 'Sede', 'Nivel de afectación (Secretaría)', 'Estado actual del tipo de afectación', '¿Tiene o tendrá intervención?', 'Quién interviene',
     'Entidades y aportes', 'Valor de la obra', 'Estado', 'Fechas'];
   const CERT2_ANCHO_SEDES = [3, 8, 14, 8.5, 8.5, 7, 9, 15, 8.5, 6.5, 12];   // % de la tabla; suman 100
   const CERT2_CENTRO_SEDES = [0, 5];
@@ -24,23 +26,19 @@
     const n = (datos.sedes || []).length, con = r.con_intervencion || 0;
     return {
       titulo: CERT2_TITULO,
-      municipio: `Municipio de ${muni} — Departamento de Caldas`,
+      municipio: `Municipio de ${muni}, Caldas · Segundo corte, diciembre de 2026`,
       parrafos: [
         `El suscrito Alcalde Municipal de ${muni} certifica que la información relacionada en este documento, registrada en la ` +
         `aplicación de la Secretaría de Educación Departamental de Caldas en la actualización de diciembre de 2026 (corte 2), ` +
         `corresponde a la situación actual de las ${n} sedes educativas oficiales del municipio en cuanto a las intervenciones ` +
         `terminadas, en proceso o planificadas para atender los daños causados por el sismo del 10 de agosto de 2026: entidades que aportan y ` +
         `su aporte, valor de la obra, estado y fechas; y a los datos de contacto del rector de cada institución educativa.`,
-        'El nivel de afectación de cada sede es el registrado por la Unidad de Planeación de la Secretaría y se incluye como ' +
-        'referencia; no hace parte de lo que se certifica. El valor de la obra es la suma de los aportes de las entidades.',
       ],
       resumen: `Resumen: ${n} sedes · ${con} con intervención (Planeación ${r.planeacion || 0} · Contratación ${r.contratacion || 0} · ` +
         `Ejecución ${r.en_ejecucion || 0} · Terminada ${r.terminadas || 0}) · ${r.sin_intervencion != null ? r.sin_intervencion : n - con} sin intervención${r.no_requiere ? ` · ${r.no_requiere} no ${r.no_requiere === 1 ? 'requiere' : 'requieren'} intervención` : ''} · ` +
         `${r.valor_total ? `Valor total reportado ${cert2Pesos(r.valor_total)}` : 'Valor total: sin valor reportado'} · ${(datos.instituciones || []).length} instituciones educativas.`,
       // Datos del municipio (2026-12-16). Van aparte: no cambian el texto aprobado.
-      municipales: [(datos.sedes || []).some(s => s.nivel_actual) ? 'La columna «Estado actual del tipo de afectación» es lo que reporta la alcaldía y no modifica el nivel registrado por la Secretaría.' : '',
-        datos.valor_invertido != null ? `Valor estimado que la alcaldía invirtió en la reconstrucción de las sedes educativas del municipio: ${cert2Pesos(datos.valor_invertido)}. No hace parte del valor total reportado.` : '',
-        datos.valor_estimado ? `Valor que el municipio estima para reconstruir por completo todas sus sedes educativas: ${cert2Pesos(datos.valor_estimado)}. No hace parte del valor total reportado.` : '',
+      municipales: [datos.valor_estimado ? `Valor que el municipio estima para reconstruir por completo todas sus sedes educativas: ${cert2Pesos(datos.valor_estimado)}. No hace parte del valor total reportado.` : '',
         datos.responsable && datos.responsable.nombre ? `Información registrada por ${datos.responsable.nombre}, ${datos.responsable.cargo}.` : ''].filter(Boolean),
       encabezado: `Municipio de ${muni} · Código de verificación ${codigo}`,
       filas: (datos.sedes || []).map((s, i) => {
@@ -62,10 +60,6 @@
         [cert2Guion(x.rector_celular)], [cert2Guion(x.rector_correo)], [x.cambio ? 'Sí' : 'No']]),
       firma: { linea: '______________________________________', nombre: datos.alcalde_nombre || '',
         resto: ['C.C. ______________________', `Alcalde Municipal de ${muni}`, 'Fecha de firma: ____ / ____ / ________'] },
-      nota: 'Este documento lo genera la aplicación con la información registrada. Puede trasladarse al formato oficial de la alcaldía ' +
-        'sin modificar su contenido, conservando las dos tablas completas y el código de verificación. Debe firmarse y cargarse en la ' +
-        'aplicación como un solo PDF con todas sus páginas. Si después de generarlo se modifica cualquier dato, este documento deja de ' +
-        'ser válido: el código de verificación cambia y se debe generar y cargar uno nuevo.',
       codigo,
       generado: new Date(fecha).toLocaleString('es-CO', { dateStyle: 'long', timeStyle: 'short' }),
     };
@@ -122,8 +116,7 @@
       wParrafo(t.firma.linea, { antes: 40, despues: 0, conSiguiente: true }),
       wParrafo(t.firma.nombre, { negrita: true, despues: 0, conSiguiente: true }),
       ...t.firma.resto.map((l, i, a) => wParrafo(l, { despues: 0, conSiguiente: i < a.length - 1 })),
-      wParrafo(t.nota, { justificado: true, cursiva: true, tam: 8, antes: 12 }),
-      wParrafo([['Código de verificación: '], [t.codigo, { negrita: true }], [' · Generado por la aplicación el ' + t.generado]], { tam: 8, color: '555555' }),
+      wParrafo([['Código de verificación: '], [t.codigo, { negrita: true }], [' · Generado por la aplicación el ' + t.generado]], { tam: 8, color: '555555', antes: 12 }),
     ].join('');
 
     const documento = `${XML}<w:document xmlns:w="${W}"><w:body>${body}<w:sectPr>` +

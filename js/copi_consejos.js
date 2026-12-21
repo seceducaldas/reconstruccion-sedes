@@ -14,7 +14,7 @@
     inicio: [
       { t: 'Aquí ve cuántas alcaldías ya certificaron y cuáles van atrasadas.', quien: 'sec' },
       { t: 'En «Lo que falta» está a quién hay que llamar primero.', quien: 'sec' },
-      { t: 'El corte 2 cierra el 30 de diciembre a las 11:59 p. m. No lo deje para el final.', quien: 'alcalde' }
+      { t: 'Puede responder por partes: lo que guarda lo encuentra al volver.', quien: 'alcalde' }
     ],
     avance2: [
       { t: 'Con estos filtros ve solo los municipios sin empezar o a los que les falta firmar.', el: '.sg-chip' },

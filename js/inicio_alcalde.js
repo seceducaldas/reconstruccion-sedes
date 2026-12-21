@@ -72,7 +72,7 @@
     contenedor.innerHTML = `<div class="ia-raiz">
       <section class="ia-portada"><div class="ia-copi" aria-hidden="true"></div>
         <div class="ia-hoy"><p class="ia-muni">Alcaldía de ${esc(muni)}</p><h1>${saludo}${esc(pila)}</h1><p class="ia-frase">${frase}</p>${boton}</div>
-        ${abierto ? `<div class="ia-plazo"><p>El plazo cierra el <b>${esc(c2Plazo(D).dia)}</b></p><div class="ia-cuenta" role="timer"></div></div>` : ''}</section>
+        ${abierto && !ocultarPlazo() ? `<div class="ia-plazo"><p>El plazo cierra el <b>${esc(c2Plazo(D).dia)}</b></p><div class="ia-cuenta" role="timer"></div></div>` : ''}</section>
       <div class="ia-cols"><section><h2>Certificación, paso a paso</h2><ol class="ia-lista" id="ia-pasos">${INAL_PASOS.map(([p, t, sub], i) => {
         const ok = E && E.hecho[p], act = E && abierto && !E.fin && E.sigue === p;
         return fila(`data-ir="corte2" data-p="${p}"${act ? ' aria-current="step"' : ''}`, `<span class="ia-n${ok ? ' ok' : ''}" aria-hidden="true">${ok ? '✓' : i + 1}</span>`, t, sub,

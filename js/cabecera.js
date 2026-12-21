@@ -49,7 +49,7 @@
       contexto = !SEDES ? 'Consultando el servidor…' : `${R.rot} · datos de ${hace(sedesCargadasEn ? new Date(sedesCargadasEn) : null)}`;
     }
     // La alcaldía no carga sedes de presupuesto: su contexto es el municipio.
-    if (vista === 'inicio' && rol === 'alcalde') contexto = `Alcaldía de ${(sesion && sesion.alcance) || ''} · certificación abierta hasta el 30 de diciembre de 2026, 11:59 p. m.`;
+    if (vista === 'inicio' && rol === 'alcalde') contexto = `Alcaldía de ${(sesion && sesion.alcance) || ''} · ${ocultarPlazo() ? 'segundo corte de la certificación' : 'certificación abierta hasta el 30 de diciembre de 2026, 11:59 p. m.'}`;
     const s = (vista === 'ficha' || vista === 'registrar') && SEDES && SEDES.find(x => String(x.dane_sede) === String(daneActual));
     if (s) contexto = `${s.municipio} · DANE ${s.dane_sede}`;
     if (conSedes){

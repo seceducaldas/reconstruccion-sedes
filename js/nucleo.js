@@ -64,6 +64,10 @@
   // El perfil de Infraestructura está inhabilitado desde 2026-12-16 (D-81): de las áreas solo sigue Planeación. Con true vuelve (y en el
   // servidor, INFRA_ACTIVA de Auth.gs).
   const INFRA_ACTIVA = false;
+  // La alcaldía no ve la fecha límite ni la cuenta regresiva del corte 2 (pedido del 2026-12-21, D-90). El servidor sigue cerrando en CORTE2_CIERRE
+  // y, cuando cierra, sí se le avisa. La Secretaría la sigue viendo. Con true vuelve.
+  const VER_PLAZO_ALCALDE = false;
+  const ocultarPlazo = () => !VER_PLAZO_ALCALDE && typeof rol !== 'undefined' && rol === 'alcalde';
   // «Donantes» queda oculta para todos desde 2026-12-18 (pedido del usuario) mientras se normaliza con las reglas del corte 2 (D-75).
   // El módulo, sus datos y el servidor siguen intactos; con true vuelve al menú.
   const VER_DONANTES = false;
