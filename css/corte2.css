@@ -127,7 +127,7 @@
 .c2-fila .sg-etiqueta, .c2-ie .sg-etiqueta{ justify-self:end; white-space:nowrap; }
 .c2-marca{ width:20px; height:20px; display:grid; place-items:center; border-radius:50%; border:2px solid var(--borde-campo,#6B7872); font-size:12px; font-weight:700; color:#fff; }
 .e-guardada > .c2-marca{ background:var(--c2-acc); border-color:var(--c2-acc); }
-.e-lista > .c2-marca, .e-incompleta > .c2-marca{ border-color:#B07A00; background:var(--ambar-f,#FBE3B4); }
+.e-lista > .c2-marca, .e-incompleta > .c2-marca, .e-nueva > .c2-marca{ border-color:#B07A00; background:var(--ambar-f,#FBE3B4); }
 
 /* ── Rectores ── */
 .c2-ie{ display:grid; grid-template-columns:24px minmax(0,1fr) auto auto; gap:6px 14px; align-items:center; padding:10px; border-bottom:1px solid var(--c2-linea); }
@@ -302,3 +302,5 @@
 .c2-af-op{ min-height:44px; padding:10px 14px; font:inherit; font-size:15px; color:inherit; text-align:left; border:1px solid var(--linea2,#C9D2CD); border-radius:10px; background:var(--c2-sup); cursor:pointer; }
 .c2-af-op:hover{ border-color:var(--c2-acc); background:var(--suave2,#EAF4EE); }
 .c2-af-op[aria-pressed=true]{ border-color:var(--c2-acc); background:var(--suave2,#EAF4EE); box-shadow:inset 0 0 0 1px var(--c2-acc); font-weight:600; }
+/* Preguntas 2 y 3 de la inclusión en futuros planes (2026-12-20): anidadas bajo el «No». */
+.c2-inc{ margin:16px 0 0; padding:2px 0 0 14px; border-left:3px solid var(--c2-acc); } .c2-inc .c2-fs{ margin-bottom:12px; } .c2-inc .c2-obs{ margin-bottom:4px; }

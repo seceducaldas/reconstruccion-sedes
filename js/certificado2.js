@@ -53,7 +53,7 @@
           if (s.fecha_ejecucion) fechas.push('Ejecución: ' + cert2Fecha(s.fecha_ejecucion));
           if (s.fecha_terminacion) fechas.push((s.terminacion_estimada ? 'Terminación (estimada): ' : 'Terminación (real): ') + cert2Fecha(s.fecha_terminacion));
         }
-        return [[String(i + 1)], [s.dane_sede], [s.sede, `I.E.: ${s.institucion}`], [cert2Guion(s.nivel_afectacion)], [s.nivel_actual || 'Sin cambio'], [s.acuerdo === 'no_requiere' ? 'No requiere' : cert2Guion(s.tiene_intervencion)],
+        return [[String(i + 1)], [s.dane_sede], [s.sede, `I.E.: ${s.institucion}`], [cert2Guion(s.nivel_afectacion)], [s.nivel_actual || 'Sin cambio'], [s.acuerdo === 'no_requiere' ? 'No requiere' : s.incluir_plan ? `No · pide inclusión en futuros planes: ${s.incluir_plan}` : cert2Guion(s.tiene_intervencion)],
           [si ? cert2Guion(s.quien_interviene) : '—'], aportes, [si ? (s.valor_obra == null ? 'sin valor aún' : cert2Pesos(s.valor_obra)) : '—'],
           [si ? cert2Guion(s.estado_obra) : '—'], fechas.length ? fechas : ['—']];
       }),

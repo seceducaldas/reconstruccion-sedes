@@ -17,7 +17,7 @@
   const C2_ETAPAS = {
     sin_empezar: ['sin', 'Sin empezar'], respondiendo: ['res', 'Respondiendo'], falta_cargar: ['pdf', 'Falta firmar y cargar'],
     cargada: ['car', 'Certificación cargada'], desactualizada: ['des', 'Certificación desactualizada'] };
-  const C2_CAMPOS_CONOCIDOS = ['observacion', 'tiene_intervencion', 'estado_obra', 'aportes', 'fecha_planeacion', 'fecha_contratacion', 'fecha_ejecucion', 'fechas', 'fecha_terminacion'];
+  const C2_CAMPOS_CONOCIDOS = ['observacion', 'tiene_intervencion', 'estado_obra', 'aportes', 'fecha_planeacion', 'fecha_contratacion', 'fecha_ejecucion', 'fechas', 'fecha_terminacion', 'incluir_plan', 'justificacion_plan'];
 
   let c2Raiz = null;        // contenedor de esta pantalla
   let c2D = null;           // respuesta de listarCorte2
@@ -71,8 +71,9 @@
     try { el.setSelectionRange(pos, pos); } catch (e) {}
   }
 
-  const c2Vacio = () => ({ modo: '', obs: '', tiene_intervencion: '', estado_obra: '', aportes: [], fecha_planeacion: '', fecha_contratacion: '',
+  const c2Vacio = () => ({ modo: '', obs: '', incluir: '', just: '', tiene_intervencion: '', estado_obra: '', aportes: [], fecha_planeacion: '', fecha_contratacion: '',
     fecha_ejecucion: '', fecha_terminacion: '' });
+  const C2_JUST_MIN = 15, C2_JUST_MAX = 1000; // los mismos del servidor
   const c2AporteVacio = () => ({ tipo: '', nombre: '', valor: '' });
   const c2Estados = () => (c2D && c2D.estados) || ['Planeación', 'Contratación', 'Ejecución', 'Terminada'];
   const c2ConNombre = tipo => ((c2D && c2D.entidades_con_nombre) || []).includes(tipo);
@@ -91,7 +92,7 @@
   const c2ModoDe = (r, c1) => (C2_MODOS.includes(r.acuerdo) ? r.acuerdo : !c1 ? 'nuevo'
     : r.tiene_intervencion === c1.tiene_intervencion && (r.estado_obra || '') === (c1.estado_obra || '') ? 'si' : r.estado_obra === 'Terminada' ? 'ya' : 'no');
   function c2DeRespuesta(r, c1){
-    return { modo: c2ModoDe(r, c1), obs: r.observacion || '', tiene_intervencion: r.tiene_intervencion, estado_obra: r.estado_obra || '',
+    return { modo: c2ModoDe(r, c1), obs: r.observacion || '', incluir: r.incluir_plan || '', just: r.justificacion_plan || '', tiene_intervencion: r.tiene_intervencion, estado_obra: r.estado_obra || '',
       aportes: (r.aportes || []).map(a => ({ tipo: a.entidad_tipo, nombre: a.entidad_nombre || '', valor: a.valor_aporte == null ? '' : c2Num(a.valor_aporte) })),
       fecha_planeacion: r.fecha_planeacion || '', fecha_contratacion: r.fecha_contratacion || '', fecha_ejecucion: r.fecha_ejecucion || '',
       fecha_terminacion: r.fecha_terminacion || '' };
@@ -99,6 +100,8 @@
   // El borrador, ya limpio, en la forma que espera guardarCorte2.
   function c2Payload(dane, d){
     const base = { dane_sede: dane, acuerdo: d.modo, observacion: c2PideMotivo(d.modo) ? String(d.obs || '').trim() : '', tiene_intervencion: d.tiene_intervencion };
+    // Sin intervención: ¿pide entrar en los futuros planes? y por qué (2026-12-20, propuesta del jefe).
+    if (d.tiene_intervencion === 'No' && d.modo !== 'no_requiere') Object.assign(base, { incluir_plan: d.incluir || '', justificacion_plan: String(d.just || '').trim() });
     if (d.tiene_intervencion !== 'Sí')
       return Object.assign(base, { estado_obra: '', aportes: [], fecha_planeacion: '', fecha_contratacion: '', fecha_ejecucion: '', fecha_terminacion: '', terminacion_estimada: false });
     const k = c2Etapa(d);
@@ -139,7 +142,14 @@
     if (d.modo === 'no' && !String(d.obs || '').trim()) err('observacion', 'Escriba qué no está bien.');
     if (d.modo === 'no_requiere' && !String(d.obs || '').trim()) err('observacion', 'Explique por qué la sede no requiere intervención.');
     if (d.tiene_intervencion !== 'Sí' && d.tiene_intervencion !== 'No'){ err('tiene_intervencion', 'Responda Sí o No.'); return e; }
-    if (d.tiene_intervencion === 'No') return e;
+    if (d.tiene_intervencion === 'No'){
+      if (d.modo === 'no_requiere') return e;
+      if (d.incluir !== 'Sí' && d.incluir !== 'No') err('incluir_plan', 'Diga si la sede debe entrar en los futuros planes de intervención.');
+      const j = String(d.just || '').trim().replace(/\s+/g, ' ').length;
+      if (j < C2_JUST_MIN) err('justificacion_plan', `Justifique su respuesta (mínimo ${C2_JUST_MIN} caracteres).`);
+      else if (j > C2_JUST_MAX) err('justificacion_plan', `Máximo ${C2_JUST_MAX} caracteres.`);
+      return e;
+    }
     if (!c2Estados().includes(d.estado_obra)) err('estado_obra', 'Elija el estado de la obra.');
     if (!d.aportes.length) err('aportes', 'Agregue al menos una entidad.');
     d.aportes.forEach((a, i) => {
@@ -200,12 +210,14 @@
   // 'guardada' | 'lista' | 'incompleta' | 'sin'
   // Top 140 (2026-12-17): la alcaldía la ve pero no la responde; cuenta como resuelta.
   const c2Lista = s => !!(s && (s.respuesta || s.top140));
+  // Respondió «No» antes de la pregunta de inclusión (2026-12-20): sigue contando como respondida; solo se le avisa.
+  const c2FaltaInc = s => !!(s && !s.top140 && s.respuesta && s.respuesta.tiene_intervencion === 'No' && s.respuesta.acuerdo !== 'no_requiere' && !s.respuesta.incluir_plan);
   function c2EstadoSede(s){
     if (s.top140) return 'top';
     if (c2Sucia(s)) return c2Validar(c2Ed[s.dane_sede]).length ? 'incompleta' : 'lista';
-    return s.respuesta ? 'guardada' : (c2Ed[s.dane_sede] ? 'incompleta' : 'sin');
+    return s.respuesta ? (c2FaltaInc(s) ? 'nueva' : 'guardada') : (c2Ed[s.dane_sede] ? 'incompleta' : 'sin');
   }
-  const C2_EST_TXT = { guardada: 'Guardada', lista: 'Sin guardar', incompleta: 'Incompleta', sin: 'Por revisar', top: 'Top 140 · Gobernación' };
+  const C2_EST_TXT = { guardada: 'Guardada', nueva: 'Pregunta nueva', lista: 'Sin guardar', incompleta: 'Incompleta', sin: 'Por revisar', top: 'Top 140 · Gobernación' };
   const c2Sedes = () => (c2D ? c2D.sedes : []);
   const c2Pendientes = () => c2Sedes().filter(c2Sucia);
   const c2Listas = () => c2Pendientes().filter(s => !c2Validar(c2Ed[s.dane_sede]).length);
@@ -430,9 +442,17 @@
   const C2_SEGUIR = { quien: ['Falta decir quién responde.', 'Ir a quién responde'], sedes: ['Faltan sedes por revisar.', 'Ir a las sedes'],
     rectores: ['Sigue confirmar los rectores.', 'Seguir: los rectores'], valor: ['Tiene valores sin guardar.', 'Seguir: los valores'], cert: ['Ya respondió todo. Sigue el certificado.', 'Seguir: el certificado'] };
   const c2Y = l => (l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1]);
+  // Aviso de la pregunta nueva (2026-12-20, pedido del usuario): dentro de la app y sin bloquear el flujo.
+  function c2GuiaNueva(cargada){
+    const l = c2Sedes().filter(s => c2FaltaInc(s) && !c2Sucia(s));
+    if (!l.length) return null;
+    return { t: `${l.length === 1 ? 'Una sede tiene' : c2Num(l.length) + ' sedes tienen'} una pregunta nueva.`,
+      d: `Respondió que no ${l.length === 1 ? 'tiene' : 'tienen'} intervención: diga si debe${l.length === 1 ? '' : 'n'} entrar en los futuros planes de la Gobernación y por qué.${cargada ? ' Si la responde, descargue de nuevo el certificado, fírmelo y cárguelo.' : ''}`,
+      b: 'Abrir la primera', a: `data-c2="abrir" data-dane="${esc(l[0].dane_sede)}"` };
+  }
   function c2Guia(){
     const c = c2Cert(), p = c2Paso, sig = c2PrimerPaso(), mostrar = 'data-c2="mostrar"', corto = t => (t.length > 48 ? t.slice(0, 46).trim() + '…' : t);
-    if (c.etapa === 'cargada') return { t: 'No le falta nada.', d: 'La certificación de su municipio está completa.' };
+    if (c.etapa === 'cargada') return (p === 'sedes' && c2GuiaNueva(true)) || { t: 'No le falta nada.', d: `La certificación de su municipio está completa.${c2GuiaNueva(true) ? ' En «Sedes» hay una pregunta nueva, si quiere responderla.' : ''}` };
     if (p === 'quien' && !c2PasoHecho('quien')){
       const v = c2Mu || c2MuBase(), f = C2_MU.filter(k => !String(v[k] || '').trim());
       return f.length ? { t: f.length === 4 ? 'Empiece por sus datos.' : 'Le falta poco en este paso.', d: `Escriba ${c2Y(f.map(k => C2_MU_TXT[k]))}.`, b: 'Mostrarme dónde', a: mostrar, ver: '#c2m-' + f[0], di: `Escriba aquí ${C2_MU_TXT[f[0]]}.` }
@@ -443,6 +463,7 @@
       if (pend.length) return { t: pend.length === 1 ? 'Dejó una sede sin guardar.' : `Dejó ${c2Num(pend.length)} sedes sin guardar.`, d: `Termine y guarde «${esc(corto(pend[0].sede))}».`, b: 'Abrir esa sede', a: `data-c2="abrir" data-dane="${esc(pend[0].dane_sede)}"` };
       if (n){ const x = c2Sedes().find(s => !c2Lista(s));
         return { t: `${n === 1 ? 'Le falta' : 'Le faltan'} ${c2Plural(n, 'sede por revisar', 'sedes por revisar')}.`, d: n === c2D.sedes.length ? 'En cada una, diga si lo registrado está bien, si hay que corregirlo o si ya fue reconstruida.' : `Sigue «${esc(corto(x.sede))}».`, b: n === c2D.sedes.length ? 'Empezar' : 'Abrir la siguiente', a: 'data-c2="continuar"' }; }
+      const nueva = c2GuiaNueva(false); if (nueva) return nueva;
     }
     if (p === 'rectores' && !c2PasoHecho('rectores')){
       const n = c2D.instituciones.filter(i => !i.confirmado && !c2RecEd[i.dane_ie]).length, g = c2RecPendientes().length;
@@ -499,7 +520,7 @@
      El sello solo se cierra cuando el certificado firmado está cargado. */
   function c2CadenaHtml(){
     const top = c2D.sedes.filter(s => s.top140).length, n = c2D.sedes.length - top, r = c2Respondidas() - top, et = c2Cert().etapa, listo = c2TodoRespondido(); // sin las del Top 140
-    const cl = { guardada: 'car', lista: 'res', incompleta: 'res', sin: '', top: 'top' };
+    const cl = { guardada: 'car', nueva: 'car', lista: 'res', incompleta: 'res', sin: '', top: 'top' };
     return `<div class="c2-cad${et === 'cargada' ? ' cert' : listo ? ' listo' : ''}" role="img" aria-label="${r} de ${n} sedes respondidas. Certificado ${et === 'cargada' ? 'cargado' : 'pendiente'}.">
       ${c2D.sedes.map(s => `<i class="${cl[c2EstadoSede(s)]}" title="${esc(s.sede)}"></i>`).join('')}<span>${ic('sello')}</span></div>
       <p class="c2-cad-t"><b>${r} de ${n}</b> sedes respondidas${top ? ` · ${top} del Top 140, a cargo de la Gobernación` : ''}</p>`;
@@ -541,6 +562,7 @@
     resp: ['Guardadas', s => !!s.respuesta && !s.top140],
     top: ['Top 140', s => !!s.top140],
     cambios: ['Sin guardar', s => c2Sucia(s)],
+    nueva: ['Pregunta nueva', s => c2FaltaInc(s) && !c2Sucia(s)],
   };
   // Primero lo que falta (sin respuesta o con cambios sin guardar); dentro de cada grupo, el orden del servidor.
   const c2Falta = s => !c2Lista(s) || c2Sucia(s);
@@ -562,7 +584,7 @@
   function c2PintarBarra(){
     const chips = document.getElementById('c2-chips');
     if (chips) chips.innerHTML = Object.entries(C2_FILTROS).map(([k, [t, f]]) => [k, t, c2D.sedes.filter(f).length])
-      .filter(([k, , c]) => k === c2Filtro || (k !== 'cambios' && k !== 'top') || (c && (k === 'top' || !c2Solo))).map(([k, t, c]) =>
+      .filter(([k, , c]) => k === c2Filtro || (k !== 'cambios' && k !== 'top' && k !== 'nueva') || (c && (k === 'top' || !c2Solo))).map(([k, t, c]) =>
         `<button type="button" class="sg-chip" data-c2="filtro" data-k="${k}" aria-pressed="${k === c2Filtro}">${t}<span class="c">${c2Num(c)}</span></button>`).join('');
     const barra = document.getElementById('c2-barra');
     if (!barra) return;
@@ -586,7 +608,7 @@
   }
 
   const c2ResTxt = d => !d || !d.tiene_intervencion ? '' : d.modo === 'no_requiere' || d.acuerdo === 'no_requiere' ? 'No requiere intervención' : d.tiene_intervencion === 'No' ? 'Sin intervención' : [d.estado_obra || 'Con intervención', c2Quien(d)].filter(Boolean).join(' · ');
-  const C2_EST_COLOR = { guardada: 'ok', lista: 'ambar', incompleta: 'ambar', sin: 'no', top: 'top' };
+  const C2_EST_COLOR = { guardada: 'ok', nueva: 'ambar', lista: 'ambar', incompleta: 'ambar', sin: 'no', top: 'top' };
 
   function c2FilaHtml(s){
     const dn = esc(s.dane_sede), est = c2EstadoSede(s), res = c2ResTxt(c2Actual(s));
@@ -841,8 +863,19 @@
       h += fila('Fechas de inicio', [['Planeación', r.fecha_planeacion], ['Contratación', r.fecha_contratacion], ['Ejecución', r.fecha_ejecucion]].filter(x => x[1]).map(x => `${x[0]}: ${c2FechaTxt(x[1])}`).join(' · ') || '—', true);
       h += fila('Entidades y aportes', '<ul class="c2-ul">' + (r.aportes || []).map(a => `<li>${esc(a.entidad_nombre ? a.entidad_tipo + ' — ' + a.entidad_nombre : a.entidad_tipo)}: <b>${a.valor_aporte == null ? 'sin valor aún' : c2Pesos(a.valor_aporte)}</b></li>`).join('') + '</ul>', true);
     }
+    if (r.incluir_plan) h += fila('¿Pide entrar en futuros planes de intervención?', `<b>${esc(r.incluir_plan)}</b>`) + fila('Justificación', esc(r.justificacion_plan || ''), true);
     if (r.observacion) h += fila(r.acuerdo === 'no_requiere' ? 'Por qué no la requiere' : 'Qué no estaba bien en lo registrado', esc(r.observacion), true);
     return `<dl class="c2-res">${h}</dl><p class="c2-reg">Guardada ${esc(c2FechaHora(r.fecha_registro))} por ${esc(r.registrado_por || '')}.</p>`;
+  }
+
+  // Preguntas 2 y 3 de la propuesta del jefe (2026-12-20): solo cuando la sede no tiene intervención. Un «No» no saca la sede.
+  function c2InclusionHtml(d, id, E, mal){
+    const op = v => `<label class="c2-opt"><input type="radio" name="${id('inc')}" value="${v}" data-f="incluir"${d.incluir === v ? ' checked' : ''}><span>${v}</span></label>`;
+    return `<div class="c2-inc"><fieldset class="c2-fs"><legend>¿Considera necesario que la sede educativa sea incluida en los futuros planes de intervención de infraestructura física de la Gobernación de Caldas?</legend>
+      <div class="c2-sino">${op('Sí')}${op('No')}</div>${E('incluir_plan')}</fieldset>
+      <div class="c2-campo c2-obs"><label for="${id('just')}">Justifique su respuesta</label>
+      <p class="c2-regla" id="${id('just-ay')}">Indique las necesidades de intervención que presenta la sede o las razones por las cuales considera que no requiere ser incluida en los futuros planes de intervención. Mínimo ${C2_JUST_MIN} caracteres.</p>
+      <textarea id="${id('just')}" data-f="just" maxlength="${C2_JUST_MAX}" rows="4"${mal('justificacion_plan', 'e-just') || ` aria-describedby="${id('just-ay')}"`}>${esc(d.just || '')}</textarea>${E('justificacion_plan', id('e-just'))}</div></div>`;
   }
 
   // Formulario de una sede: un acordeón por tema y solo lo que aplica.
@@ -857,10 +890,11 @@
     const fijoEst = abre || (d.modo === 'si' && !c2Estados().includes(c1.estado_obra)) ? '' : ' disabled';
     if (d.modo === 'no') h += `<div class="c2-campo c2-obs"><label for="${id('obs')}">¿Qué no está bien?</label><textarea id="${id('obs')}" data-f="obs" maxlength="500" rows="3"${mal('observacion', 'e-obs')}>${esc(d.obs || '')}</textarea>${E('observacion', id('e-obs'))}</div>`;
     if (d.modo === 'no_requiere') return h + `<div class="c2-campo c2-obs"><label for="${id('obs')}">Explique por qué la sede no requiere intervención</label><textarea id="${id('obs')}" data-f="obs" maxlength="500" rows="4"${mal('observacion', 'e-obs')}>${esc(d.obs || '')}</textarea>${E('observacion', id('e-obs'))}</div>`;
-    let a = `<fieldset class="c2-fs"><legend>¿La sede tiene o tendrá intervención?</legend>
+    let a = `<fieldset class="c2-fs"><legend>¿La institución educativa tiene intervenciones en ejecución o proyectadas para esta sede?</legend>
       <p class="c2-regla ayuda"><b>Sí</b>: la obra terminó, está en marcha o una entidad ya la tiene planificada, aunque no haya empezado. <b>No</b>: no hay obra ni está planificada.</p>
       <div class="c2-sino"><label class="c2-opt"><input type="radio" name="${id('ti')}" value="Sí" data-f="tiene"${si ? ' checked' : ''}${fijo}><span>Sí</span></label>
       <label class="c2-opt"><input type="radio" name="${id('ti')}" value="No" data-f="tiene"${d.tiene_intervencion === 'No' ? ' checked' : ''}${fijo}><span>No</span></label></div>${E('tiene_intervencion')}</fieldset>`;
+    if (d.tiene_intervencion === 'No') a += c2InclusionHtml(d, id, E, mal);
     if (si){
       a += `<div class="c2-campo corto"><label for="${id('estado')}">Estado de la obra</label><select id="${id('estado')}" data-f="estado"${fijoEst}${mal('estado_obra', 'e-estado')}>
         <option value="">Elija…</option>${c2Estados().map(e => `<option${e === d.estado_obra ? ' selected' : ''}>${esc(e)}</option>`).join('')}</select>${E('estado_obra', id('e-estado'))}</div>${fijoEst ? '' : '<p class="c2-regla">Si está planificada y aún no empieza, elija «Planeación».</p>'}`;
@@ -1425,6 +1459,7 @@
     const f = el.dataset.f, dn = c2Ficha && c2Ficha.id, i = Number(el.dataset.i); if (!f || !dn) return;
     if (f === 'ap-valor'){ c2FormatearCampo(el); c2Mod(dn, d => { d.aportes[i].valor = el.value; }); c2QuitarErr(dn, 'aportes.' + i); }
     else if (f === 'obs'){ c2Mod(dn, d => { d.obs = el.value; }); c2QuitarErr(dn, 'observacion'); }
+    else if (f === 'just'){ c2Mod(dn, d => { d.just = el.value; }); c2QuitarErr(dn, 'justificacion_plan'); }
     else if (f === 'ap-nombre'){ c2Mod(dn, d => { d.aportes[i].nombre = el.value; }); c2QuitarErr(dn, 'aportes.' + i); }
     else return;
     c2Vivo(dn);
@@ -1438,7 +1473,8 @@
     if (f === 'tiene'){
       c2Mod(dn, d => { d.tiene_intervencion = el.value; if (el.value === 'Sí' && !d.aportes.length) d.aportes = [c2AporteVacio()]; });
       c2Err[dn] = []; c2PintarFicha();
-    } else if (f === 'estado'){ c2Mod(dn, d => { d.estado_obra = el.value; }); c2Err[dn] = (c2Err[dn] || []).filter(e => e.campo !== 'estado_obra'); c2PintarFicha(); }
+    } else if (f === 'incluir'){ c2Mod(dn, d => { d.incluir = el.value; }); c2QuitarErr(dn, 'incluir_plan'); c2Vivo(dn); }
+    else if (f === 'estado'){ c2Mod(dn, d => { d.estado_obra = el.value; }); c2Err[dn] = (c2Err[dn] || []).filter(e => e.campo !== 'estado_obra'); c2PintarFicha(); }
     else if (f === 'ap-tipo'){ c2Mod(dn, d => { d.aportes[i].tipo = el.value; d.aportes[i].nombre = ''; }); c2QuitarErr(dn, 'aportes.' + i); c2PintarFicha(); }
     else if (f === 'ap-donante'){
       const actual = c2DonDe(c2Ed[dn].aportes[i]);
