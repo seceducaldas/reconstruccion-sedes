@@ -195,7 +195,7 @@ const planModulo = (function () {
         : c.grupo === 'ident' ? 'Sale de la base maestra' : /_final$/.test(c.clave) ? 'Se calcula sola con la cuadrilla, el nivel y lo que reporta la alcaldía' : c.grupo === 'prio' ? 'Viene de la priorización del 17 de diciembre de 2026' : 'Su perfil solo permite consultar esta columna');
     });
     S.hayEditables = v.some(c => c.editable);
-    S.dom.bTab.hidden = !colT('x_puesto'); // solo la Secretaría y cuando el servidor ya tiene las columnas del Excel del jefe
+    S.dom.bTab.hidden = !colT('x_estado_final'); // solo la Secretaría y cuando el servidor ya tiene las columnas del Excel del jefe
     Object.keys(S.filtros).forEach(k => { if (!v.some(c => c.clave === k)) delete S.filtros[k]; });
     if (S.orden && !v.some(c => c.clave === S.orden.clave)) S.orden = null;
     aplicarVista();
@@ -363,7 +363,7 @@ const planModulo = (function () {
     if (S.senal) partes.push({ clave: null, tipo: 'senal', t: SENALES[S.senal] });
     S.tcols.forEach(c => {
       const f = S.filtros[c.clave]; if (!f) return;
-      if (f.vals) { const a = [...f.vals]; partes.push({ clave: c.clave, tipo: 'vals', t: `${c.titulo}: ${a.length <= 2 ? a.map(k => etiquetaValor(c, k)).join(' o ') : a.length + ' valores'}` }); }
+      if (f.vals) { const a = [...f.vals]; partes.push({ clave: c.clave, tipo: 'vals', t: c.clave === 'clasificacion_atencion' && t140Puesto() ? 'Top 140' : `${c.titulo}: ${a.length <= 2 ? a.map(k => etiquetaValor(c, k)).join(' o ') : a.length + ' valores'}` }); }
       if (f.texto) partes.push({ clave: c.clave, tipo: 'texto', t: `${c.titulo} contiene «${f.texto}»` });
     });
     if (S.busca.trim()) partes.push({ clave: null, tipo: 'busca', t: `Búsqueda «${S.busca.trim()}»` });
@@ -886,9 +886,9 @@ const planModulo = (function () {
   function leerLS(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function escribirLS(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   const VISTAS = [
-    { id: 'infra', t: 'Infraestructura', cols: ['municipio', 'matricula', 'nivel_afectacion', 'rec_nivel_actual', 'modalidad_actual', 'plan_accion', 'clasificacion_atencion', 'puesto_municipio'] },
+    { id: 'infra', t: 'Infraestructura', cols: ['municipio', 'matricula', 'nivel_afectacion', 'rec_nivel_actual', 'modalidad_actual', 'plan_accion', 'clasificacion_atencion'] },
     { id: 'autoriza', t: 'Autorizaciones', cols: ['municipio', 'institucion', 'autorizado', 'nivel_afectacion', 'modalidad_actual', 'rector_*'] },
-    { id: 'obra', t: 'Plan de obra', cols: ['municipio', 'plan_accion', 'rec_*'] },
+    { id: 'obra', t: 'Avance del trabajo', cols: ['municipio', 'nivel_afectacion', 'x_cuadrilla', 'x_quien_final', 'x_estado_final', 'x_presupuesto', 'rec_*'] }, // 2026-12-21: antes «Plan de obra»
     { id: 'gob', t: 'Gobernación y prioridad', cols: ['municipio', 'plan_accion', 'x_*'] }, // 2026-12-18: columnas del Excel del jefe
     { id: 'todas', t: 'Todas las columnas' }].filter(v => VER_AUTORIZACION || v.id !== 'autoriza'); // D-77
   // el ancho del servidor, pero nunca menos que la palabra más larga del título
@@ -897,6 +897,14 @@ const planModulo = (function () {
     const p = String(c.titulo || '').split(/\s+/), largo = p.map((_, i) => Math.max(p.slice(0, i).join(' ').length, p.slice(i).join(' ').length));
     return clamp(Math.max(Number(c.ancho) || 120, 64 + 8 * Math.min(...largo)), 60, 600);
   };
+  /* Filtro rápido «Top 140» (2026-12-21): es el filtro de la columna Clasificación de atención con un solo valor; así se combina,
+     se quita, se guarda y se exporta igual que los demás. */
+  const PLAN_T140 = 'ESTUDIOS Y DISEÑOS - PRIORIDAD 1: TOP 140';
+  const t140Puesto = () => { const f = S.filtros.clasificacion_atencion; return !!(f && f.vals && f.vals.size === 1 && f.vals.has(PLAN_T140)); };
+  function alternarT140() {
+    const k = 'clasificacion_atencion', puesto = t140Puesto(), f = S.filtros[k] || (S.filtros[k] = { vals: null, texto: '' });
+    f.vals = puesto ? null : new Set([PLAN_T140]); limpiarFiltro(k); recalcular();
+  }
   const SENALES = { ojo: 'Por revisar', falta: 'Con datos faltantes' };
   const colT = k => S.tcols.find(c => c.clave === k);
   function colsVista(v) { return v.cols ? v.cols.flatMap(k => S.tcols.filter(c => (k.endsWith('*') ? c.clave.startsWith(k.slice(0, -1)) : c.clave === k))) : S.tcols; }
@@ -952,11 +960,11 @@ const planModulo = (function () {
     const foco = d.contains(document.activeElement) ? document.activeElement.dataset.k : '', x = d.scrollLeft, n = { ojo: 0, falta: 0 };
     S.rows.forEach(r => { const a = Object.values(senales(r)); Object.keys(n).forEach(t => { if (a.some(s => s.t === t)) n[t]++; }); });
     const b = (k, t, p, extra) => `<button type="button" class="plan-btn plan-btn-mini${extra || ''}" data-k="${k}"${p == null ? ' aria-haspopup="dialog"' : ` aria-pressed="${p}"`}>${t}</button>`;
-    d.innerHTML = `<div class="plan-vs" role="group" aria-label="Columnas que se muestran">${VISTAS.filter(v => v.id === 'gob' ? colT('x_puesto') : !v.cols || colsVista(v).length).map(v => b('v:' + v.id, v.t, S.vista === v.id)).join('')}</div>
-      <div class="plan-vs" role="group" aria-label="Señales y filtros">${Object.keys(n).filter(t => n[t] || S.senal === t).map(t => b('s:' + t, `${SENALES[t]} (${n[t]})`, S.senal === t, ' plan-sn-' + t)).join('')}${b('g', 'Filtros guardados', null)}</div>`;
+    d.innerHTML = `<div class="plan-vs" role="group" aria-label="Columnas que se muestran">${VISTAS.filter(v => v.id === 'gob' ? colT('x_estado_final') : !v.cols || colsVista(v).length).map(v => b('v:' + v.id, v.t, S.vista === v.id)).join('')}</div>
+      <div class="plan-vs" role="group" aria-label="Señales y filtros">${colT('clasificacion_atencion') ? b('t', `Top 140 (${S.rows.filter(r => r.clasificacion_atencion === PLAN_T140).length})`, t140Puesto(), ' plan-t140-b') : ''}${Object.keys(n).filter(t => n[t] || S.senal === t).map(t => b('s:' + t, `${SENALES[t]} (${n[t]})`, S.senal === t, ' plan-sn-' + t)).join('')}${b('g', 'Filtros guardados', null)}</div>`;
     d.scrollLeft = x;
     d.querySelectorAll('[data-k]').forEach(e => { e.onclick = () => { const [q, id] = e.dataset.k.split(':');
-      if (q === 'v') cambiarVista(id); else if (q === 's') { S.senal = S.senal === id ? '' : id; recalcular(); } else abrirGuardados(e); }; });
+      if (q === 'v') cambiarVista(id); else if (q === 't') alternarT140(); else if (q === 's') { S.senal = S.senal === id ? '' : id; recalcular(); } else abrirGuardados(e); }; });
     if (foco) { const e = d.querySelector(`[data-k="${foco}"]`); if (e) e.focus({ preventScroll: true }); }
   }
   /* filtros guardados en este navegador, por usuario */
@@ -1104,7 +1112,8 @@ const planModulo = (function () {
   }
   function resumenBloque() {
     const q = rect(), f = S.view.slice(q.a, q.b + 1), nf = f.length, nc = q.c1 - q.c0 + 1, num = x => x.toLocaleString('es-CO');
-    const suma = col => f.reduce((a, r) => a + (Number(efectivo(r, col)) || 0), 0), m = colT('matricula');
+    const suma = col => { const v = new Set(); // los valores del municipio se repiten en sus sedes: se suman una vez
+      return f.reduce((a, r) => { if (col.clave.startsWith('rec_mun_')) { if (v.has(r.municipio)) return a; v.add(r.municipio); } return a + (Number(efectivo(r, col)) || 0); }, 0); }, m = colT('matricula');
     let t = `<b>${num(nf * nc)} celdas</b> · ${num(nf)} ${nf === 1 ? 'sede' : 'sedes'}`; if (m) t += ` · Matrícula: <b>${num(suma(m))}</b>`;
     S.vcols.slice(q.c0, q.c1 + 1).filter(c => c.tipo === 'dinero').forEach(c => { t += ` · ${h(c.titulo)}: <b>${h(texto(c, suma(c)))}</b>`; });
     return t;
@@ -1124,9 +1133,9 @@ const planModulo = (function () {
       <div class="plan-hist-v"><span class="antes">${v(x.valor_anterior)}</span> <span aria-label="cambió a">→</span> <span class="desp">${v(x.valor_nuevo)}</span></div></li>`;
   }
   const FICHA = [
-    ['Daño', ['nivel_afectacion', 'rec_nivel_actual', 'modalidad_actual', 'plan_accion', 'clasificacion_atencion', 'puesto_municipio']],
+    ['Daño', ['nivel_afectacion', 'rec_nivel_actual', 'modalidad_actual', 'plan_accion', 'clasificacion_atencion']],
     ['Autorización', ['autorizado']],
-    ['Obra', ['rec_tiene_intervencion', 'rec_quien_interviene', 'rec_estado_obra', 'rec_valor_obra', 'rec_fecha_planeacion', 'rec_fecha_contratacion', 'rec_fecha_ejecucion', 'rec_fecha_terminacion', 'rec_terminacion_estimada', 'rec_fecha_respuesta'], 'La alcaldía no ha reportado obra.'],
+    ['Obra', ['rec_tiene_intervencion', 'rec_quien_interviene', 'rec_estado_obra', 'rec_valor_obra', 'rec_fecha_planeacion', 'rec_fecha_contratacion', 'rec_fecha_ejecucion', 'rec_fecha_terminacion', 'rec_terminacion_estimada', 'rec_fecha_respuesta', 'rec_acuerdo', 'rec_observacion'], 'La alcaldía no ha reportado obra.'],
     ['Donantes y aportes', ['rec_nombre_quien', 'rec_aportes'], 'No hay aportes reportados.'],
     ['Rector', ['rector_nombre', 'rector_celular', 'rector_correo']]];
   function abrirFicha() {
