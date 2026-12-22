@@ -458,10 +458,10 @@
       if (cuadro) cuadro.remove(); caja.classList.remove('con3d', 'sin3d');
     }
 
-    Promise.all([
+    cargarAdorno().then(() => Promise.all([
       import(new URL('vendor/three/three.module.min.js', document.baseURI).href),
       fetch('data/caldas3d.json?v=24').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
-    ]).then(([mod, D]) => { if (!vivo) return; T = mod; montar(D); })
+    ])).then(([mod, D]) => { if (!vivo) return; T = mod; montar(D); })
       .catch(err => { console.info('Ingreso sin escena 3D:', err && err.message); destruir(); caja.classList.add('sin3d'); });
 
     return { destruir, encuadrar, celebrar(){ fiesta = reloj; pedir(); }, ir(t){ reloj = t; } };

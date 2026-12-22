@@ -10,7 +10,7 @@
   const INTRO_CLAVE = 'reco-intro-vista';
   const INTRO_GUIAS = {
     alcalde: {
-      video: 'video/intro_alcaldia_app.mp4?v=61', poster: 'video/intro_alcaldia_app.jpg?v=61', dur: 119.1, obligatoria: true,
+      video: 'video/intro_alcaldia_app.mp4?v=61', ligero: 'video/intro_alcaldia_ligero.mp4?v=64', poster: 'video/intro_alcaldia_app.jpg?v=64', dur: 119.1, obligatoria: true,
       completo: 'video/intro_alcaldia.mp4',              // no se abre desde aquí; nombrarlo hace que publicar.py lo suba (es el enlace del correo)
       titulo: 'Antes de empezar, vea qué debe hacer', aria: 'Copi explica los cinco pasos',
       frases: [                                           // [inicio, fin, paso, subtítulo] — voz_alcaldia15 (2026-12-21, app v60)
@@ -38,7 +38,7 @@
         ['El certificado', 'Descárguelo, el alcalde lo firma y usted lo carga en PDF.'],
       ] },
     planea: {
-      video: 'video/intro_planeacion.mp4?v=31', poster: 'video/intro_planeacion.jpg?v=31', dur: 52.8, obligatoria: true,
+      video: 'video/intro_planeacion.mp4?v=31', ligero: 'video/intro_planeacion_ligero.mp4?v=64', poster: 'video/intro_planeacion.jpg?v=64', dur: 52.8, obligatoria: true,
       titulo: 'Copi le muestra la aplicación', aria: 'Copi muestra las pantallas de Planeación',
       frases: [                                           // voz_planeacion2 (2026-12-17, con las solicitudes del Top 140)
         [0.60, 5.13, 0, '¡Hola! Soy Copi. En un minuto le muestro cómo seguir la reconstrucción desde aquí.'],
@@ -96,7 +96,7 @@
           ${obligatoria ? '' : `<button type="button" class="intro-x" aria-label="Cerrar">${ic('cerrar')}</button>`}
         </header>
         <div class="intro-cine">
-          <video playsinline preload="auto" poster="${G.poster}" src="${G.video}" aria-label="${G.aria}"></video>
+          <video playsinline preload="${conexionLenta() ? 'metadata' : 'auto'}" poster="${G.poster}" src="${conexionLenta() ? G.ligero : G.video}" aria-label="${G.aria}"></video>
           <button type="button" class="intro-play"><i aria-hidden="true"></i><span>Ver la explicación (${Math.round(G.dur / 60) === 1 ? '1 minuto' : Math.round(G.dur / 60) + ' minutos'})</span></button>
         </div>
         <div class="intro-barra"><progress max="1" value="0" aria-label="Avance del video"></progress><span class="intro-t">${introHora(G.dur)}</span>

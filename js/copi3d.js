@@ -26,6 +26,7 @@ function c3Falla(){C3.fallo=true;cancelAnimationFrame(C3.raf);C3.raf=0;for(const
 function c3Cargar(){
   if(C3.cargando)return C3.cargando;
   return C3.cargando=(async()=>{
+    await cargarAdorno();
     const T=await import(new URL("vendor/three/three.module.min.js",document.baseURI).href);
     const {GLTFLoader}=await import(new URL("vendor/three/GLTFLoader.js",document.baseURI).href);
     const gltf=await new GLTFLoader().loadAsync("./copi3d/copi.glb");

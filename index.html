@@ -5,48 +5,20 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Reconstrucción de sedes — SED Caldas</title>
 <link rel="icon" type="image/png" href="img/favicon.png">
-<link rel="stylesheet" href="css/estilos.css?v=63">
-<!-- Rediseño claro, fase 1 (2026-10-01): ingreso, menú, barra superior, «Confirmación de alcaldes», pantalla del alcalde y Usuarios.
-     Solo sobrescribe estilos.css: quitar esta línea devuelve el aspecto anterior. -->
-<link rel="stylesheet" href="css/claro.css?v=63">
-<!-- Plan del 2026-11-30 (D-64): aspecto del SIGE y módulos del corte 2, la tabla del plan y el tablero. -->
-<link rel="stylesheet" href="css/sige.css?v=63">
-<link rel="stylesheet" href="css/vidrio.css?v=63">
-<link rel="stylesheet" href="css/cortes.css?v=63">
-<link rel="stylesheet" href="css/corte2.css?v=63">
-<link rel="stylesheet" href="css/copi_vuela.css?v=63">
-<link rel="stylesheet" href="css/historia.css?v=63">
-<link rel="stylesheet" href="css/plan.css?v=63">
-<link rel="stylesheet" href="css/tablero.css?v=63">
-<link rel="stylesheet" href="css/tablero_escena.css?v=63">
-<!-- Armazón con la distribución del SIGE (2026-12-02). Va de último. -->
-<link rel="stylesheet" href="css/marco.css?v=63">
-<link rel="stylesheet" href="css/ingreso.css?v=63">
-<link rel="stylesheet" href="css/inicio.css?v=63">
-<link rel="stylesheet" href="css/intro.css?v=63">
-<link rel="stylesheet" href="css/sed.css?v=63">
-<link rel="stylesheet" href="css/cortes_vista.css?v=63">
-<!-- Plan por fases del 2026-12-04 -->
-<link rel="stylesheet" href="css/autoriza.css?v=63">
-<link rel="stylesheet" href="css/adopte.css?v=63">
-<link rel="stylesheet" href="css/publico.css?v=63">
-<link rel="stylesheet" href="css/bitacora.css?v=63">
-<link rel="stylesheet" href="css/seguimiento.css?v=63">
+<link rel="stylesheet" href="css/todo.css?v=64">
+<link rel="preload" as="script" href="js/entrada.js?v=64">
+<link rel="preload" as="script" href="js/todo.js?v=64" fetchpriority="low">
 </head>
 <body>
 
 <div class="device">
 
-      <!-- ════ ENTRAR ════ -->
-      <section class="view on" id="v-login">
-        <!-- D-58 (2026-11-30): ingreso con dos caminos (ingreso.js). El ingreso anterior (login.js) se retiró el 2026-12-10. -->
-        <div id="ingreso2"></div>
+            <section class="view on" id="v-login">
+                <div id="ingreso2"><p class="ing-espera" role="status">Cargando la página…</p></div>
       </section>
 
-      <!-- ════ ARMAZÓN ════ -->
-      <div class="view" id="v-shell">
-        <!-- 2026-12-02: armazón con la distribución del SIGE (css/marco.css, js/marco.js). El menú lo dibuja marco.js según el rol. -->
-        <div class="shell mk" id="mk-shell">
+            <div class="view" id="v-shell">
+                <div class="shell mk" id="mk-shell">
           <a class="saltar" href="#contenido">Saltar al contenido</a>
           <header class="mk-cab">
             <button class="mk-r" type="button" id="btn-menu" data-ic="menu" aria-controls="riel" aria-expanded="true" aria-label="Menú: mostrar u ocultar los nombres"></button>
@@ -95,8 +67,7 @@
                 </div>
               </div>
 
-              <!-- ─── Plan del 2026-11-30: módulos nuevos (cada uno se dibuja en su contenedor) ─── -->
-              <section class="view" id="s-tablero3d"><div id="cont-tablero3d"></div></section>
+                            <section class="view" id="s-tablero3d"><div id="cont-tablero3d"></div></section>
               <section class="view" id="s-plan"><div id="cont-plan"></div></section>
               <section class="view" id="s-corte2"><div id="cont-corte2"></div></section>
               <section class="view" id="s-avance2"><div id="cont-avance2"></div></section>
@@ -113,8 +84,7 @@
               <section class="view" id="s-inicio-alcalde"><div id="cont-inicio-alcalde"></div></section>
               <section class="view" id="s-clave"><div id="cont-clave"></div></section>
 
-              <!-- ─── TABLERO (solo SED) ─── -->
-              <section class="view" id="s-tablero">
+                            <section class="view" id="s-tablero">
                 <div class="franja" id="tab-franja"></div>
 
                 <div class="lat">
@@ -143,8 +113,7 @@
                 </div>
               </section>
 
-              <!-- ─── INICIO (D-46) ─── -->
-              <section class="view on" id="s-inicio">
+                            <section class="view on" id="s-inicio">
                 <div class="p" id="ini-tareas-caja">
                   <header><h2>Requiere su atención</h2></header>
                   <div class="cuerpo"><div class="tareas" id="ini-tareas"></div></div>
@@ -186,8 +155,7 @@
                 </div>
               </section>
 
-              <!-- ─── SEDES ─── -->
-              <section class="view" id="s-sedes">
+                            <section class="view" id="s-sedes">
                 <div class="p">
                   <header><h2 id="tituloSedes">Municipios</h2><span class="flex"></span>
                     <div class="leyenda">
@@ -208,8 +176,7 @@
                 </div>
               </section>
 
-              <!-- ─── MUNICIPIO ─── -->
-              <section class="view" id="s-muni">
+                            <section class="view" id="s-muni">
                 <div class="p">
                   <header><h2 id="muni-titulo">—</h2></header>
                   <div class="cuerpo">
@@ -231,8 +198,7 @@
                 </div>
               </section>
 
-              <!-- ─── FICHA ─── -->
-              <section class="view" id="s-ficha">
+                            <section class="view" id="s-ficha">
                 <div class="p" id="ficha-ident">
                   <header><h2 id="ficha-nombre">—</h2><span class="est e-pend" id="ficha-badge">—</span><span class="flex"></span>
                     <button class="b mini" type="button" data-edita id="ficha-btn-editar"
@@ -295,9 +261,7 @@
                   </div>
                   <div class="pie">La sección 5 la emite el arquitecto desde <b>Verificación</b>; aquí solo se lee el concepto ya emitido.</div>
                 </div>
-                <!-- Concepto del arquitecto (D-30): solo visible si ya existe una fila en
-                     Verificaciones para el id_presupuesto vigente. -->
-                <div class="p oculto" id="ficha-concepto">
+                                <div class="p oculto" id="ficha-concepto">
                   <header><h2>Concepto del arquitecto</h2><span class="flex"></span>
                     <span class="est e-pend" id="ficha-concepto-badge">—</span></header>
                   <div class="cuerpo">
@@ -313,10 +277,7 @@
                   <div class="pie">Este concepto es el registro de auditoría de la sesión real que lo emitió — no una firma escaneada.</div>
                 </div>
 
-                <!-- Galería de fotos (D-29 sección 4, en modo lectura): antes las fotos se
-                     subían y se contaban en el checklist, pero nunca se veían en la Ficha —
-                     solo en Registrar, y solo mientras esa sede estaba abierta ahí. -->
-                <div class="p oculto" id="ficha-fotos">
+                                <div class="p oculto" id="ficha-fotos">
                   <header><h2>Fotografías</h2><span class="flex"></span>
                     <span class="eyebrow" id="ficha-fotos-eyebrow"></span></header>
                   <div class="cuerpo">
@@ -331,8 +292,7 @@
                 </div>
               </section>
 
-              <!-- ─── REGISTRAR PRESUPUESTO (diligenciamiento manual) ─── -->
-              <section class="view" id="s-registrar">
+                            <section class="view" id="s-registrar">
                 <div class="p">
                   <header><h2 id="reg-h2">Presupuesto</h2>
                     <span class="est e-pend" id="reg-badge">Sin diligenciar</span><span class="flex"></span>
@@ -348,8 +308,7 @@
                   </div>
                 </div>
 
-                <!-- 1. IDENTIFICACIÓN (solo lectura — viene del catálogo, D-26; nunca se digita) -->
-                <div class="p" id="reg-panel-1">
+                                <div class="p" id="reg-panel-1">
                   <header><h2>1 · Identificación de la sede</h2><span class="flex"></span>
                     <span class="eyebrow">Del catálogo — no se edita aquí</span></header>
                   <div class="cuerpo">
@@ -361,8 +320,7 @@
                     Si algo está mal acá, se corrige en la fuente — nunca a mano en este formulario.</div>
                 </div>
 
-                <!-- 2. AFECTACIÓN -->
-                <div class="p" id="reg-panel-2">
+                                <div class="p" id="reg-panel-2">
                   <header><h2>2 · Descripción de la afectación</h2></header>
                   <div class="cuerpo">
                     <div class="campo-v">
@@ -386,8 +344,7 @@
                   </div>
                 </div>
 
-                <!-- 3. PRESUPUESTO EDITABLE -->
-                <div class="p" id="reg-panel-3">
+                                <div class="p" id="reg-panel-3">
                   <header><h2>3 · Presupuesto a detalle</h2><span class="flex"></span>
                     <span class="eyebrow" id="reg-eyebrow-items">0 ítems</span>
                     <button class="b mini" type="button" id="btn-agregar-item">+ Agregar ítem</button></header>
@@ -417,8 +374,7 @@
                   </div>
                 </div>
 
-                <!-- 3.1 A / U / IVA -->
-                <div class="p">
+                                <div class="p">
                   <header><h2>3.1 · Administración, utilidad e IVA</h2></header>
                   <div class="cuerpo">
                     <div class="au">
@@ -464,8 +420,7 @@
                   </div>
                 </div>
 
-                <!-- 4. FOTOS (D-29 sección 4 — Drive, D-19) -->
-                <div class="p" id="reg-panel-4">
+                                <div class="p" id="reg-panel-4">
                   <header><h2>4 · Registro fotográfico</h2><span class="flex"></span>
                     <span class="eyebrow" id="reg-fotos-eyebrow">0 fotos</span></header>
                   <div class="cuerpo">
@@ -496,8 +451,7 @@
                 </div>
               </section>
 
-              <!-- ─── VERIFICACIÓN (solo SED) ─── -->
-              <section class="view" id="s-verif">
+                            <section class="view" id="s-verif">
                 <div class="franja" id="verif-franja">
                   <div class="c al"><b class="n">—</b><span>Esperando concepto</span></div>
                   <div class="c"><b class="n">—</b><span>Presupuestos radicados</span></div>
@@ -536,8 +490,7 @@
                 </div>
               </section>
 
-              <!-- ─── CARGAS (solo SED) ─── -->
-              <section class="view" id="s-cargas">
+                            <section class="view" id="s-cargas">
                 <div class="p soltar" id="cargas-dropzone" style="margin-bottom:1rem">
                   <div class="vacio">
                     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M8 1.8v7.4"/><path d="M5 6.3 8 9.3l3-3"/><path d="M2 10.6v2.2a1.4 1.4 0 0 0 1.4 1.4h9.2a1.4 1.4 0 0 0 1.4-1.4v-2.2"/></svg>
@@ -555,8 +508,7 @@
                 </div>
               </section>
 
-              <!-- ─── LOTES (solo Administrador, D-44) ─── -->
-              <section class="view" id="s-lotes">
+                            <section class="view" id="s-lotes">
                 <div class="p">
                   <header><h2>Lotes de trabajo</h2><span class="flex"></span>
                     <button class="b mini" type="button" id="lotes-btn-crear">+ Crear lote</button></header>
@@ -625,8 +577,7 @@
                 </div>
               </section>
 
-              <!-- ─── HALLAZGOS (solo SED) ─── -->
-              <section class="view" id="s-hallazgos">
+                            <section class="view" id="s-hallazgos">
                 <div class="franja" id="hallazgos-franja">
                   <div class="c er"><b class="n" id="hallazgos-n-abiertos">—</b><span>Abiertos</span></div>
                   <div class="c"><b class="n" id="hallazgos-n-error">—</b><span>Bloquean un cruce</span></div>
@@ -647,10 +598,8 @@
                 </div>
               </section>
 
-              <!-- ─── USUARIOS (solo SED) ─── -->
-              <section class="view" id="s-usuarios">
-                <!-- Cuatro cifras de la lista (rediseño claro): las pinta usuarios.js -->
-                <div class="usu-cifras" id="usuarios-cifras"></div>
+                            <section class="view" id="s-usuarios">
+                                <div class="usu-cifras" id="usuarios-cifras"></div>
 
                 <div class="p">
                   <header><h2>Usuarios</h2><span class="eyebrow" id="usuarios-n"></span><span class="flex"></span>
@@ -759,52 +708,7 @@
 
     </div>
 
-<script src="js/nucleo.js?v=63"></script>
-<script src="js/transporte.js?v=63"></script>
-<!-- Backend simulado (?sim=1) solo en el equipo de desarrollo; en Pages no se carga. -->
-<script>if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) document.write('<script src="js/simulador.js?v=63"><\/script>');</script>
-<script src="js/sesion.js?v=63"></script>
-<script src="js/avisos.js?v=63"></script>
-<!-- S5 (D-72): el sistema viejo de presupuestos no se carga; ver presupuestos_apagado.js -->
-<script src="js/presupuestos_apagado.js?v=63"></script>
-<script src="js/usuarios.js?v=63"></script>
-<script src="js/exportar.js?v=63"></script>
-<script src="js/conf_comun.js?v=63"></script>
-<script src="js/certificado.js?v=63"></script>
-<script src="js/mapa_bloques.js?v=63"></script>
-<script src="js/cabecera.js?v=63"></script>
-<script src="js/buscador.js?v=63"></script>
-<script src="js/copi3d.js?v=63"></script>
-<script src="js/copi.js?v=63"></script>
-<script src="js/copi_vuela.js?v=63"></script>
-<script src="js/copi_consejos.js?v=63"></script>
-<script src="js/ingreso3d.js?v=63"></script>
-<script src="js/ingreso.js?v=63"></script>
-<script src="js/inicio_sed.js?v=63"></script>
-<script src="js/intro.js?v=63"></script>
-<script src="js/inicio_alcalde.js?v=63"></script>
-<script src="js/cortes.js?v=63"></script>
-<script src="js/historia.js?v=63"></script>
-<script src="js/corte2.js?v=63"></script>
-<script src="js/certificado2.js?v=63"></script>
-<script src="js/avance2.js?v=63"></script>
-<script src="js/plan.js?v=63"></script>
-<script src="js/graficas.js?v=63"></script>
-<script src="js/tablero_escena.js?v=63"></script>
-<script src="js/tablero3d.js?v=63"></script>
-<script src="js/autoriza.js?v=63"></script>
-<script src="js/certsede.js?v=63"></script>
-<script src="js/donantes.js?v=63"></script>
-<script src="js/adopte.js?v=63"></script>
-<script src="js/publico.js?v=63"></script>
-<script src="js/bitacora.js?v=63"></script>
-<script src="js/llamadas.js?v=63"></script>
-<script src="js/top140.js?v=63"></script>
-<script src="js/cifras.js?v=63"></script>
-<script src="js/resumen.js?v=63"></script>
-<script src="js/copi_pregunta.js?v=63"></script>
-<script src="js/marco.js?v=63"></script>
-<script src="js/modulos.js?v=63"></script>
-<script src="js/arranque.js?v=63"></script>
 
+<script src="js/entrada.js?v=64"></script>
+<script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
 </body></html>

@@ -12,7 +12,7 @@
 const planModulo = (function () {
   'use strict';
 
-  const ORIGENES = { IMPORTACION: 'Importación', EDICION: 'Edición', CORTE2: 'Corte 2', CORTE2_RECTOR: 'Corte 2 (rector)', CORTE1: 'Corte 1' };
+  const ORIGENES = { IMPORTACION: 'Importación', EDICION: 'Edición', CORTE2: 'Corte 2', CORTE2_RECTOR: 'Corte 2 (rector)', CORTE1: 'Corte 1', CORTE2_REGLA: 'Automático por la respuesta' };
   const COLORES = { gris: 'gris', azul: 'azul', verde: 'verde', ambar: 'ambar', 'ámbar': 'ambar' };
   const FILLS_XLSX = ['FFE4E8E6', 'FFD6E6F5', 'FFD5ECDD', 'FFFBE7B5'];
   const MAX_LISTA_VALORES = 400;

@@ -101,7 +101,9 @@
     pintarIngreso(document.getElementById('ingreso2'));
   }
 
-  function ingresoListo(datos, extra){
+  async function ingresoListo(datos, extra){
+    // Internet lento: la contraseña ya se validó y las demás pantallas todavía vienen en camino (tools/entrada_fin.js).
+    if (typeof pintar !== 'function' && window.restoListo){ avisar('Ingreso correcto. Terminando de cargar el sistema…'); await window.restoListo; }
     const x = extra || {};
     if (x.debe_cambiar){
       // El token de la clave temporal solo sirve para cambiarla (Codigo.gs): no se abre la sesión hasta terminar.

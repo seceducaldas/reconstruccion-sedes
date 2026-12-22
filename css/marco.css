@@ -172,3 +172,7 @@ body.plan-pc .shell.mk{grid-template-columns:minmax(0,1fr);grid-template-rows:mi
 body.plan-pc .mk .col{grid-column:1;grid-row:1;padding:0}
 @media (prefers-reduced-motion:reduce){.vt,.vt-caja{animation:none}.mk-menu,.ac>summary::after{transition:none!important}}
 @media print{.mk-cab,.mk-menu,.mk-inf,.vt{display:none!important}.shell.mk{display:block}}
+
+/* Aviso de conexión (transporte.js, 2026-12-22) */
+#red-aviso{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;max-width:min(92vw,560px);width:max-content;margin:0;padding:10px 16px;border-radius:12px;background:#3d2c00;color:#fff;font-size:14px;line-height:1.4;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+#red-aviso[hidden]{display:none}

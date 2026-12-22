@@ -31,9 +31,55 @@
   // Un PDF de 10 MB viaja como ~13 MB: en una conexión rural de 1 Mbps son casi
   // dos minutos solo de subida. Estas acciones esperan más.
   const TIEMPO_ACCION_MS = { subirCertificado: 5 * 60 * 1000, descargarCertificado: 3 * 60 * 1000,
-    subirCertificado2: 5 * 60 * 1000, descargarCertificado2: 3 * 60 * 1000 };
+    subirCertificado2: 5 * 60 * 1000, descargarCertificado2: 3 * 60 * 1000,
+    listarPlan: 2 * 60 * 1000, tableroPlan: 2 * 60 * 1000 }; // las respuestas grandes, con internet lento
+  // 2026-12-22, conexión lenta: estas lecturas se comparten si ya van en camino y se reutilizan un momento al volver a una
+  // pantalla. Se guarda el texto (cada pantalla recibe su propia copia), solo en memoria. Cualquier escritura lo borra, y
+  // también los botones «Actualizar» y «Reintentar».
+  const REUSAR = new Set(['listarPlan', 'avanceCorte2', 'tableroPlan', 'tableroPublico', 'historiaPlan', 'listaLlamadas', 'resumenCorte1', 'listarAutorizaciones']);
+  const REUSAR_MS = 60 * 1000, REUSADAS = new Map();
+  document.addEventListener('click', ev => {
+    const b = ev.target.closest && ev.target.closest('button');
+    if (b && /^(actualizar|reintentar|intentar de nuevo)/i.test(b.textContent.trim())) REUSADAS.clear();
+  }, true);
+
+  /* Aviso de conexión: dice qué pasa cuando no hay internet o un pedido se demora. */
+  let redLentos = 0;
+  function redAviso(){
+    const tx = navigator.onLine === false ? 'Sin conexión a internet. No cierre la página: lo que ya escribió sigue aquí.'
+      : redLentos > 0 ? 'La conexión está lenta. Seguimos esperando al servidor…' : '';
+    let el = document.getElementById('red-aviso');
+    if (!tx){ if (el) el.hidden = true; return; }
+    if (!el){ el = document.createElement('p'); el.id = 'red-aviso'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+    el.hidden = false; if (el.textContent !== tx) el.textContent = tx;
+  }
+  addEventListener('online', redAviso); addEventListener('offline', redAviso);
+
   async function backend(accion, datos){
     const cuerpo = JSON.stringify(Object.assign({ accion }, datos));
+    if (!REUSAR.has(accion)){
+      if (ACCIONES_LECTURA.has(accion) && !/^(guardar|subir|generar|volcar)/.test(accion)) return pedirBackend(accion, cuerpo);
+      REUSADAS.clear(); // antes y después: una lectura hecha mientras se guardaba traería lo viejo
+      try { return await pedirBackend(accion, cuerpo); } finally { REUSADAS.clear(); }
+    }
+    let g = REUSADAS.get(cuerpo);
+    if (!g || Date.now() - g.t > REUSAR_MS){
+      g = { t: Date.now(), p: pedirBackend(accion, cuerpo).then(r => { if (!r || r.ok === false) throw { respuesta: r }; g.t = Date.now(); return JSON.stringify(r); }) };
+      const mia = g; g.p.catch(() => { if (REUSADAS.get(cuerpo) === mia) REUSADAS.delete(cuerpo); });
+      REUSADAS.set(cuerpo, g);
+      if (REUSADAS.size > 6) REUSADAS.delete(REUSADAS.keys().next().value);
+    }
+    try { return JSON.parse(await g.p); }
+    catch (e) { if (e && 'respuesta' in e) return e.respuesta; throw e; }
+  }
+
+  async function pedirBackend(accion, cuerpo){
+    let lento = false; const aviso = setTimeout(() => { lento = true; redLentos++; redAviso(); }, 10000);
+    try { return await pedirConReintentos(accion, cuerpo); }
+    finally { clearTimeout(aviso); if (lento){ redLentos--; redAviso(); } }
+  }
+
+  async function pedirConReintentos(accion, cuerpo){
     const espera = TIEMPO_ACCION_MS[accion] || BACKEND_TIEMPO_MS;
     for (let intento = 1; ; intento++){
       const control = new AbortController();
