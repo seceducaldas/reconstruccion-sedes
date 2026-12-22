@@ -1257,7 +1257,7 @@ const INAL_PASOS = [
 ['sedes', 'Sedes', 'Diga si hay obra, quién aporta, cuánto y en qué va.'],
 ['rectores', 'Rectores', 'Revise el nombre, el celular y el correo.'],
 ['valor', 'Valores del municipio', 'Opcional: cuánto invirtió la alcaldía y cuánto cuesta reconstruir.'],
-['cert', 'Certificado', 'Descárguelo, el alcalde lo firma y usted lo carga en PDF.'],
+['cert', 'Certificado', 'Descárguelo, hágalo firmar y cárguelo en PDF.'],
 ];
 let inAlGen = 0;
 let inAlReloj = null;
@@ -1273,7 +1273,7 @@ const sedes = D.sedes.filter(s => !s.respuesta && !s.top140).length, ies = D.ins
 const hecho = Object.fromEntries(c2PasosDe(D)), sigue = (INAL_PASOS.find(([p]) => !hecho[p] && p !== 'valor') || ['cert'])[0];
 let frase = { quien: 'Empiece por decir quién responde por la alcaldía.', sedes: sedes === 1 ? 'Le falta 1 sede por responder.' : `Le faltan ${sedes} sedes por responder.`,
 rectores: ies === 1 ? 'Le falta confirmar los datos de 1 rector.' : `Le falta confirmar los datos de ${ies} rectores.`,
-cert: c.generado ? 'Falta que el alcalde firme el certificado y cargarlo en PDF.' : 'Ya respondió todo. Falta descargar el certificado.' }[sigue];
+cert: c.generado ? 'Falta firmar el certificado y cargarlo en PDF.' : 'Ya respondió todo. Falta descargar el certificado.' }[sigue];
 if (hecho.cert) frase = 'Su municipio está certificado. Hoy no tiene pendientes.';
 else if (c.etapa === 'desactualizada' && !sedes && !ies) frase = 'Cambió respuestas después de cargar su certificación: descargue una nueva, fírmela y cárguela otra vez.';
 hecho.valor = c2HayValores(D);
@@ -2189,7 +2189,7 @@ return { t: hecho ? 'Este paso está listo.' : 'Antes del certificado falta un p
 if (c2HayCambios()) return { t: 'Tiene cambios sin guardar.', d: 'Guárdelos antes de descargar el certificado.', b: 'Mostrarme dónde', a: `data-c2="paso" data-p="${c2MuSucio() ? 'quien' : c2Pendientes().length ? 'sedes' : c2RecPendientes().length ? 'rectores' : 'valor'}"` };
 if (!c.generado || c.etapa === 'desactualizada') return { t: c.generado ? 'Cambió respuestas después de cargar el certificado.' : 'Ya respondió todo.', d: c.generado ? 'Descárguelo de nuevo, fírmelo y vuelva a cargarlo.' : 'Descargue el certificado en Word.', b: 'Mostrarme dónde', a: mostrar, ver: '[data-c2="generar"]', di: 'Descárguelo aquí.' };
 if (c2FormatoCodigo !== c.generado.codigo_verificacion) return { t: 'Pase el contenido al formato de su alcaldía.', d: 'Copie el texto y las dos tablas, sin cambiar nada. Después marque la casilla.', b: 'Mostrarme dónde', a: mostrar, ver: '#c2-formato', di: 'Cuando termine, marque esta casilla.' };
-return { t: 'Falta la firma del alcalde.', d: 'Escanee el documento firmado en un solo PDF y cárguelo.', b: 'Mostrarme dónde', a: mostrar, ver: '[data-c2="elegir-pdf"]', di: 'Cargue aquí el PDF firmado.' };
+return { t: 'Falta el certificado firmado.', d: 'Escanee el documento firmado en un solo PDF y cárguelo.', b: 'Mostrarme dónde', a: mostrar, ver: '[data-c2="elegir-pdf"]', di: 'Cargue aquí el PDF firmado.' };
 }
 function c2FaltaHtml(){
 if (!c2D) return '';
@@ -2744,7 +2744,7 @@ return `<div class="c2-campo"><label for="c2m-${k}">${t}</label><input type="${t
 function c2PanelQuien(){
 if (c2Solo && !c2D.responsable) return '<p class="c2-aviso">La alcaldía todavía no ha dicho quién responde.</p>';
 return `<form class="c2-angosto c2-hoja" data-mf="quien" novalidate><h2>¿Quién responde por la alcaldía?</h2>
-      <p>Escriba sus datos. Quedan en la certificación y la Secretaría los usa si tiene una pregunta. El certificado lo firma el alcalde.</p>
+      <p>Escriba sus datos. Quedan en la certificación y la Secretaría los usa si tiene una pregunta. Al descargar el certificado se elige quién lo firma: el alcalde o usted.</p>
       <div class="c2-dos">${c2CampoMu('nombre', 'Nombre y apellido', 'text', 'autocomplete="name"')}${c2CampoMu('cargo', 'Cargo en el municipio', 'text', 'autocomplete="organization-title" placeholder="Secretario de Planeación"')}
       ${c2CampoMu('celular', 'Teléfono', 'tel', 'inputmode="numeric" autocomplete="tel"')}${c2CampoMu('correo', 'Correo', 'email', 'autocomplete="email"')}</div>
       ${c2Solo ? '' : `<div class="c2-acc"><button type="submit" class="sg-btn prim">${c2D.responsable ? 'Guardar' : 'Guardar y seguir'}</button></div>`}</form>`;
@@ -2795,7 +2795,7 @@ if (nuevo) c2IrAPaso(c2PrimerPaso());
 function c2PanelCert(){
 const c = c2Cert(), g = c.generado && c.etapa !== 'desactualizada' ? c.generado : null, paso2 = !!g && c2FormatoCodigo === g.codigo_verificacion;
 if (c2Solo || c.etapa === 'cargada') return c2PanelPdf();
-return c2PanelWord().replace(/<\/div>$/, '') + c2Instr(3, false, 'Firmar y cargar el PDF', paso2 ? 'Lo firma el alcalde' : 'Se habilita cuando pase el contenido a su formato', c2PanelPdf(), paso2) + '</div>';
+return c2PanelWord().replace(/<\/div>$/, '') + c2Instr(3, false, 'Firmar y cargar el PDF', paso2 ? 'Lo firma quien se eligió al descargarlo' : 'Se habilita cuando pase el contenido a su formato', c2PanelPdf(), paso2) + '</div>';
 }
 const c2Instr = (n, ok, tit, sub, html, ab) => `<details class="ac"${ab ? ' open' : ''}><summary><span class="ac-n${ok ? ' ok' : ''}">${ok ? '✓' : n}</span><span class="ac-t"><b>${tit}</b><small>${sub}</small></span></summary><div class="ac-c">${html}</div></details>`;
 function c2PanelWord(){
@@ -2817,13 +2817,37 @@ return `<div class="c2-angosto">${c.etapa === 'desactualizada' ? '<p class="c2-a
 `
 : '<p class="c2-regla">Se habilita cuando descargue la certificación.</p>', !!g && !bloqueo && !formatoOk)}</div>`;
 }
+async function c2PreguntarFirma(){
+const R = c2D.responsable, llano = t => normalizar(t).replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+if (!R || !R.nombre || llano(R.nombre) === llano(c2D.alcalde_nombre) || /^alcalde(sa)?( municipal)?$/.test(llano(R.cargo))) return 'alcalde';
+const op = (v, t, d) => `<label class="conf-casilla"><input type="radio" name="c2-firma" value="${v}"> <span><b>${t}</b><br>${d}</span></label>`;
+const dialogo = mostrarDialogo({ titulo: '¿Quién va a firmar el certificado?',
+html: `<div role="radiogroup" aria-labelledby="dlg-tit">${op('alcalde', 'El alcalde', `${c2D.alcalde_nombre ? esc(c2Cap(c2D.alcalde_nombre)) + ', ' : ''}Alcalde Municipal`)}
+        ${op('responsable', 'Quien diligenció la información', `${esc(R.nombre)}, ${esc(R.cargo)}`)}</div>
+        <div id="c2-firma-aut" class="oculto"><label class="conf-casilla"><input type="checkbox" id="c2-firma-ok"> <span>Confirmo que la alcaldía me autorizó para firmar este certificado.</span></label></div>`,
+botones: [{ texto: 'Cancelar', valor: false, clase: 'sec' }, { texto: 'Descargar', valor: true }] });
+const cuerpo = document.getElementById('dlg-cuerpo'), boton = document.querySelector('#dlg-acc .b:last-child'), ok = document.getElementById('c2-firma-ok');
+const radios = [...cuerpo.querySelectorAll('[name="c2-firma"]')];
+let elegido = '';
+const revisar = () => {
+elegido = (radios.find(x => x.checked) || {}).value || '';
+document.getElementById('c2-firma-aut').classList.toggle('oculto', elegido !== 'responsable');
+if (elegido !== 'responsable') ok.checked = false;
+boton.disabled = !elegido || (elegido === 'responsable' && !ok.checked);
+};
+radios.concat(ok).forEach(x => x.addEventListener('change', revisar));
+revisar(); radios[0].focus();
+return (await dialogo) === true ? elegido : null;
+}
 async function c2GenerarWord(btn){
+const firmante = await c2PreguntarFirma();
+if (!firmante) return;
 const soltar = ocupar(btn, 'Generando…');
 try {
 const r = await backend('generarCertificado2', { token: sesion.token });
 if (!r.ok){ avisar(r.error || 'No se pudo generar la certificación.', 'error'); return; }
 if (typeof descargarWordCorte2 !== 'function'){ avisar('Falta cargar certificado2.js.', 'error'); return; }
-descargarWordCorte2(r.datos, r.codigo_verificacion, r.fecha);
+descargarWordCorte2(Object.assign({}, r.datos, { firmante }), r.codigo_verificacion, r.fecha);
 await c2Recargar();
 avisar('Certificación descargada en Word. Pase su contenido al formato de su alcaldía sin modificarlo.', 'ok');
 } catch (err) { avisar(err.message || 'No se pudo contactar el servidor.', 'error'); }
@@ -2843,7 +2867,7 @@ const zona = puede ? `<div class="c2-soltar" id="c2-soltar">${ic('cargar')}<butt
         <span>o arrástrelo aquí. Si pesa más de 10 MB, escanéelo en blanco y negro o en escala de grises, a 150 o 200 ppp.</span></div>
         <input type="file" id="c2-archivo" accept="application/pdf,.pdf" class="oculto">`
 : `<div class="c2-aviso" id="c2-soltar-aun"><p>${!g || c.etapa === 'desactualizada' ? 'Se habilita cuando descargue la certificación y la pase a su formato.' : 'Se habilita cuando marque que ya pasó el contenido a su formato.'}</p></div>`;
-const pasos = `<ol class="c2-num"><li>Firme <b>el documento en el formato de su alcaldía</b> (no el Word que descargó) por parte del Alcalde Municipal.</li>
+const pasos = `<ol class="c2-num"><li>Firme <b>el documento en el formato de su alcaldía</b> (no el Word que descargó). Lo firma la persona cuyo nombre sale en él.</li>
         <li>Escanéelo como <b>un solo PDF</b> con todas sus páginas (máximo 10 MB).</li><li>Cárguelo aquí.</li></ol>${zona}`;
 h += cargada ? `<details class="c2-mas"><summary>Cargar otro escaneo</summary>${pasos}</details>` : pasos;
 }
@@ -3118,11 +3142,13 @@ const cert2Guion = v => (v === null || v === undefined || v === '' ? '—' : Str
 function cert2Textos(datos, codigo, fecha){
 const muni = datos.municipio, r = datos.resumen || {};
 const n = (datos.sedes || []).length, con = r.con_intervencion || 0;
+const otro = datos.firmante === 'responsable' && datos.responsable && datos.responsable.nombre ? datos.responsable : null;
 return {
 titulo: CERT2_TITULO,
 municipio: `Municipio de ${muni}, Caldas · Segundo corte, diciembre de 2026`,
 parrafos: [
-`El suscrito Alcalde Municipal de ${muni} certifica que la información relacionada en este documento, registrada en la ` +
+(otro ? `Quien suscribe, ${otro.nombre}, ${otro.cargo} del municipio de ${muni}, con autorización de la alcaldía para firmar este documento, ` : `El suscrito Alcalde Municipal de ${muni} `) +
+`certifica que la información relacionada en este documento, registrada en la ` +
 `aplicación de la Secretaría de Educación Departamental de Caldas en la actualización de diciembre de 2026 (corte 2), ` +
 `corresponde a la situación actual de las ${n} sedes educativas oficiales del municipio en cuanto a las intervenciones ` +
 `terminadas, en proceso o planificadas para atender los daños causados por el sismo del 10 de agosto de 2026: entidades que aportan y ` +
@@ -3151,8 +3177,8 @@ return [[String(i + 1)], [s.dane_sede], [s.sede, `I.E.: ${s.institucion}`], [cer
 noRequiere: (datos.sedes || []).filter(s => s.acuerdo === 'no_requiere').map(s => `${s.sede} (DANE ${s.dane_sede}), ${s.institucion}: ${s.observacion}`),
 filasIE: (datos.instituciones || []).map((x, i) => [[String(i + 1)], [x.dane_ie], [x.institucion], [cert2Guion(x.rector_nombre)],
 [cert2Guion(x.rector_celular)], [cert2Guion(x.rector_correo)], [x.cambio ? 'Sí' : 'No']]),
-firma: { linea: '______________________________________', nombre: datos.alcalde_nombre || '',
-resto: ['C.C. ______________________', `Alcalde Municipal de ${muni}`, 'Fecha de firma: ____ / ____ / ________'] },
+firma: { linea: '______________________________________', nombre: otro ? otro.nombre : datos.alcalde_nombre || '',
+resto: ['C.C. ______________________', otro ? `${otro.cargo} · Municipio de ${muni}` : `Alcalde Municipal de ${muni}`, 'Fecha de firma: ____ / ____ / ________'] },
 codigo,
 generado: new Date(fecha).toLocaleString('es-CO', { dateStyle: 'long', timeStyle: 'short' }),
 };

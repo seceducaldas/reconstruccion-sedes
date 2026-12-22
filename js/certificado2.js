@@ -2,7 +2,8 @@
    Misma técnica que certificado.js (D-50): Office Open XML en un ZIP sin comprimir, sin librerías.
    Reutiliza de certificado.js, sin modificarlas: wParrafo, xmlTexto, zipSinComprimir (certificado.js debe cargarse antes).
    Entrada pública: descargarWordCorte2(datos, codigo, fecha) con lo que devuelve backend('generarCertificado2'):
-     datos = {municipio, alcalde_nombre, sedes:[…], instituciones:[…], resumen:{…}}.
+     datos = {municipio, alcalde_nombre, sedes:[…], instituciones:[…], resumen:{…}} más `firmante` ('alcalde' | 'responsable'), que pone corte2.js.
+   Quién firma (2026-12-22, propuesta del usuario): el alcalde o quien diligenció la información. No entra en el código de verificación.
    Los nombres propios de este archivo llevan el prefijo cert2 / CERT2_.
    El texto parte del que se usó en el corte 1; «o planificadas» lo aprobó el usuario el 2026-12-20. Falta el visto de la jefatura.
    Título y retiro de la nota de uso: pedido del usuario, 2026-12-21 (las instrucciones están en la pantalla).
@@ -24,11 +25,13 @@
   function cert2Textos(datos, codigo, fecha){
     const muni = datos.municipio, r = datos.resumen || {};
     const n = (datos.sedes || []).length, con = r.con_intervencion || 0;
+    const otro = datos.firmante === 'responsable' && datos.responsable && datos.responsable.nombre ? datos.responsable : null;
     return {
       titulo: CERT2_TITULO,
       municipio: `Municipio de ${muni}, Caldas · Segundo corte, diciembre de 2026`,
       parrafos: [
-        `El suscrito Alcalde Municipal de ${muni} certifica que la información relacionada en este documento, registrada en la ` +
+        (otro ? `Quien suscribe, ${otro.nombre}, ${otro.cargo} del municipio de ${muni}, con autorización de la alcaldía para firmar este documento, ` : `El suscrito Alcalde Municipal de ${muni} `) +
+        `certifica que la información relacionada en este documento, registrada en la ` +
         `aplicación de la Secretaría de Educación Departamental de Caldas en la actualización de diciembre de 2026 (corte 2), ` +
         `corresponde a la situación actual de las ${n} sedes educativas oficiales del municipio en cuanto a las intervenciones ` +
         `terminadas, en proceso o planificadas para atender los daños causados por el sismo del 10 de agosto de 2026: entidades que aportan y ` +
@@ -58,8 +61,8 @@
       noRequiere: (datos.sedes || []).filter(s => s.acuerdo === 'no_requiere').map(s => `${s.sede} (DANE ${s.dane_sede}), ${s.institucion}: ${s.observacion}`),
       filasIE: (datos.instituciones || []).map((x, i) => [[String(i + 1)], [x.dane_ie], [x.institucion], [cert2Guion(x.rector_nombre)],
         [cert2Guion(x.rector_celular)], [cert2Guion(x.rector_correo)], [x.cambio ? 'Sí' : 'No']]),
-      firma: { linea: '______________________________________', nombre: datos.alcalde_nombre || '',
-        resto: ['C.C. ______________________', `Alcalde Municipal de ${muni}`, 'Fecha de firma: ____ / ____ / ________'] },
+      firma: { linea: '______________________________________', nombre: otro ? otro.nombre : datos.alcalde_nombre || '',
+        resto: ['C.C. ______________________', otro ? `${otro.cargo} · Municipio de ${muni}` : `Alcalde Municipal de ${muni}`, 'Fecha de firma: ____ / ____ / ________'] },
       codigo,
       generado: new Date(fecha).toLocaleString('es-CO', { dateStyle: 'long', timeStyle: 'short' }),
     };

@@ -9,7 +9,7 @@
     ['sedes', 'Sedes', 'Diga si hay obra, quién aporta, cuánto y en qué va.'],
     ['rectores', 'Rectores', 'Revise el nombre, el celular y el correo.'],
     ['valor', 'Valores del municipio', 'Opcional: cuánto invirtió la alcaldía y cuánto cuesta reconstruir.'],
-    ['cert', 'Certificado', 'Descárguelo, el alcalde lo firma y usted lo carga en PDF.'],
+    ['cert', 'Certificado', 'Descárguelo, hágalo firmar y cárguelo en PDF.'],
   ];
   let inAlGen = 0;
   let inAlReloj = null;
@@ -28,7 +28,7 @@
     const hecho = Object.fromEntries(c2PasosDe(D)), sigue = (INAL_PASOS.find(([p]) => !hecho[p] && p !== 'valor') || ['cert'])[0];
     let frase = { quien: 'Empiece por decir quién responde por la alcaldía.', sedes: sedes === 1 ? 'Le falta 1 sede por responder.' : `Le faltan ${sedes} sedes por responder.`,
       rectores: ies === 1 ? 'Le falta confirmar los datos de 1 rector.' : `Le falta confirmar los datos de ${ies} rectores.`,
-      cert: c.generado ? 'Falta que el alcalde firme el certificado y cargarlo en PDF.' : 'Ya respondió todo. Falta descargar el certificado.' }[sigue];
+      cert: c.generado ? 'Falta firmar el certificado y cargarlo en PDF.' : 'Ya respondió todo. Falta descargar el certificado.' }[sigue];
     if (hecho.cert) frase = 'Su municipio está certificado. Hoy no tiene pendientes.';
     else if (c.etapa === 'desactualizada' && !sedes && !ies) frase = 'Cambió respuestas después de cargar su certificación: descargue una nueva, fírmela y cárguela otra vez.';
     hecho.valor = c2HayValores(D); // opcional: no cuenta como pendiente

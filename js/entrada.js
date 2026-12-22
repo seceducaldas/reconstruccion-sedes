@@ -1050,13 +1050,13 @@ c.prox = n + 2500 + Math.random() * 4000; if (c.t3) { c.t3.parpadear(); continue
 }
 const COPI_PLAZO = "30 de diciembre de 2026, 11:59 p. m.";
 const PASO = {
-1: ["Paso 1: quién responde", `<p>Escriba su nombre, su cargo en el municipio, su teléfono y su correo. Quedan en la certificación. Quien firma es el alcalde o la alcaldesa.</p>`],
+1: ["Paso 1: quién responde", `<p>Escriba su nombre, su cargo en el municipio, su teléfono y su correo. Quedan en la certificación. Al descargar el certificado se elige quién lo firma: el alcalde o la alcaldesa, o usted.</p>`],
 2: ["Paso 2: las sedes",
 `<p>Abra cada sede, compare lo registrado con la obra y elija una opción:</p><ul><li><b>«Sí, está bien»</b>: lo registrado queda igual y solo completa lo que falte.</li><li><b>«No, hay que corregir»</b>: diga qué no está bien y cambie los datos.</li><li><b>«Ya fue reconstruida»</b>: la obra queda como terminada; escriba quién aportó y las fechas.</li></ul><p><b>¿Tiene o tendrá intervención?</b> Marque «Sí» si la obra terminó, está en marcha o una entidad ya la tiene planificada, aunque no haya empezado: en ese caso, el estado es «Planeación».</p><p>Si marca «Sí», escriba qué entidades aportan, cuánto aporta cada una (si lo sabe) y las fechas.</p><p><b>¿Cambió el tipo de afectación?</b> Arriba solo se ve. Se actualiza al final de la sede, después de elegir una opción.</p><p>Puede guardar a medias y seguir después.</p>`],
 3: ["Paso 3: los rectores", `<p>Revise el nombre, el celular y el correo de cada rector o rectora. Si algo cambió, corríjalo.</p>`],
 4: ["Paso 4: los valores del municipio (opcional)", `<p>Si los conoce, escriba cuánto invirtió la alcaldía en la reconstrucción de las sedes y cuánto cuesta reconstruirlas en total. Puede dejarlos vacíos y seguir. Se guardan aparte y no se suman al valor de las obras.</p>`],
 5: ["Paso 5: el certificado",
-`<ol><li>Descargue el certificado en Word.</li><li>Copie su contenido al formato oficial de su alcaldía, con las tablas completas y el código de verificación.</li><li>El alcalde lo firma.</li><li>Escanéelo y cárguelo en un solo PDF de hasta 10 MB.</li></ol><p>El Word tal como se descarga <b>no se firma</b>.</p>`]};
+`<ol><li>Descargue el certificado en Word.</li><li>Copie su contenido al formato oficial de su alcaldía, con las tablas completas y el código de verificación.</li><li>Lo firma la persona que eligió al descargarlo.</li><li>Escanéelo y cárguelo en un solo PDF de hasta 10 MB.</li></ol><p>El Word tal como se descarga <b>no se firma</b>.</p>`]};
 const COPI_AYUDAS = {
 inicio: [
 ["¿Qué veo en el Inicio?", `<p>Lo más importante de un vistazo. Si es alcalde o alcaldesa, verá los dos cortes: el primero ya terminó y el segundo está en curso. Si es de la Secretaría, verá el mapa de Caldas con el avance de los municipios.</p>`],
@@ -2410,7 +2410,7 @@ window.restoListo = new Promise(si => {
 let intento = 0;
 const pedir = () => {
 const s = document.createElement('script');
-s.src = 'js/todo.js?v=64' + (intento ? '&r=' + intento : '');
+s.src = 'js/todo.js?v=65' + (intento ? '&r=' + intento : '');
 s.onload = () => { redLentos = Math.max(0, redLentos - (intento ? 1 : 0)); redAviso(); si(); };
 s.onerror = () => {
 s.remove(); if (!intento){ redLentos++; redAviso(); }

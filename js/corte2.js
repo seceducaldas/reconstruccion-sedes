@@ -482,7 +482,7 @@
     if (c2HayCambios()) return { t: 'Tiene cambios sin guardar.', d: 'Guárdelos antes de descargar el certificado.', b: 'Mostrarme dónde', a: `data-c2="paso" data-p="${c2MuSucio() ? 'quien' : c2Pendientes().length ? 'sedes' : c2RecPendientes().length ? 'rectores' : 'valor'}"` };
     if (!c.generado || c.etapa === 'desactualizada') return { t: c.generado ? 'Cambió respuestas después de cargar el certificado.' : 'Ya respondió todo.', d: c.generado ? 'Descárguelo de nuevo, fírmelo y vuelva a cargarlo.' : 'Descargue el certificado en Word.', b: 'Mostrarme dónde', a: mostrar, ver: '[data-c2="generar"]', di: 'Descárguelo aquí.' };
     if (c2FormatoCodigo !== c.generado.codigo_verificacion) return { t: 'Pase el contenido al formato de su alcaldía.', d: 'Copie el texto y las dos tablas, sin cambiar nada. Después marque la casilla.', b: 'Mostrarme dónde', a: mostrar, ver: '#c2-formato', di: 'Cuando termine, marque esta casilla.' };
-    return { t: 'Falta la firma del alcalde.', d: 'Escanee el documento firmado en un solo PDF y cárguelo.', b: 'Mostrarme dónde', a: mostrar, ver: '[data-c2="elegir-pdf"]', di: 'Cargue aquí el PDF firmado.' };
+    return { t: 'Falta el certificado firmado.', d: 'Escanee el documento firmado en un solo PDF y cárguelo.', b: 'Mostrarme dónde', a: mostrar, ver: '[data-c2="elegir-pdf"]', di: 'Cargue aquí el PDF firmado.' };
   }
   function c2FaltaHtml(){
     if (!c2D) return '';
@@ -1102,7 +1102,7 @@
   function c2PanelQuien(){
     if (c2Solo && !c2D.responsable) return '<p class="c2-aviso">La alcaldía todavía no ha dicho quién responde.</p>';
     return `<form class="c2-angosto c2-hoja" data-mf="quien" novalidate><h2>¿Quién responde por la alcaldía?</h2>
-      <p>Escriba sus datos. Quedan en la certificación y la Secretaría los usa si tiene una pregunta. El certificado lo firma el alcalde.</p>
+      <p>Escriba sus datos. Quedan en la certificación y la Secretaría los usa si tiene una pregunta. Al descargar el certificado se elige quién lo firma: el alcalde o usted.</p>
       <div class="c2-dos">${c2CampoMu('nombre', 'Nombre y apellido', 'text', 'autocomplete="name"')}${c2CampoMu('cargo', 'Cargo en el municipio', 'text', 'autocomplete="organization-title" placeholder="Secretario de Planeación"')}
       ${c2CampoMu('celular', 'Teléfono', 'tel', 'inputmode="numeric" autocomplete="tel"')}${c2CampoMu('correo', 'Correo', 'email', 'autocomplete="email"')}</div>
       ${c2Solo ? '' : `<div class="c2-acc"><button type="submit" class="sg-btn prim">${c2D.responsable ? 'Guardar' : 'Guardar y seguir'}</button></div>`}</form>`;
@@ -1161,7 +1161,7 @@
   function c2PanelCert(){
     const c = c2Cert(), g = c.generado && c.etapa !== 'desactualizada' ? c.generado : null, paso2 = !!g && c2FormatoCodigo === g.codigo_verificacion;
     if (c2Solo || c.etapa === 'cargada') return c2PanelPdf();
-    return c2PanelWord().replace(/<\/div>$/, '') + c2Instr(3, false, 'Firmar y cargar el PDF', paso2 ? 'Lo firma el alcalde' : 'Se habilita cuando pase el contenido a su formato', c2PanelPdf(), paso2) + '</div>';
+    return c2PanelWord().replace(/<\/div>$/, '') + c2Instr(3, false, 'Firmar y cargar el PDF', paso2 ? 'Lo firma quien se eligió al descargarlo' : 'Se habilita cuando pase el contenido a su formato', c2PanelPdf(), paso2) + '</div>';
   }
 
   // Una instrucción a la vez: se abre la que sigue y la hecha queda en una línea.
@@ -1186,13 +1186,39 @@
 `
         : '<p class="c2-regla">Se habilita cuando descargue la certificación.</p>', !!g && !bloqueo && !formatoOk)}</div>`;
   }
+  /* Quién firma (2026-12-22): se pregunta antes de cada descarga. Devuelve 'alcalde', 'responsable' o null si cancela.
+     Si el alcalde fue quien diligenció (mismo nombre o cargo «Alcalde»), no se pregunta. «Alcalde encargado» sí se pregunta. */
+  async function c2PreguntarFirma(){
+    const R = c2D.responsable, llano = t => normalizar(t).replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!R || !R.nombre || llano(R.nombre) === llano(c2D.alcalde_nombre) || /^alcalde(sa)?( municipal)?$/.test(llano(R.cargo))) return 'alcalde';
+    const op = (v, t, d) => `<label class="conf-casilla"><input type="radio" name="c2-firma" value="${v}"> <span><b>${t}</b><br>${d}</span></label>`;
+    const dialogo = mostrarDialogo({ titulo: '¿Quién va a firmar el certificado?',
+      html: `<div role="radiogroup" aria-labelledby="dlg-tit">${op('alcalde', 'El alcalde', `${c2D.alcalde_nombre ? esc(c2Cap(c2D.alcalde_nombre)) + ', ' : ''}Alcalde Municipal`)}
+        ${op('responsable', 'Quien diligenció la información', `${esc(R.nombre)}, ${esc(R.cargo)}`)}</div>
+        <div id="c2-firma-aut" class="oculto"><label class="conf-casilla"><input type="checkbox" id="c2-firma-ok"> <span>Confirmo que la alcaldía me autorizó para firmar este certificado.</span></label></div>`,
+      botones: [{ texto: 'Cancelar', valor: false, clase: 'sec' }, { texto: 'Descargar', valor: true }] });
+    const cuerpo = document.getElementById('dlg-cuerpo'), boton = document.querySelector('#dlg-acc .b:last-child'), ok = document.getElementById('c2-firma-ok');
+    const radios = [...cuerpo.querySelectorAll('[name="c2-firma"]')];
+    let elegido = '';
+    const revisar = () => {
+      elegido = (radios.find(x => x.checked) || {}).value || '';
+      document.getElementById('c2-firma-aut').classList.toggle('oculto', elegido !== 'responsable');
+      if (elegido !== 'responsable') ok.checked = false;
+      boton.disabled = !elegido || (elegido === 'responsable' && !ok.checked);
+    };
+    radios.concat(ok).forEach(x => x.addEventListener('change', revisar));
+    revisar(); radios[0].focus();
+    return (await dialogo) === true ? elegido : null;
+  }
   async function c2GenerarWord(btn){
+    const firmante = await c2PreguntarFirma();
+    if (!firmante) return;
     const soltar = ocupar(btn, 'Generando…');
     try {
       const r = await backend('generarCertificado2', { token: sesion.token });
       if (!r.ok){ avisar(r.error || 'No se pudo generar la certificación.', 'error'); return; }
       if (typeof descargarWordCorte2 !== 'function'){ avisar('Falta cargar certificado2.js.', 'error'); return; }
-      descargarWordCorte2(r.datos, r.codigo_verificacion, r.fecha);
+      descargarWordCorte2(Object.assign({}, r.datos, { firmante }), r.codigo_verificacion, r.fecha);
       await c2Recargar();
       avisar('Certificación descargada en Word. Pase su contenido al formato de su alcaldía sin modificarlo.', 'ok');
     } catch (err) { avisar(err.message || 'No se pudo contactar el servidor.', 'error'); }
@@ -1215,7 +1241,7 @@
         <span>o arrástrelo aquí. Si pesa más de 10 MB, escanéelo en blanco y negro o en escala de grises, a 150 o 200 ppp.</span></div>
         <input type="file" id="c2-archivo" accept="application/pdf,.pdf" class="oculto">`
         : `<div class="c2-aviso" id="c2-soltar-aun"><p>${!g || c.etapa === 'desactualizada' ? 'Se habilita cuando descargue la certificación y la pase a su formato.' : 'Se habilita cuando marque que ya pasó el contenido a su formato.'}</p></div>`;
-      const pasos = `<ol class="c2-num"><li>Firme <b>el documento en el formato de su alcaldía</b> (no el Word que descargó) por parte del Alcalde Municipal.</li>
+      const pasos = `<ol class="c2-num"><li>Firme <b>el documento en el formato de su alcaldía</b> (no el Word que descargó). Lo firma la persona cuyo nombre sale en él.</li>
         <li>Escanéelo como <b>un solo PDF</b> con todas sus páginas (máximo 10 MB).</li><li>Cárguelo aquí.</li></ol>${zona}`;
       h += cargada ? `<details class="c2-mas"><summary>Cargar otro escaneo</summary>${pasos}</details>` : pasos;
     }
