@@ -2410,7 +2410,7 @@ window.restoListo = new Promise(si => {
 let intento = 0;
 const pedir = () => {
 const s = document.createElement('script');
-s.src = 'js/todo.js?v=65' + (intento ? '&r=' + intento : '');
+s.src = 'js/todo.js?v=66' + (intento ? '&r=' + intento : '');
 s.onload = () => { redLentos = Math.max(0, redLentos - (intento ? 1 : 0)); redAviso(); si(); };
 s.onerror = () => {
 s.remove(); if (!intento){ redLentos++; redAviso(); }

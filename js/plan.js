@@ -12,7 +12,8 @@
 const planModulo = (function () {
   'use strict';
 
-  const ORIGENES = { IMPORTACION: 'Importación', EDICION: 'Edición', CORTE2: 'Corte 2', CORTE2_RECTOR: 'Corte 2 (rector)', CORTE1: 'Corte 1', CORTE2_REGLA: 'Automático por la respuesta' };
+  const ORIGENES = { IMPORTACION: 'Importación', EDICION: 'Edición', CORTE2: 'Corte 2', CORTE2_RECTOR: 'Corte 2 (rector)', CORTE1: 'Corte 1',
+    CORTE2_REGLA: 'Automático por la respuesta' };
   const COLORES = { gris: 'gris', azul: 'azul', verde: 'verde', ambar: 'ambar', 'ámbar': 'ambar' };
   const FILLS_XLSX = ['FFE4E8E6', 'FFD6E6F5', 'FFD5ECDD', 'FFFBE7B5'];
   const MAX_LISTA_VALORES = 400;
@@ -392,7 +393,8 @@ const planModulo = (function () {
   /* ───────────── filas virtuales ───────────── */
   function htmlFila(i) {
     const row = S.view[i], dane = String(row.dane_sede), v = S.vcols, sn = senalesVista(row);
-    let s = `<div class="plan-f${i % 2 ? ' par' : ''}" role="row" aria-rowindex="${i + 3}" data-r="${i}" style="top:${i * S.rh}px">`;
+    const conCambio = v.some(col => S.pend.has(clavePend(dane, col.clave)));
+    let s = `<div class="plan-f${i % 2 ? ' par' : ''}${conCambio ? ' plan-f-cambio' : ''}" role="row" aria-rowindex="${i + 3}" data-r="${i}" style="top:${i * S.rh}px">`;
     for (let c = 0; c < v.length; c++) {
       const col = v[c], k = clavePend(dane, col.clave), p = S.pend.get(k), m = S.marcas.get(k);
       const val = p ? p.valor : row[col.clave];
@@ -405,7 +407,7 @@ const planModulo = (function () {
       if (act) cls += ' act';
       const se = sn[col.clave]; if (se && se.t === 'ojo') cls += ' plan-ojo';
       let tit = m ? m.texto : p ? `Cambio sin guardar. Valor guardado: ${p.anterior === '' || p.anterior == null ? '(vacío)' : texto(col, p.anterior)}` : se ? se.m : !col.editable ? col.msg : '';
-      s += `<div role="gridcell" id="plan-c-${i}-${c}" class="${cls}" data-c="${c}" aria-colindex="${c + 1}"${act ? ' aria-selected="true"' : ''}${col.editable ? '' : ' aria-readonly="true"'}${tit ? ` title="${h(tit)}"` : ''} style="width:var(--w${c})">${contenidoCelda(col, val, se)}</div>`;
+      s += `<div role="gridcell" id="plan-c-${i}-${c}" class="${cls}" data-c="${c}" aria-colindex="${c + 1}"${act ? ' aria-selected="true"' : ''}${col.editable ? '' : ' aria-readonly="true"'}${tit ? ` title="${h(tit)}"` : ''} style="width:var(--w${c})">${contenidoCelda(col, val, se, row)}</div>`;
     }
     return s + '</div>';
   }
@@ -825,7 +827,8 @@ const planModulo = (function () {
     setTimeout(() => document.addEventListener('mousedown', fuera, true), 0);
     const r = ancla.getBoundingClientRect(), w = Math.min(320, window.innerWidth - 16);
     el.style.width = w + 'px'; el.style.left = clamp(r.left, 8, window.innerWidth - w - 8) + 'px';
-    const top = Math.min(r.bottom + 4, window.innerHeight - 220); el.style.top = top + 'px'; el.style.maxHeight = (window.innerHeight - top - 10) + 'px';
+    el.style.maxHeight = (window.innerHeight - 16) + 'px'; // si no cabe debajo del encabezado, sube lo necesario: la lista siempre se ve (2026-12-23)
+    el.style.top = Math.max(8, Math.min(r.bottom + 4, window.innerHeight - el.offsetHeight - 8)) + 'px';
     el.querySelector('.plan-menu-x').onclick = cerrarMenu;
     el.onkeydown = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrarMenu(); } else if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type === 'text') { e.preventDefault(); aplicar(); } };
     el.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { S.orden = S.orden && S.orden.clave === col.clave && S.orden.dir === b.dataset.o ? null : { clave: col.clave, dir: b.dataset.o }; cerrarMenu(); recalcular(); });
@@ -886,7 +889,7 @@ const planModulo = (function () {
   function leerLS(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function escribirLS(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   const VISTAS = [
-    { id: 'infra', t: 'Infraestructura', cols: ['municipio', 'matricula', 'nivel_afectacion', 'rec_nivel_actual', 'modalidad_actual', 'plan_accion', 'clasificacion_atencion'] },
+    { id: 'infra', t: 'Afectación y modalidad', cols: ['municipio', 'matricula', 'nivel_afectacion', 'rec_nivel_actual', 'modalidad_actual', 'plan_accion', 'clasificacion_atencion'] },
     { id: 'autoriza', t: 'Autorizaciones', cols: ['municipio', 'institucion', 'autorizado', 'nivel_afectacion', 'modalidad_actual', 'rector_*'] },
     { id: 'obra', t: 'Avance del trabajo', cols: ['municipio', 'nivel_afectacion', 'x_cuadrilla', 'x_quien_final', 'x_estado_final', 'x_presupuesto', 'rec_*'] }, // 2026-12-21: antes «Plan de obra»
     { id: 'gob', t: 'Gobernación y prioridad', cols: ['municipio', 'plan_accion', 'x_*'] }, // 2026-12-18: columnas del Excel del jefe
@@ -950,8 +953,11 @@ const planModulo = (function () {
     if (k === 'rec_estado_obra') return { 'Planeación': 'gris', 'Contratación': 'ambar', 'Ejecución': 'azul', 'Terminada': 'verde' }[v] || '';
     return '';
   }
-  function contenidoCelda(col, val, se) {
-    const t = texto(col, val); if (!t) return se && se.t === 'falta' ? '<span class="plan-falta">Falta</span>' : '';
+  function contenidoCelda(col, val, se, row) {
+    const t = texto(col, val);
+    // La alcaldía no ha contestado esta sede. Solo se ve en pantalla: no viaja al copiar ni al exportar. Las del Top 140 no se le preguntan.
+    if (!t && col.clave === 'rec_tiene_intervencion' && row && row.clasificacion_atencion !== PLAN_T140) return '<span class="plan-sinresp">Sin respuesta</span>';
+    if (!t) return se && se.t === 'falta' ? '<span class="plan-falta">Falta</span>' : '';
     const to = tono(col.clave, val); if (se && se.t === 'falta') return `<span class="plan-falta">Falta</span> ${h(t)}`;
     return (se && se.t === 'ojo' ? '<span class="plan-ojo-m" aria-hidden="true">!</span><span class="plan-sr">Por revisar: </span>' : '') + (to ? `<span class="plan-et plan-et-${to}">${h(t)}</span>` : h(t));
   }
