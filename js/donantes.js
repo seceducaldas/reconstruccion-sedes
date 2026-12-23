@@ -24,11 +24,14 @@
     acciones: '<button type="button" class="sg-btn sec" data-don="csv">Descargar</button>' });
 
   // Un donante puede apoyar a varios municipios, y cada alcaldía lo registra con su propio contacto: se reúne por nombre.
+  const donHay = c => !!(c.representante || c.celular || c.correo || c.direccion); // el contacto es opcional desde 2026-12-23
+  const donCon = x => x.contactos.some(donHay);
   function donReunir(r){
     const por = {};
     const de = (nombre, tipo) => { const k = normalizar(nombre) || 'sin'; return (por[k] = por[k] || { k, nombre: nombre || 'Sin nombre', tipo, contactos: [], sedes: [], valor: 0, munis: new Set() }); };
     r.donantes.forEach(d => { const x = de(d.nombre, d.tipo); x.contactos.push(d); x.munis.add(d.municipio); });
     r.aportes.forEach(a => { const x = de(a.nombre, a.tipo); x.sedes.push(a); x.munis.add(a.municipio); x.valor += Number(a.valor) || 0; });
+    Object.values(por).forEach(x => x.contactos.sort((a, b) => donHay(b) - donHay(a))); // primero el que sí tiene datos
     return Object.values(por).sort((a, b) => b.valor - a.valor || b.sedes.length - a.sedes.length || a.nombre.localeCompare(b.nombre, 'es'));
   }
 
@@ -38,7 +41,7 @@
       donRaiz.innerHTML = donEncabezado() + '<div class="sg-vacio"><b>Todavía no hay donantes</b>Aparecerán cuando las alcaldías los registren en el corte 2.</div>';
       return;
     }
-    const con = donLista.filter(x => x.contactos.length).length, sin = donLista.length - con, sedes = new Set(donLista.flatMap(x => x.sedes.map(s => s.dane_sede))).size;
+    const con = donLista.filter(donCon).length, sin = donLista.length - con, sedes = new Set(donLista.flatMap(x => x.sedes.map(s => s.dane_sede))).size;
     const cifra = (n, t, s, x) => `<div class="vd-k"><span class="vd-k-n${x || ''}">${n}</span><span class="vd-k-l">${t}</span><span class="vd-k-s">${s}</span></div>`;
     const chip = (k, t, n) => `<button type="button" class="sg-chip" data-don-f="${k}" aria-pressed="${donFiltro === k}">${t} <span class="c">${n}</span></button>`;
     donRaiz.innerHTML = donEncabezado() + `<div class="vd a2-vd don-vd"><div class="vd-kpi">${cifra(av2Num(donLista.length), 'donantes', `${av2Num(con)} con contacto`)}
@@ -52,7 +55,7 @@
   }
   function donVer(){
     const q = normalizar(donBusca);
-    return donLista.filter(x => (donFiltro === 'todos' || (donFiltro === 'con') === !!x.contactos.length) && (!q || normalizar([x.nombre, ...x.munis].join(' ')).includes(q)));
+    return donLista.filter(x => (donFiltro === 'todos' || (donFiltro === 'con') === donCon(x)) && (!q || normalizar([x.nombre, ...x.munis].join(' ')).includes(q)));
   }
   const donValor = v => (v ? '$ ' + av2Num(v) : 'Sin valor aún');
   function donFilas(){
@@ -60,19 +63,19 @@
     document.getElementById('don-filas').innerHTML = ver.map(x => {
       const c = x.contactos[0], ms = [...x.munis].map(av2Nombre);
       return `<tr class="click" data-k="${esc(x.k)}"><td><button type="button" class="a2-nom" aria-label="Abrir ${esc(x.nombre)}">${esc(x.nombre)}</button><small>${esc(x.tipo)}</small></td>
-        <td>${c ? `${esc(c.representante)}<small>${esc(c.celular || c.correo)}</small>` : '<span class="sg-etiqueta a2-et res">Falta el contacto</span>'}</td>
+        <td>${donCon(x) ? `${esc(c.representante || 'Sin nombre')}<small>${esc(c.celular || c.correo || c.direccion)}</small>` : '<span class="sg-etiqueta a2-et res">Falta el contacto</span>'}</td>
         <td>${esc(ms.length > 2 ? `${ms.slice(0, 2).join(', ')} y ${ms.length - 2} más` : ms.join(', '))}</td>
         <td>${x.sedes.length} ${x.sedes.length === 1 ? 'sede' : 'sedes'}</td><td>${donValor(x.valor)}</td></tr>`;
     }).join('') || '<tr class="a2-nada"><td colspan="5">Ningún donante coincide con la búsqueda.</td></tr>';
     document.getElementById('don-nota').textContent = ver.length < donLista.length ? `${ver.length} de ${donLista.length} donantes.`
-      : donLista.some(x => !x.contactos.length) ? 'A los del corte 1 les falta el contacto, porque ese corte no lo pedía.' : '';
+      : donLista.some(x => !donCon(x)) ? 'Falta el contacto cuando la alcaldía no lo escribió: es un dato opcional.' : '';
   }
   function donVentana(k){
     const x = donLista.find(y => y.k === k); if (!x) return;
     const enl = c => [c.celular && `<a href="tel:${esc(c.celular)}">${esc(c.celular)}</a>`, c.correo && `<a href="mailto:${esc(c.correo)}">${esc(c.correo)}</a>`, c.direccion && esc(c.direccion)].filter(Boolean).join(' · ');
     const lista = (items, vacio) => (items.length ? `<ul class="don-c">${items.map(i => `<li><b>${i[0]}</b><span>${i[1]}</span><small>${i[2]}</small></li>`).join('')}</ul>` : `<p class="a2-nota">${vacio}</p>`);
     ventana({ titulo: x.nombre, sub: `${x.tipo} · ${donValor(x.valor)}`, ancho: 760, html: `<div class="a2"><h3 class="don-h">Persona de contacto</h3>
-      ${lista(x.contactos.map(c => [esc(c.representante), enl(c), 'Registrado por la alcaldía de ' + esc(av2Nombre(c.municipio))]), 'El corte 1 no pedía el contacto. La alcaldía lo escribe en el corte 2.')}
+      ${lista(x.contactos.map(c => [esc(c.representante || (donHay(c) ? 'Sin nombre' : 'Sin datos de contacto')), enl(c), 'Registrado por la alcaldía de ' + esc(av2Nombre(c.municipio))]), 'El corte 1 no pedía el contacto. La alcaldía lo puede escribir en el corte 2.')}
       <h3 class="don-h">Sedes que apoya</h3>${lista(x.sedes.map(s => [esc(s.sede), donValor(s.valor), `${esc(av2Nombre(s.municipio))} · ${esc(s.estado || 'Sin estado')} · corte ${s.corte}`]), 'La alcaldía lo registró, pero todavía no lo asignó a una sede.')}</div>` });
   }
   function donClic(ev){

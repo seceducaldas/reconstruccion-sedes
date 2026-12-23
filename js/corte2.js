@@ -155,7 +155,7 @@
     d.aportes.forEach((a, i) => {
       const campo = 'aportes.' + i;
       if (!a.tipo) err(campo, 'Elija el tipo de entidad.');
-      else if (c2EsDonante(a.tipo)){ if (!c2DonDe(a)) err(campo, String(a.nombre || '').trim() ? 'Registre este donante con su contacto.' : 'Elija el donante o registre uno nuevo.'); }
+      else if (c2EsDonante(a.tipo)){ if (!c2DonDe(a)) err(campo, String(a.nombre || '').trim() ? 'Registre este donante.' : 'Elija el donante o registre uno nuevo.'); }
       else if (c2ConNombre(a.tipo) && !String(a.nombre || '').trim()) err(campo, 'Escriba el nombre de la entidad.');
       if (c2ConNombre(a.tipo) && /^[=+\-@]/.test(String(a.nombre || '').trim())) err(campo, 'El nombre de la entidad no puede empezar por = + - @.');
       const v = c2ParseValor(a.valor);
@@ -941,17 +941,20 @@
   // Debajo del aporte: el contacto ya registrado, o el nombre que se reportó en el corte 1 y todavía no tiene contacto.
   function c2DonantePie(a, i){
     const d = c2DonDe(a), nom = String(a.nombre || '').trim();
-    if (d) return `<p class="c2-don">Persona de contacto: <b>${esc(d.representante)}</b>${[d.celular, d.correo, d.direccion].filter(Boolean).map(x => ' · ' + esc(x)).join('')} <button type="button" class="c2-quitar" data-c2="don-editar" data-i="${i}">Corregir</button></p>`;
-    return nom ? `<p class="c2-don">En el corte 1 reportó «${esc(nom)}». <button type="button" class="c2-quitar" data-c2="don-nuevo" data-i="${i}">Registrar su contacto</button></p>` : '';
+    if (d){ // el contacto es opcional (2026-12-23)
+      const datos = [d.representante && `<b>${esc(d.representante)}</b>`, ...[d.celular, d.correo, d.direccion].filter(Boolean).map(esc)].filter(Boolean);
+      return `<p class="c2-don">${datos.length ? 'Contacto: ' + datos.join(' · ') : 'Sin datos de contacto (opcional).'} <button type="button" class="c2-quitar" data-c2="don-editar" data-i="${i}">${datos.length ? 'Corregir' : 'Agregar contacto'}</button></p>`;
+    }
+    return nom ? `<p class="c2-don">En el corte 1 reportó «${esc(nom)}». <button type="button" class="c2-quitar" data-c2="don-nuevo" data-i="${i}">Registrar donante</button></p>` : '';
   }
   // Ventana para registrar o corregir un donante. Al guardar queda elegido en el aporte.
   function c2AbrirDonante(dn, i, editar){
     const a = c2Ed[dn] && c2Ed[dn].aportes[i]; if (!a) return;
     const d = editar ? c2DonDe(a) : null, b = d || { nombre: c2DonDe(a) ? '' : String(a.nombre || '').trim(), representante: '', celular: '', correo: '', direccion: '' };
-    const campo = (k, t, tipo) => `<div class="c2-campo"><label for="don-${k}">${t}</label><input id="don-${k}" type="${tipo}" maxlength="200" value="${esc(b[k] || '')}" autocomplete="off"></div>`;
+    const campo = (k, t, tipo) => `<div class="c2-campo"><label for="don-${k}">${t}${k === 'nombre' ? '' : ' <small>(opcional)</small>'}</label><input id="don-${k}" type="${tipo}" maxlength="200" value="${esc(b[k] || '')}" autocomplete="off"></div>`;
     const v = ventana({ titulo: d ? 'Corregir el donante' : 'Registrar un donante privado', sub: 'Se registra una sola vez. En las demás sedes solo lo elige.', ancho: 560,
       html: `<form class="c2 c2-donf" id="don-f" novalidate>${campo('nombre', 'Nombre de la entidad o persona que dona', 'text')}${campo('representante', 'Persona de contacto', 'text')}
-        <div class="c2-fechas">${campo('celular', 'Teléfono', 'tel')}${campo('correo', 'Correo', 'email')}</div>${campo('direccion', 'Dirección', 'text')}<p class="c2-regla">Todos los datos son obligatorios. La Secretaría los usa para coordinar el apoyo a la sede.</p></form>`,
+        <div class="c2-fechas">${campo('celular', 'Teléfono', 'tel')}${campo('correo', 'Correo', 'email')}</div>${campo('direccion', 'Dirección', 'text')}<p class="c2-regla">Solo el nombre es obligatorio. Si no conoce los demás datos, déjelos vacíos y guarde: los puede agregar después.</p></form>`,
       pie: '<button type="button" class="sg-btn sec" data-vt-cerrar>Cancelar</button><button type="submit" form="don-f" class="sg-btn prim">Guardar</button>' });
     v.el.classList.add('c2-vt');
     const f = v.cuerpo.querySelector('form'), limpiar = x => { const p = x.parentElement.querySelector('.c2-err'); if (p) p.remove(); x.removeAttribute('aria-invalid'); };
@@ -974,7 +977,7 @@
       c2Mod(dn, x => { if (x.aportes[i]) x.aportes[i].nombre = r.donante.nombre; });
       c2QuitarErr(dn, 'aportes.' + i);
       v.cerrar(true); c2PintarFicha();
-      avisar(d ? 'El contacto quedó corregido.' : 'Quedó registrado. En otras sedes solo tiene que elegirlo.', 'ok');
+      avisar(d ? 'Los datos quedaron guardados.' : 'Quedó registrado. En otras sedes solo tiene que elegirlo.', 'ok');
     });
   }
 

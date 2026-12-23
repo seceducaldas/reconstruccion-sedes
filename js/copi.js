@@ -298,7 +298,7 @@ body.sin-copi .copi-globo{display:none!important}
       ["¿Qué documento sube la alcaldía?", `<p>El que demuestre que la sede puede funcionar: el concepto del Consejo Municipal de Gestión del Riesgo, el de Bomberos o el informe de la obra. Sirve un PDF o una foto, de hasta 10 MB.</p>`],
       ["¿Y si llega por correo?", `<p>La Secretaría también puede subirlo: abra la sede y elija el archivo.</p>`]],
     donantes: [
-      ["¿De dónde salen los donantes?", `<p>Los registra cada alcaldía en el segundo corte, con su contacto. Los del primer corte aparecen sin contacto, porque en ese corte no se pedía.</p>`],
+      ["¿De dónde salen los donantes?", `<p>Los registra cada alcaldía en el segundo corte. El contacto es opcional: si la alcaldía no lo conoce, el donante aparece sin contacto.</p>`],
       ["¿Cómo veo qué sedes apoya?", `<p>Haga clic en el donante.</p>`]],
     mapa: [
       ["¿Cómo uso el mapa?", `<p>Elija qué quiere ver y haga clic en un municipio. Se abren sus cifras y la lista de sus sedes.</p>`],

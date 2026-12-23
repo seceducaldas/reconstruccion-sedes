@@ -1903,7 +1903,7 @@ if (!d.aportes.length) err('aportes', 'Agregue al menos una entidad.');
 d.aportes.forEach((a, i) => {
 const campo = 'aportes.' + i;
 if (!a.tipo) err(campo, 'Elija el tipo de entidad.');
-else if (c2EsDonante(a.tipo)){ if (!c2DonDe(a)) err(campo, String(a.nombre || '').trim() ? 'Registre este donante con su contacto.' : 'Elija el donante o registre uno nuevo.'); }
+else if (c2EsDonante(a.tipo)){ if (!c2DonDe(a)) err(campo, String(a.nombre || '').trim() ? 'Registre este donante.' : 'Elija el donante o registre uno nuevo.'); }
 else if (c2ConNombre(a.tipo) && !String(a.nombre || '').trim()) err(campo, 'Escriba el nombre de la entidad.');
 if (c2ConNombre(a.tipo) && /^[=+\-@]/.test(String(a.nombre || '').trim())) err(campo, 'El nombre de la entidad no puede empezar por = + - @.');
 const v = c2ParseValor(a.valor);
@@ -2601,16 +2601,19 @@ return `<div class="c2-campo"><label for="${id('n')}">¿Quién es?</label><selec
 }
 function c2DonantePie(a, i){
 const d = c2DonDe(a), nom = String(a.nombre || '').trim();
-if (d) return `<p class="c2-don">Persona de contacto: <b>${esc(d.representante)}</b>${[d.celular, d.correo, d.direccion].filter(Boolean).map(x => ' · ' + esc(x)).join('')} <button type="button" class="c2-quitar" data-c2="don-editar" data-i="${i}">Corregir</button></p>`;
-return nom ? `<p class="c2-don">En el corte 1 reportó «${esc(nom)}». <button type="button" class="c2-quitar" data-c2="don-nuevo" data-i="${i}">Registrar su contacto</button></p>` : '';
+if (d){
+const datos = [d.representante && `<b>${esc(d.representante)}</b>`, ...[d.celular, d.correo, d.direccion].filter(Boolean).map(esc)].filter(Boolean);
+return `<p class="c2-don">${datos.length ? 'Contacto: ' + datos.join(' · ') : 'Sin datos de contacto (opcional).'} <button type="button" class="c2-quitar" data-c2="don-editar" data-i="${i}">${datos.length ? 'Corregir' : 'Agregar contacto'}</button></p>`;
+}
+return nom ? `<p class="c2-don">En el corte 1 reportó «${esc(nom)}». <button type="button" class="c2-quitar" data-c2="don-nuevo" data-i="${i}">Registrar donante</button></p>` : '';
 }
 function c2AbrirDonante(dn, i, editar){
 const a = c2Ed[dn] && c2Ed[dn].aportes[i]; if (!a) return;
 const d = editar ? c2DonDe(a) : null, b = d || { nombre: c2DonDe(a) ? '' : String(a.nombre || '').trim(), representante: '', celular: '', correo: '', direccion: '' };
-const campo = (k, t, tipo) => `<div class="c2-campo"><label for="don-${k}">${t}</label><input id="don-${k}" type="${tipo}" maxlength="200" value="${esc(b[k] || '')}" autocomplete="off"></div>`;
+const campo = (k, t, tipo) => `<div class="c2-campo"><label for="don-${k}">${t}${k === 'nombre' ? '' : ' <small>(opcional)</small>'}</label><input id="don-${k}" type="${tipo}" maxlength="200" value="${esc(b[k] || '')}" autocomplete="off"></div>`;
 const v = ventana({ titulo: d ? 'Corregir el donante' : 'Registrar un donante privado', sub: 'Se registra una sola vez. En las demás sedes solo lo elige.', ancho: 560,
 html: `<form class="c2 c2-donf" id="don-f" novalidate>${campo('nombre', 'Nombre de la entidad o persona que dona', 'text')}${campo('representante', 'Persona de contacto', 'text')}
-        <div class="c2-fechas">${campo('celular', 'Teléfono', 'tel')}${campo('correo', 'Correo', 'email')}</div>${campo('direccion', 'Dirección', 'text')}<p class="c2-regla">Todos los datos son obligatorios. La Secretaría los usa para coordinar el apoyo a la sede.</p></form>`,
+        <div class="c2-fechas">${campo('celular', 'Teléfono', 'tel')}${campo('correo', 'Correo', 'email')}</div>${campo('direccion', 'Dirección', 'text')}<p class="c2-regla">Solo el nombre es obligatorio. Si no conoce los demás datos, déjelos vacíos y guarde: los puede agregar después.</p></form>`,
 pie: '<button type="button" class="sg-btn sec" data-vt-cerrar>Cancelar</button><button type="submit" form="don-f" class="sg-btn prim">Guardar</button>' });
 v.el.classList.add('c2-vt');
 const f = v.cuerpo.querySelector('form'), limpiar = x => { const p = x.parentElement.querySelector('.c2-err'); if (p) p.remove(); x.removeAttribute('aria-invalid'); };
@@ -2633,7 +2636,7 @@ c2D.donantes = r.donantes;
 c2Mod(dn, x => { if (x.aportes[i]) x.aportes[i].nombre = r.donante.nombre; });
 c2QuitarErr(dn, 'aportes.' + i);
 v.cerrar(true); c2PintarFicha();
-avisar(d ? 'El contacto quedó corregido.' : 'Quedó registrado. En otras sedes solo tiene que elegirlo.', 'ok');
+avisar(d ? 'Los datos quedaron guardados.' : 'Quedó registrado. En otras sedes solo tiene que elegirlo.', 'ok');
 });
 }
 function c2Vivo(dn){
@@ -5594,11 +5597,14 @@ donPintar();
 }
 const donEncabezado = () => encabezado({ icono: 'donante', titulo: 'Donantes', sub: 'Empresas, fundaciones y personas que apoyan la reconstrucción, con las sedes que ayudan.',
 acciones: '<button type="button" class="sg-btn sec" data-don="csv">Descargar</button>' });
+const donHay = c => !!(c.representante || c.celular || c.correo || c.direccion);
+const donCon = x => x.contactos.some(donHay);
 function donReunir(r){
 const por = {};
 const de = (nombre, tipo) => { const k = normalizar(nombre) || 'sin'; return (por[k] = por[k] || { k, nombre: nombre || 'Sin nombre', tipo, contactos: [], sedes: [], valor: 0, munis: new Set() }); };
 r.donantes.forEach(d => { const x = de(d.nombre, d.tipo); x.contactos.push(d); x.munis.add(d.municipio); });
 r.aportes.forEach(a => { const x = de(a.nombre, a.tipo); x.sedes.push(a); x.munis.add(a.municipio); x.valor += Number(a.valor) || 0; });
+Object.values(por).forEach(x => x.contactos.sort((a, b) => donHay(b) - donHay(a)));
 return Object.values(por).sort((a, b) => b.valor - a.valor || b.sedes.length - a.sedes.length || a.nombre.localeCompare(b.nombre, 'es'));
 }
 function donPintar(){
@@ -5607,7 +5613,7 @@ if (!donLista.length){
 donRaiz.innerHTML = donEncabezado() + '<div class="sg-vacio"><b>Todavía no hay donantes</b>Aparecerán cuando las alcaldías los registren en el corte 2.</div>';
 return;
 }
-const con = donLista.filter(x => x.contactos.length).length, sin = donLista.length - con, sedes = new Set(donLista.flatMap(x => x.sedes.map(s => s.dane_sede))).size;
+const con = donLista.filter(donCon).length, sin = donLista.length - con, sedes = new Set(donLista.flatMap(x => x.sedes.map(s => s.dane_sede))).size;
 const cifra = (n, t, s, x) => `<div class="vd-k"><span class="vd-k-n${x || ''}">${n}</span><span class="vd-k-l">${t}</span><span class="vd-k-s">${s}</span></div>`;
 const chip = (k, t, n) => `<button type="button" class="sg-chip" data-don-f="${k}" aria-pressed="${donFiltro === k}">${t} <span class="c">${n}</span></button>`;
 donRaiz.innerHTML = donEncabezado() + `<div class="vd a2-vd don-vd"><div class="vd-kpi">${cifra(av2Num(donLista.length), 'donantes', `${av2Num(con)} con contacto`)}
@@ -5621,7 +5627,7 @@ donFilas();
 }
 function donVer(){
 const q = normalizar(donBusca);
-return donLista.filter(x => (donFiltro === 'todos' || (donFiltro === 'con') === !!x.contactos.length) && (!q || normalizar([x.nombre, ...x.munis].join(' ')).includes(q)));
+return donLista.filter(x => (donFiltro === 'todos' || (donFiltro === 'con') === donCon(x)) && (!q || normalizar([x.nombre, ...x.munis].join(' ')).includes(q)));
 }
 const donValor = v => (v ? '$ ' + av2Num(v) : 'Sin valor aún');
 function donFilas(){
@@ -5629,19 +5635,19 @@ const ver = donVer();
 document.getElementById('don-filas').innerHTML = ver.map(x => {
 const c = x.contactos[0], ms = [...x.munis].map(av2Nombre);
 return `<tr class="click" data-k="${esc(x.k)}"><td><button type="button" class="a2-nom" aria-label="Abrir ${esc(x.nombre)}">${esc(x.nombre)}</button><small>${esc(x.tipo)}</small></td>
-        <td>${c ? `${esc(c.representante)}<small>${esc(c.celular || c.correo)}</small>` : '<span class="sg-etiqueta a2-et res">Falta el contacto</span>'}</td>
+        <td>${donCon(x) ? `${esc(c.representante || 'Sin nombre')}<small>${esc(c.celular || c.correo || c.direccion)}</small>` : '<span class="sg-etiqueta a2-et res">Falta el contacto</span>'}</td>
         <td>${esc(ms.length > 2 ? `${ms.slice(0, 2).join(', ')} y ${ms.length - 2} más` : ms.join(', '))}</td>
         <td>${x.sedes.length} ${x.sedes.length === 1 ? 'sede' : 'sedes'}</td><td>${donValor(x.valor)}</td></tr>`;
 }).join('') || '<tr class="a2-nada"><td colspan="5">Ningún donante coincide con la búsqueda.</td></tr>';
 document.getElementById('don-nota').textContent = ver.length < donLista.length ? `${ver.length} de ${donLista.length} donantes.`
-: donLista.some(x => !x.contactos.length) ? 'A los del corte 1 les falta el contacto, porque ese corte no lo pedía.' : '';
+: donLista.some(x => !donCon(x)) ? 'Falta el contacto cuando la alcaldía no lo escribió: es un dato opcional.' : '';
 }
 function donVentana(k){
 const x = donLista.find(y => y.k === k); if (!x) return;
 const enl = c => [c.celular && `<a href="tel:${esc(c.celular)}">${esc(c.celular)}</a>`, c.correo && `<a href="mailto:${esc(c.correo)}">${esc(c.correo)}</a>`, c.direccion && esc(c.direccion)].filter(Boolean).join(' · ');
 const lista = (items, vacio) => (items.length ? `<ul class="don-c">${items.map(i => `<li><b>${i[0]}</b><span>${i[1]}</span><small>${i[2]}</small></li>`).join('')}</ul>` : `<p class="a2-nota">${vacio}</p>`);
 ventana({ titulo: x.nombre, sub: `${x.tipo} · ${donValor(x.valor)}`, ancho: 760, html: `<div class="a2"><h3 class="don-h">Persona de contacto</h3>
-      ${lista(x.contactos.map(c => [esc(c.representante), enl(c), 'Registrado por la alcaldía de ' + esc(av2Nombre(c.municipio))]), 'El corte 1 no pedía el contacto. La alcaldía lo escribe en el corte 2.')}
+      ${lista(x.contactos.map(c => [esc(c.representante || (donHay(c) ? 'Sin nombre' : 'Sin datos de contacto')), enl(c), 'Registrado por la alcaldía de ' + esc(av2Nombre(c.municipio))]), 'El corte 1 no pedía el contacto. La alcaldía lo puede escribir en el corte 2.')}
       <h3 class="don-h">Sedes que apoya</h3>${lista(x.sedes.map(s => [esc(s.sede), donValor(s.valor), `${esc(av2Nombre(s.municipio))} · ${esc(s.estado || 'Sin estado')} · corte ${s.corte}`]), 'La alcaldía lo registró, pero todavía no lo asignó a una sede.')}</div>` });
 }
 function donClic(ev){
