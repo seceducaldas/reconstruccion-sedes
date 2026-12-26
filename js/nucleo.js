@@ -2,8 +2,8 @@
    Script clásico: comparte el ámbito global con los demás; el orden de carga está en
    index.html y las reglas en app/README.md. */
 
-  /* Lo pesado que es adorno (paisaje 3D, Copi en 3D) espera a que la página termine de cargar. Con ahorro de datos o internet
-     lento no se descarga: queda el dibujo plano, que ya existía para los equipos sin 3D (2026-12-22). */
+  /* Lo pesado que es adorno (paisaje 3D, Copi en 3D) espera a que la página termine de cargar. Se carga siempre, también con
+     internet lento (pedido del usuario, 2026-12-26). conexionLenta() solo escoge el video liviano de intro.js. */
   function conexionLenta(){
     const c = navigator.connection || {}, n = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
     return !!c.saveData || /^(slow-2g|2g|3g)$/.test(c.effectiveType || '') || (c.downlink > 0 && c.downlink < 1.5)
@@ -11,8 +11,8 @@
   }
   let adornoListo = null;
   function cargarAdorno(){
-    return adornoListo = adornoListo || new Promise((si, no) => {
-      const ya = () => (window.requestIdleCallback || (f => setTimeout(f, 300)))(() => (conexionLenta() ? no(new Error('conexión lenta')) : si()), { timeout: 3000 });
+    return adornoListo = adornoListo || new Promise(si => {
+      const ya = () => (window.requestIdleCallback || (f => setTimeout(f, 300)))(() => si(), { timeout: 3000 });
       if (document.readyState === 'complete') ya(); else addEventListener('load', ya, { once: true });
     });
   }

@@ -63,15 +63,6 @@
   const ingIcono = n => `<svg class="in-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ING_IC[n]}</svg>`;
   const ingQuieto = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-  // Silueta de respaldo: se ve solo si la escena 3D no puede dibujarse.
-  const ING_SILUETA = `<svg class="in-silueta" viewBox="0 0 1200 700" preserveAspectRatio="xMinYMax slice" aria-hidden="true">
-    <circle cx="640" cy="330" r="46" fill="#FFE9B0"/>
-    <path fill="#9DB68A" d="M0 450L150 380 260 410 420 250 470 285 520 240 660 400 820 360 1000 420 1200 380V700H0z"/><path fill="#fff" d="M420 250l50 35 50-45 46 54-40 10-36-16-34 18-46-10z"/>
-    <path fill="#4F8A63" d="M0 500L180 440 360 480 560 430 780 490 980 450 1200 500V700H0z"/><path fill="#1E6B45" d="M0 590Q300 500 620 560T1200 570V700H0z"/>
-    <path fill="#FBF5E6" d="M230 470h260v90H230z"/><path fill="#165537" d="M230 528h260v32H230z"/><path fill="#B9532D" d="M205 474l48-66h214l48 66z"/>
-    <path fill="#FFD56B" d="M256 490h36v32h-36zM312 490h36v32h-36zM432 490h36v32h-36zM372 488h36v72h-36z"/>
-    <path stroke="#F4F1E8" stroke-width="5" d="M556 566V400"/><path fill="#FFCD00" d="M558 402h62v21h-62z"/><path fill="#003087" d="M558 423h62v11h-62z"/><path fill="#C8102E" d="M558 434h62v11h-62z"/></svg>`;
-
   let ingEscenario = null; // lo que está montado: {cont, raiz, escena, copi, vista, obs, redibujar}
 
   // 2026-12-20 (pedido del usuario): la pestaña «Público» se oculta y en su lugar se invita al tablero de la jefatura.
@@ -94,7 +85,7 @@
       if (E) ingDesmontar(E);
       cont.innerHTML = `
         <div class="in-esc">
-          <div class="in-fondo" aria-hidden="true">${ING_SILUETA}</div>
+          <div class="in-fondo" aria-hidden="true"></div>
           <p class="in-lema">Caldas se reconstruye, <span>sede por sede.</span></p>
           <div class="in-lado">
             <div class="in-copi" id="in-copi" hidden><p class="in-globo" id="in-globo"></p><div class="in-figura" aria-hidden="true"></div></div>

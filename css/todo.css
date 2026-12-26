@@ -2413,8 +2413,7 @@ body.plan-pc .mk .col{grid-column:1;grid-row:1;padding:0}
 .in-fondo{position:fixed;inset:0;overflow:hidden;background:linear-gradient(#0F3B2C 0%,#1E5F47 30%,#7FA27C 46%,#E3BC77 58%,#F3D8A4 100%)}
 .in-lienzo{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .9s ease}
 .con3d .in-lienzo{opacity:1}
-.in-silueta{position:absolute;inset:0;width:100%;height:100%;display:none}
-.sin3d .in-silueta{display:block}
+.in-fondo.sin3d{background:#1E5F47 url(../img/ingreso-escena.webp) 30% 60%/cover no-repeat}
 .in-fondo::after{content:"";position:absolute;inset:0;pointer-events:none;
 background:linear-gradient(150deg,rgba(6,38,27,.64),rgba(6,38,27,.5) 13%,rgba(6,38,27,.26) 24%,rgba(6,38,27,0) 35%),radial-gradient(120% 95% at 42% 50%,transparent 58%,rgba(5,30,22,.45) 100%)}
 .in-lema{position:absolute;z-index:1;left:clamp(28px,4vw,76px);top:clamp(26px,5.5vh,64px);margin:0;max-width:13em;color:#fff;font-size:clamp(30px,3.5vw,60px);line-height:1.06;font-weight:700;letter-spacing:-.025em;text-wrap:balance;text-shadow:0 2px 24px rgba(4,30,20,.45)}
