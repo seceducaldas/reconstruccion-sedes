@@ -89,9 +89,9 @@
 
   // Orden de urgencia: primero las que no han empezado, luego las de menor avance y, entre iguales, la que lleva más tiempo sin llamada.
   const LLM_RANGO = { sin_empezar: 0, respondiendo: 1, desactualizada: 2, falta_cargar: 3, cargada: 4 };
-  const llmTop = m => Number(m.top140) || 0;
-  const llmACargo = m => Math.max(0, m.sedes - llmTop(m));                       // sedes que responde la alcaldía
-  const llmHechas = m => Math.max(0, Math.min(llmACargo(m), m.respondidas - llmTop(m)));
+  const llmTop = m => Number(m.top140) || 0, llmSa = m => Number(m.sin_afect) || 0; // Top 140 y sin afectación: no las responde la alcaldía
+  const llmACargo = m => Math.max(0, m.sedes - llmTop(m) - llmSa(m));                       // sedes que responde la alcaldía
+  const llmHechas = m => Math.max(0, Math.min(llmACargo(m), m.respondidas - llmTop(m) - llmSa(m)));
   const llmAvance = m => { const t = llmACargo(m) + m.instituciones; return t ? (llmHechas(m) + m.rectores_confirmados) / t : 1; };
   const llmUltima = m => (m.llamadas[0] ? new Date(m.llamadas[0].fecha).getTime() : 0);
   const llmOrden = (a, b) => (LLM_RANGO[a.etapa] ?? 9) - (LLM_RANGO[b.etapa] ?? 9) || llmAvance(a) - llmAvance(b) || llmUltima(a) - llmUltima(b)
@@ -142,11 +142,11 @@
     const ul = m.llamadas[0], top = llmTop(m);
     const wa = se && se.celular ? `https://wa.me/57${se.celular}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
     const avance = ac ? `<span class="llm-av" role="img" aria-label="${llmNum(he)} de ${llmNum(ac)} sedes respondidas"><i style="width:${pct}%"></i></span><span class="llm-av-t">${llmNum(he)} de ${llmNum(ac)} sedes</span>`
-      : '<span class="llm-av-t">Todas sus sedes están en el Top 140</span>';
+      : '<span class="llm-av-t">No tiene sedes por responder</span>';
     return `<li class="llm-fila e-${e[0]}${abierta ? ' abierta' : ''}" data-m="${id}">
       <div class="llm-c llm-c-mun"><button type="button" class="llm-abre" data-llm-abrir="${id}" aria-expanded="${abierta}" aria-controls="llm-d-${id}">
           <span class="llm-mun">${nom}</span>${ic('flecha')}</button><span class="sg-etiqueta a2-et ${e[0]}">${e[1]}</span></div>
-      <div class="llm-c llm-c-av"><span class="llm-rot">Avance</span>${avance}${top ? `<span class="llm-top">+ ${llmPl(top, 'sede', 'sedes')} del Top 140</span>` : ''}</div>
+      <div class="llm-c llm-c-av"><span class="llm-rot">Avance</span>${avance}${top ? `<span class="llm-top">+ ${llmPl(top, 'sede', 'sedes')} del Top 140</span>` : ''}${llmSa(m) ? `<span class="llm-top">+ ${llmPl(llmSa(m), 'sede', 'sedes')} sin afectación</span>` : ''}</div>
       <div class="llm-c llm-c-falta"><span class="llm-rot">Le falta</span>${esc(llmFaltaCorto(m))}</div>
       <div class="llm-c llm-c-tel"><span class="llm-rot">Llamar a</span>${se ? `<b>${esc(se.nombre)}</b>${tel ? `<a href="tel:${esc(tel.replace(/[^\d+]/g, ''))}">${esc(tel)}</a>` : '<span class="llm-tenue">Sin teléfono</span>'}` : '<span class="llm-tenue">Sin contacto registrado</span>'}</div>
       <div class="llm-c llm-c-ult"><span class="llm-rot">Última llamada</span>${ul ? `${esc(hace(ul.fecha))}<small>${esc(ul.resultado)}</small>` : '<span class="llm-nunca">Nunca</span>'}</div>

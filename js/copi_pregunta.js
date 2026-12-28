@@ -15,11 +15,13 @@
   const cpqUnir = (a, b) => { Object.keys(b || {}).forEach(k => cpqSuma(a, k, b[k])); return a; };
 
   // Las del Top 140 no las responde la alcaldía (2026-12-18). Los totales del servidor las traen en `clas`.
+  // Sin afectación: no la responde la alcaldía (Corte2.gs::_c2SinAfect, 2026-12-28).
+  const cpqSinAf = f => f.clasificacion !== CPQ_TOP && /^Nivel\s*5/i.test(f.nivel || '');
   const CPQ_TOP = 'ESTUDIOS Y DISEÑOS - PRIORIDAD 1: TOP 140', cpqTop = g => (g.top != null ? g.top : Number((g.clas || {})[CPQ_TOP]) || 0);
 
   // Mismas cuentas que _planTableroAgregado (Plan.gs), sobre las filas de un municipio.
   function cpqAgregar(municipio, filas){
-    const g = { municipio, n: 0, si: 0, no: 0, snr: 0, valor: 0, nValor: 0, term: 0, niv14: 0, porAtender: 0, matAfect: 0, mat: 0, aut: 0, top: 0,
+    const g = { municipio, n: 0, si: 0, no: 0, snr: 0, valor: 0, nValor: 0, term: 0, niv14: 0, porAtender: 0, matAfect: 0, mat: 0, aut: 0, top: 0, sa: 0, sa_c2: 0,
       niveles: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }, estados: {}, quien: {}, cambios: {} };
     filas.forEach(f => {
       const si = f.tiene_intervencion === 'Sí', no = f.tiene_intervencion === 'No', est = si ? (['Planeación', 'Contratación', 'Ejecución', 'Terminada'].includes(f.estado) ? f.estado : 'Sin estado') : no ? 'Sin intervención' : 'Sin respuesta';
@@ -27,6 +29,7 @@
       g.n++; g.mat += mat;
       if (f.autorizado === 'SI') g.aut++;
       if (f.clasificacion === CPQ_TOP) g.top++;
+      if (cpqSinAf(f)){ g.sa++; if (f.cambio_c1_c2 && f.cambio_c1_c2 !== 'sin_respuesta_c2') g.sa_c2++; }
       if (niv >= 1 && niv <= 5) g.niveles[niv]++;
       if (si) g.si++; else if (no) g.no++; else g.snr++;
       if (val){ g.valor += val; g.nValor++; }
@@ -40,9 +43,9 @@
   }
 
   function cpqCaldas(lista){
-    const g = { municipio: 'Caldas', n: 0, si: 0, no: 0, snr: 0, valor: 0, nValor: 0, term: 0, niv14: 0, porAtender: 0, matAfect: 0, mat: 0, aut: 0, top: 0, niveles: {}, estados: {}, quien: {}, cambios: {} };
+    const g = { municipio: 'Caldas', n: 0, si: 0, no: 0, snr: 0, valor: 0, nValor: 0, term: 0, niv14: 0, porAtender: 0, matAfect: 0, mat: 0, aut: 0, top: 0, sa: 0, sa_c2: 0, niveles: {}, estados: {}, quien: {}, cambios: {} };
     lista.forEach(x => {
-      ['n', 'si', 'no', 'snr', 'valor', 'nValor', 'term', 'niv14', 'porAtender', 'matAfect', 'mat', 'aut'].forEach(k => { g[k] += Number(x[k]) || 0; });
+      ['n', 'si', 'no', 'snr', 'valor', 'nValor', 'term', 'niv14', 'porAtender', 'matAfect', 'mat', 'aut', 'sa', 'sa_c2'].forEach(k => { g[k] += Number(x[k]) || 0; });
       g.top += cpqTop(x);
       cpqUnir(g.niveles, x.niveles); cpqUnir(g.estados, x.estados); cpqUnir(g.quien, x.quien); cpqUnir(g.cambios, x.cambios);
     });
@@ -92,8 +95,8 @@
     switch (tema){
       case 'corte': {
         if (caldas){ const c = Object.values(d.etapas).filter(x => x === 'cargada').length, t = Object.keys(d.etapas).length || 26;
-          return `${cpqNum(c)} de ${t} municipios ${c === 1 ? 'cargó' : 'cargaron'} el certificado del corte 2; hay respuesta para ${cpqNum(r)} de ${cpqNum(n - cpqTop(g))} sedes.`; }
-        return `${esc(M)} respondió ${cpqNum(r)} de ${cpqNum(n - cpqTop(g))} sedes del segundo corte ` + (d.etapas[g.municipio] === 'cargada' ? 'y ya cargó su certificado.' : 'y le falta cargar el certificado.');
+          return `${cpqNum(c)} de ${t} municipios ${c === 1 ? 'cargó' : 'cargaron'} el certificado del corte 2; hay respuesta para ${cpqNum(r - (g.sa_c2 || 0))} de ${cpqNum(n - cpqTop(g) - (g.sa || 0))} sedes.`; }
+        return `${esc(M)} respondió ${cpqNum(r - (g.sa_c2 || 0))} de ${cpqNum(n - cpqTop(g) - (g.sa || 0))} sedes del segundo corte ` + (d.etapas[g.municipio] === 'cargada' ? 'y ya cargó su certificado.' : 'y le falta cargar el certificado.');
       }
       case 'valor': return `Las alcaldías reportan obras por ${esc(cop(g.valor))} en ${cpqPl(g.nValor, 'sede', 'sedes')} de ${esc(M)}.`;
       case 'matricula': return `${esc(M)} tiene ${cpqNum(g.mat)} estudiantes en sus ${cpqNum(n)} sedes; ${cpqNum(g.matAfect)} estudian en sedes con afectación de nivel 1 a 4.`;

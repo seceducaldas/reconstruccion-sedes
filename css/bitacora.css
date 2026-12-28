@@ -1,106 +1,64 @@
-/* app/css/bitacora.css — Bitácora (2026-12-04). Adaptada de programaInventarios: tarjetas de cristal que filtran, barras por día y
-   línea de tiempo por día. Usa los tokens de sige.css / marco.css (var(--accion), --tinta, --tenue…). Prefijo .bit-.
-   El color de categoría va siempre con ícono y texto: nunca es la única señal. */
-.bit{display:grid;gap:14px;position:relative;min-width:0}
-.bit *{min-width:0}
-.bit-esp{flex:1}
-.bit-oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-/* cristal verde */
-.bit-vidrio{display:grid;gap:16px;padding:20px 18px 18px;border-radius:18px;color:#fff;
-  background:radial-gradient(120% 140% at 0% 0%,#2f6f4f 0%,#1d4a35 55%,#14352a 100%);box-shadow:0 1px 2px rgba(31,42,37,.1),0 14px 30px rgba(20,53,42,.22)}
-.bit-kpi{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
-.bit-k{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:44px;padding:14px 14px 12px;text-align:left;cursor:pointer;color:#fff;font:inherit;
-  border-radius:14px;border:1px solid rgba(255,255,255,.28);background:linear-gradient(160deg,rgba(255,255,255,.2),rgba(255,255,255,.07));
-  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:inset 0 1px 0 rgba(255,255,255,.3);transition:transform var(--t-rapida,160ms),background var(--t-rapida,160ms)}
-.bit-k:hover{background:linear-gradient(160deg,rgba(255,255,255,.3),rgba(255,255,255,.12));transform:translateY(-1px)}
-.bit-k-i svg{width:20px;height:20px;display:block}
-.bit-k-n{font:700 30px/1.1 var(--f-ui);font-variant-numeric:tabular-nums}
-.bit-k-l{font-size:14px;font-weight:600}
-.bit-k-s{font-size:12px;line-height:1.3;color:#d5e6dc}
-.bit-k.bit-alerta{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 0 2px #ffb4a8}
-.bit-k.bit-alerta .bit-k-n{color:#ffd5cd}
-/* filtros */
-.bit-filtros{display:grid;grid-template-columns:auto 1fr 1fr 1fr 1.2fr;gap:10px 12px;align-items:end}
-.bit-rango{grid-column:1/-1;display:flex;gap:12px;flex-wrap:wrap}
-.bit-c,.bit-rango label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;letter-spacing:.04em;color:#e3efe8}
-.bit-vidrio input,.bit-vidrio select{height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.14);color:#fff;padding:0 12px;font:400 15px var(--f-ui);letter-spacing:0;width:100%}
-.bit-vidrio input::placeholder{color:#cfe0d6;opacity:1}
-.bit-vidrio select option{color:var(--tinta,#1F2A25);background:#fff}
-.bit-vidrio input[type=date]{color-scheme:dark}
-.bit-vidrio input:focus-visible,.bit-vidrio select:focus-visible,.bit-per button:focus-visible,.bit-k:focus-visible{outline:3px solid #F2B705;outline-offset:2px}
-.bit-per{display:flex;gap:4px;padding:4px;border-radius:12px;background:rgba(8,30,20,.45);border:1px solid rgba(255,255,255,.18);flex-wrap:wrap}
-.bit-per button{min-height:44px;padding:0 12px;border:0;border-radius:9px;background:transparent;color:#eef6f1;font:600 14px var(--f-ui);cursor:pointer}
-.bit-per button:hover{background:rgba(255,255,255,.12)}
-.bit-per button[aria-pressed=true]{background:#fff;color:#14352a;box-shadow:inset 0 0 0 2px #F2B705}
-/* paneles */
-.bit-panel{background:var(--sup,#fff);border:1px solid var(--linea,#E3E8E5);border-radius:14px;padding:16px 18px;box-shadow:var(--sombra,0 1px 3px rgba(31,42,37,.1));color:var(--tinta,#1F2A25)}
-.bit-cab{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;margin-bottom:10px}
-.bit-cab h2{margin:0;font:700 18px var(--f-ui);color:var(--accion-osc,#165537)}
-.bit-sub{font-size:13px;color:var(--tenue,#56635C)}
-.bit-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--linea2,#C9D2CD);background:var(--sup,#fff);color:var(--accion-osc,#165537);font:600 14px var(--f-ui);cursor:pointer}
-.bit-btn:hover:not(:disabled){background:var(--suave2,#EAF4EE)}
-.bit-btn:disabled{opacity:.55;cursor:default}
-.bit-btn.bit-pri{background:var(--accion,#1E6B45);color:var(--sobre-accion,#fff);border-color:var(--accion,#1E6B45)}
-.bit-btn.bit-pri:hover{background:var(--accion-osc,#165537)}
-.bit-btn svg{width:18px;height:18px;flex:none}
-.bit-btn:focus-visible,.bit-chip:focus-visible,.bit-b:focus-visible,.bit-f summary:focus-visible{outline:3px solid var(--foco,#1F5F8B);outline-offset:2px}
-/* histograma */
-.bit-hist-c{overflow-x:auto;padding-bottom:2px}
-.bit-hist{display:grid;grid-template-columns:44px minmax(calc(var(--n,30)*16px),1fr);height:190px;gap:6px}
-.bit-y{display:flex;flex-direction:column;justify-content:space-between;text-align:right;font-size:12px;color:var(--tenue,#56635C);padding-bottom:22px;font-variant-numeric:tabular-nums;position:sticky;left:0;background:var(--sup,#fff);z-index:1}
-.bit-barras{display:flex;align-items:stretch;gap:2px;border-bottom:1px solid var(--borde-campo,#6B7872);margin-bottom:22px;height:calc(100% - 22px)}
-.bit-b{flex:1 1 0;min-width:14px;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;border:0;background:transparent;padding:0;cursor:pointer;position:relative}
-.bit-b i{display:block;background:var(--accion,#1E6B45);border-radius:4px 4px 0 0;transition:opacity .15s}
-.bit-b:hover i,.bit-b:focus-visible i{background:var(--accion-osc,#165537)}
-.bit-b em{position:absolute;left:50%;bottom:-22px;transform:translateX(-50%);font-style:normal;font-size:12px;color:var(--tenue,#56635C);white-space:nowrap}
-.bit-b.bit-tenue i{opacity:.3}
-.bit-b.bit-on i{background:var(--accion-osc,#165537);box-shadow:0 0 0 2px #F2B705}
-.bit-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.bit-chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--linea2,#C9D2CD);background:var(--sup,#fff);color:var(--tinta,#1F2A25);font:600 14px var(--f-ui);cursor:pointer;box-shadow:inset 4px 0 0 var(--c,#1E6B45)}
-.bit-chip svg{width:18px;height:18px;flex:none;color:var(--accion-osc,#165537)}
-.bit-chip b{font-variant-numeric:tabular-nums;background:var(--suave2,#EAF4EE);border-radius:999px;padding:1px 8px;font-size:13px}
-.bit-chip:hover{background:var(--suave2,#EAF4EE)}
-.bit-chip[aria-pressed=true],.bit-chip.bit-on{background:var(--accion,#1E6B45);color:var(--sobre-accion,#fff);border-color:var(--accion,#1E6B45)}
-.bit-chip[aria-pressed=true] svg,.bit-chip.bit-on svg{color:#fff}
-.bit-chip[aria-pressed=true] b{background:rgba(255,255,255,.22);color:#fff}
-.bit-tip{position:absolute;z-index:5;pointer-events:none;background:var(--rail,#24352D);color:#fff;border-radius:8px;padding:6px 10px;font-size:13px;line-height:1.35;box-shadow:var(--sombra-alta,0 6px 24px rgba(0,0,0,.18));white-space:nowrap}
-/* línea de tiempo */
-.bit-dia h3{position:sticky;top:var(--alto-cab,0px);z-index:2;display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0;padding:10px 4px;background:var(--sup,#fff);border-bottom:2px solid var(--accion,#1E6B45);font:600 15px var(--f-ui)}
-.bit-dia h3 span::first-letter{text-transform:uppercase}
-.bit-dia h3 small{font-size:12px;font-weight:400;color:var(--tenue,#56635C)}
-.bit-f{border-bottom:1px solid var(--linea,#E3E8E5);border-left:4px solid var(--c,#1E6B45)}
-.bit-f summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:52px minmax(190px,1.1fr) minmax(0,1.3fr) minmax(0,1.3fr);gap:6px 14px;align-items:center;min-height:56px;padding:8px 10px}
-.bit-f summary::-webkit-details-marker{display:none}
-.bit-f summary:hover{background:var(--sup2,#F6F8F7)}
-.bit-f[open] summary{background:var(--suave2,#EAF4EE)}
-.bit-f time{font-variant-numeric:tabular-nums;font-weight:600;font-size:14px;color:var(--tenue,#56635C)}
-.bit-acc{display:flex;align-items:center;gap:10px}
-.bit-ic{flex:none;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--suave2,#EAF4EE);border:1px solid var(--c,#1E6B45)}
-.bit-ic svg{width:18px;height:18px;color:var(--tinta,#1F2A25)}
-.bit-at{display:flex;flex-direction:column;line-height:1.25}
-.bit-at b{font-size:14px}
-.bit-cat,.bit-quien small{font-size:12px;color:var(--tenue,#56635C)}
-.bit-quien{display:flex;flex-direction:column;font-size:14px;line-height:1.3;overflow-wrap:anywhere}
-.bit-sobre{font-size:14px;overflow-wrap:anywhere}
-.bit-falla .bit-at b{color:var(--no-t,#B42318)}
-.bit-falla .bit-at b::after{content:" · con error";font-weight:400;font-size:12px}
-.bit-res{padding:12px 14px 0 66px;background:var(--sup2,#F6F8F7);font-size:14px;overflow-wrap:anywhere}
-.bit-det{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px 18px;margin:0;padding:10px 14px 16px 66px;background:var(--sup2,#F6F8F7)}
-.bit-det div{display:flex;flex-direction:column;gap:2px}
-.bit-det dt{font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--tenue,#56635C)}
-.bit-det dd{margin:0;font-size:14px;overflow-wrap:anywhere}
-.bit-mas{display:flex;justify-content:center;padding:14px 0 2px}
-.bit-estado{display:flex;flex-direction:column;align-items:center;gap:6px;padding:28px 12px;text-align:center;color:var(--tenue,#56635C)}
-.bit-estado p{margin:0}
-.bit-estado b{color:var(--tinta,#1F2A25)}
-.bit-err b{color:var(--no-t,#B42318)}
-.bit-giro{width:26px;height:26px;border-radius:50%;border:3px solid var(--suave,#D9ECE1);border-top-color:var(--accion,#1E6B45);animation:bit-gira .8s linear infinite}
-@keyframes bit-gira{to{transform:rotate(360deg)}}
-@media (max-width:1100px){.bit-kpi{grid-template-columns:repeat(3,minmax(0,1fr))}.bit-filtros{grid-template-columns:1fr 1fr}.bit-per{grid-column:1/-1}
-  .bit-f summary{grid-template-columns:52px minmax(0,1fr) minmax(0,1fr)}.bit-sobre{grid-column:2/-1}}
-@media (max-width:600px){.bit-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.bit-filtros{grid-template-columns:1fr}
-  .bit-per button{flex:1 1 auto;padding:0 8px}.bit-k-n{font-size:26px}
-  .bit-f summary{grid-template-columns:48px minmax(0,1fr)}.bit-quien,.bit-sobre{grid-column:2}.bit-res,.bit-det{padding-left:14px}.bit-panel{padding:14px 12px}}
-@media (prefers-reduced-motion:reduce){.bit-b i,.bit-k{transition:none}.bit-giro{animation:none}.bit-k:hover{transform:none}}
-@media print{.bit-vidrio,.bit-btn,.bit-mas{display:none}.bit-f .bit-det{display:grid}}
-.bit [hidden],.bit-rango[hidden]{display:none!important}
+/* app/css/bitacora.css — Bitácora (rehecha 2026-12-27). Los filtros, botones y tarjetas por día salen de historico.css (.hc-). */
+.bit-f{grid-template-columns:auto minmax(200px,1fr) minmax(150px,230px) minmax(150px,230px)}
+.bit button:focus-visible{outline:3px solid var(--foco);outline-offset:2px}
+.bit-res{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,380px);gap:10px 24px;align-items:center;padding:12px 16px;background:var(--sup);border:1px solid var(--linea);border-radius:var(--r)}
+.bit-nums{display:flex;flex-wrap:wrap;gap:4px 8px}
+.bit-n{margin:0;min-height:40px;padding:4px 12px;border:1px solid transparent;border-radius:10px;background:none;color:var(--t2);font:500 13.5px var(--f-ui);display:inline-flex;align-items:baseline;gap:6px;cursor:pointer}
+.bit-n b{font-size:20px;font-weight:700;color:var(--tinta);font-variant-numeric:tabular-nums}
+.bit-n:not(.bit-fijo):hover{background:var(--suave2)}
+.bit-fijo{cursor:default}
+.bit-n[aria-pressed=true]{border-color:var(--accion);background:var(--ok-f)}
+.bit-mal,.bit-mal b{color:var(--err)}
+.bit-barras{display:flex;align-items:flex-end;gap:2px;height:52px}
+.bit-b{flex:1;height:100%;min-width:0;padding:0;border:0;background:none;display:flex;align-items:flex-end;cursor:pointer}
+.bit-b i{display:block;width:100%;border-radius:3px 3px 0 0;background:var(--accion);opacity:.75}
+.bit-b:hover{background:var(--suave)}
+.bit-b[aria-pressed=true]{background:var(--suave)}
+.bit-b[aria-pressed=true] i,.bit-b:hover i{opacity:1}
+.bit-eje{display:flex;justify-content:space-between;gap:8px;margin-top:4px;padding-top:3px;border-top:1px solid var(--linea2);font-size:12px;color:var(--tenue)}
+.bit-cols{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:16px;align-items:start}
+.bit-izq{display:grid;gap:12px}
+.bit summary{list-style:none;cursor:pointer}
+.bit summary::-webkit-details-marker{display:none}
+.bit-v>summary,.bit-a>summary,.bit-s{display:grid;gap:12px;align-items:start;padding:11px 16px}
+.bit-v>summary{grid-template-columns:82px 1fr auto}
+.bit-a>summary,.bit-s{grid-template-columns:82px 20px 1fr auto}
+.bit-v,.hc-dia>.bit-a{border-bottom:1px solid var(--linea)}
+.bit-lista .hc-dia>:last-child{border-bottom:0}
+.bit summary:hover{background:var(--sup2)}
+.bit time{font-weight:700;font-size:13.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bit-ho{display:grid}
+.bit-ho small{font-size:12.5px;color:var(--tenue);white-space:nowrap}
+.bit-tx{display:grid;gap:2px;overflow-wrap:anywhere}
+.bit-q b{font-size:14.5px}
+.bit-re{font-size:14px}
+.bit-ic svg{width:18px;height:18px;color:var(--accion);display:block;margin-top:1px}
+.bit-mas{font-size:13px;font-weight:600;color:var(--accion-osc);white-space:nowrap}
+.bit-mas::after{content:"";display:inline-block;width:6px;height:6px;margin:0 2px 2px 8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+[open]>summary>.bit-mas::after{transform:rotate(-135deg);margin-bottom:-1px}
+.bit-er{justify-self:start;padding:1px 9px;border-radius:999px;font-size:12.5px;font-weight:600;background:var(--err-bg);color:var(--err)}
+.bit-err .bit-re,.bit-err .bit-ic svg{color:var(--err)}
+.bit-den{padding:2px 0 8px;background:var(--sup2);border-top:1px solid var(--linea)}
+.bit-den .bit-a>summary,.bit-den .bit-s{padding-block:7px}
+.bit-d{padding:2px 16px 12px 126px;font-size:13.5px}
+.bit-d dl{margin:0 0 8px;display:flex;flex-wrap:wrap;gap:4px 20px}
+.bit-d dl div{display:flex;gap:6px}
+.bit-d dt{color:var(--tenue)}
+.bit-d dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.bit-per{position:sticky;top:12px;background:var(--sup);border:1px solid var(--linea);border-radius:var(--r);overflow:clip}
+.bit-per>summary{padding:9px 14px;font-weight:700;color:var(--accion-osc);background:var(--sup2)}
+.bit-per-l{max-height:min(640px,calc(100dvh - 170px));overflow-y:auto;border-top:1px solid var(--linea)}
+.bit-p{display:grid;gap:1px;width:100%;padding:10px 14px;border:0;border-bottom:1px solid var(--linea);background:none;text-align:left;color:var(--tinta);font:400 12.5px var(--f-ui);cursor:pointer;overflow-wrap:anywhere}
+.bit-p b{font-size:13.5px}
+.bit-p span{color:var(--tenue)}
+.bit-p .bit-p-n{color:var(--tinta)}
+.bit-p em{font-style:normal;font-weight:600;color:var(--err)}
+.bit-p:hover{background:var(--suave2)}
+.bit-p[aria-pressed=true]{background:var(--ok-f);box-shadow:inset 3px 0 0 var(--accion)}
+.bit-vacio{margin:0;padding:14px;color:var(--tenue)}
+@media (max-width:1420px){.bit-f{grid-template-columns:auto 1fr}.bit-f .hc-bus{grid-column:auto}.bit-f>label:not(.hc-bus){grid-column:auto}}
+@media (max-width:1100px){.bit-cols{grid-template-columns:minmax(0,1fr)}.bit-per{position:static;order:-1}.bit-per-l{max-height:340px}.bit-res{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){.bit-f{grid-template-columns:1fr 1fr}.bit-f .hc-bus{grid-column:1/-1}
+  .bit-v>summary{grid-template-columns:1fr auto;gap:4px 10px;padding:12px}.bit-ho{display:flex;gap:5px;align-items:baseline}.bit-v>summary .bit-tx{grid-column:1/-1;grid-row:2}
+  .bit-a>summary,.bit-s{grid-template-columns:20px 1fr auto;gap:3px 9px;padding:12px}.bit-a time{grid-column:1/3}.bit-a .bit-mas{grid-column:3;grid-row:1}.bit-a .bit-ic{grid-row:2}.bit-a .bit-tx{grid-column:2/-1;grid-row:2}
+  .bit-d{padding:0 12px 12px}.bit-per>summary{padding:13px 14px}.bit-n{min-height:44px;padding:4px 8px}.bit .hc-b .hc-seg{width:100%}}

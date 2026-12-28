@@ -7,7 +7,7 @@
     hallazgos: 'Hallazgos', usuarios: 'Usuarios y roles', registrar: 'Registrar presupuesto', ficha: 'Ficha de sede',
     tablero3d: 'Tablero', plan: 'Tabla del plan', corte2: 'Certificación', avance2: 'Avance por municipio', cortes: 'Cortes', historia: 'Historia de la reconstrucción', clave: 'Cambiar contraseña',
     autoriza: 'Autorización de sedes', donantes: 'Donantes', adopte: 'Adopte una sede', llamadas: 'Lista de llamadas', cifras: 'Cifras para oficios',
-    bitacora: 'Bitácora', resumen: 'Resumen de los lunes' };
+    bitacora: 'Bitácora', resumen: 'Resumen de los lunes', salud: 'Salud del sistema' };
   const CONTEXTO_VISTA = {
     verif: 'Presupuestos radicados de todo el departamento, esperando o con concepto.',
     cargas: 'Suba el resultado del lector de Excel de una alcaldía y confirme qué se vuelca.',

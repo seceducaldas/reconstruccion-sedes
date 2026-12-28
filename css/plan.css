@@ -266,3 +266,11 @@ body.plan-pc .shell{ grid-template-columns:1fr !important; }
   .plan-det-acc{ gap:4px; } .plan-det-acc .plan-btn{ font-size:12px; padding:3px 7px; min-height:30px; }
 }
 @media (pointer:coarse) and (min-width:761px) and (max-width:1240px){ .plan-vistas .plan-btn, .plan-vistas .plan-chip, .plan-det-acc .plan-btn{ min-height:44px; } }
+
+/* histórico de toda la tabla y celdas que cambiaron hace poco (2026-12-27) */
+.plan-root.plan-ve-histo:not(.plan-root-pc){ height:auto; min-height:0; }
+.plan-root.plan-root-pc.plan-ve-histo{ overflow-y:auto; }
+.plan-ve-histo > :not(.pt):not(.plan-histo), .plan-ve-histo .pt-acc > :not(#plan-b-histo):not(#plan-b-pc){ display:none !important; }
+.plan-c.plan-rec{ background-image:linear-gradient(225deg,#C2570C 0 7px,transparent 7.5px); background-repeat:no-repeat; }
+.plan-rec-b::before{ content:""; display:inline-block; width:9px; height:9px; margin-right:6px; background:linear-gradient(225deg,#C2570C 0 6.4px,transparent 6.9px); }
+.plan-det-rec{ margin-left:6px; padding:1px 8px; border-radius:999px; font-size:12.5px; font-weight:600; background:var(--ambar-f,#FBE3B4); color:var(--ambar-t,#6B4200); }

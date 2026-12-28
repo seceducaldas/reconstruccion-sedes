@@ -32,7 +32,7 @@
       ],
       pasos: [
         ['Quién responde', 'Su nombre, su cargo, su teléfono y su correo.'],
-        ['Las sedes', 'Elija una de las tres opciones y complete lo que le pida. En «¿Tiene o tendrá intervención?», marque «Sí» también si la obra está planificada. Si marca «No», diga si la sede debe entrar en los futuros planes de la Gobernación y por qué. Si la afectación cambió, actualícela al final de la sede. Las del Top 140 no se responden.'],
+        ['Las sedes', 'Elija una de las tres opciones y complete lo que le pida. En «¿Tiene o tendrá intervención?», marque «Sí» también si la obra está planificada. Si marca «No», diga si la sede debe entrar en los futuros planes de la Gobernación y por qué. Si la afectación cambió, actualícela al final de la sede. Las de «Prioridad 1: Valoración», a cargo de la Gobernación, y las que están sin afectación no se responden.'],
         ['Los rectores', 'Corrija los datos que hayan cambiado.'],
         ['Los valores del municipio', 'Opcional: cuánto invirtió la alcaldía y cuánto cuesta reconstruir.'],
         ['El certificado', 'Descárguelo, el alcalde lo firma y usted lo carga en PDF.'],

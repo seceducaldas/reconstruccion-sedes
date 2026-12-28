@@ -45,7 +45,7 @@
     { t: 'El trabajo de hoy', v: [['avance2', 'Avance por municipio', 'avance', '', 'Avance'], ['autoriza', 'Autorización de sedes', 'sello', '', 'Autorizar'], ['donantes', 'Donantes', 'donante'], /* 'adopte' oculto hasta producción (2026-12-17) */ ['llamadas', 'Lista de llamadas', 'telefono', '', 'Llamadas']] },
     { t: 'Las sedes', v: [['plan', 'Tabla del plan', 'tabla', '', 'Tabla'], ['tablero3d', 'Tablero de Caldas', 'tablero', '', 'Tablero']] },
     { t: 'Consulta y control', v: [['cifras', 'Cifras para oficios', 'tabla', '', 'Cifras'], ['historia', 'Historia de la reconstrucción', 'historia', '', 'Historia'], ['cortes', 'Cortes', 'corte'],
-      ['usuarios', 'Usuarios', 'usuarios'], ['bitacora', 'Bitácora', 'bitacora'], ['resumen', 'Resumen de los lunes', 'calendario', '', 'Lunes']] },
+      ['usuarios', 'Usuarios', 'usuarios'], ['bitacora', 'Bitácora', 'bitacora'], ['resumen', 'Resumen de los lunes', 'calendario', '', 'Lunes'], ['salud', 'Salud del sistema', 'verificar', '', 'Salud']] },
     { t: 'Presupuestos', v: [['sedes', 'Sedes', 'escuela'], ['tablero', 'Tablero de presupuestos', 'tablero', '', 'Tablero'],
       ['verif', 'Verificación', 'verificar'], ['cargas', 'Cargas', 'cargar'], ['lotes', 'Lotes', 'lotes'], ['hallazgos', 'Hallazgos', 'alerta']] },
   ];

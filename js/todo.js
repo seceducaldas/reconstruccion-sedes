@@ -1139,7 +1139,7 @@ frases: [
 ],
 pasos: [
 ['Quién responde', 'Su nombre, su cargo, su teléfono y su correo.'],
-['Las sedes', 'Elija una de las tres opciones y complete lo que le pida. En «¿Tiene o tendrá intervención?», marque «Sí» también si la obra está planificada. Si marca «No», diga si la sede debe entrar en los futuros planes de la Gobernación y por qué. Si la afectación cambió, actualícela al final de la sede. Las del Top 140 no se responden.'],
+['Las sedes', 'Elija una de las tres opciones y complete lo que le pida. En «¿Tiene o tendrá intervención?», marque «Sí» también si la obra está planificada. Si marca «No», diga si la sede debe entrar en los futuros planes de la Gobernación y por qué. Si la afectación cambió, actualícela al final de la sede. Las de «Prioridad 1: Valoración», a cargo de la Gobernación, y las que están sin afectación no se responden.'],
 ['Los rectores', 'Corrija los datos que hayan cambiado.'],
 ['Los valores del municipio', 'Opcional: cuánto invirtió la alcaldía y cuánto cuesta reconstruir.'],
 ['El certificado', 'Descárguelo, el alcalde lo firma y usted lo carga en PDF.'],
@@ -1269,7 +1269,7 @@ const d = new Date(t);
 return isNaN(d) ? '' : new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Bogota' }).format(d);
 }
 function inAlEstado(D){
-const sedes = D.sedes.filter(s => !s.respuesta && !s.top140).length, ies = D.instituciones.filter(i => !i.confirmado).length, c = D.certificacion || {};
+const sedes = D.sedes.filter(s => !s.respuesta && !s.top140 && !s.sin_afect).length, ies = D.instituciones.filter(i => !i.confirmado).length, c = D.certificacion || {};
 const hecho = Object.fromEntries(c2PasosDe(D)), sigue = (INAL_PASOS.find(([p]) => !hecho[p] && p !== 'valor') || ['cert'])[0];
 let frase = { quien: 'Empiece por decir quién responde por la alcaldía.', sedes: sedes === 1 ? 'Le falta 1 sede por responder.' : `Le faltan ${sedes} sedes por responder.`,
 rectores: ies === 1 ? 'Le falta confirmar los datos de 1 rector.' : `Le falta confirmar los datos de ${ies} rectores.`,
@@ -1476,8 +1476,8 @@ return `<div class="ct-res">
 }
 function ctCorteHtml(C){
 const c1 = C.k === 'c1', t = C.t, suyo = !ctInterno(), nMun = C.munis.length, cert = C.munis.filter(m => m.p === 'car').length;
-const abierto = !c1 && ctAbiertoC2(), hay = t.si + t.no, propias = c1 ? [] : ctD.tab.filas.filter(f => !/TOP 140/.test(f.clasificacion || ''));
-const cifras = (c1 ? ctCifra(t.sedes, suyo && ctAmbito === 'muni' ? 'sedes de su municipio' : `sedes de ${ctNum(nMun)} municipios`) : ctCifra(propias.filter(ctResp2).length, 'sedes respondidas', propias.length < t.sedes ? 'sin las del Top 140' : abierto ? 'hasta hoy' : '', propias.length)) +
+const abierto = !c1 && ctAbiertoC2(), hay = t.si + t.no, propias = c1 ? [] : ctD.tab.filas.filter(f => !/TOP 140/.test(f.clasificacion || '') && !cpqSinAf(f));
+const cifras = (c1 ? ctCifra(t.sedes, suyo && ctAmbito === 'muni' ? 'sedes de su municipio' : `sedes de ${ctNum(nMun)} municipios`) : ctCifra(propias.filter(ctResp2).length, 'sedes respondidas', propias.length < t.sedes ? 'sin contar Prioridad 1: Valoración ni sin afectación' : abierto ? 'hasta hoy' : '', propias.length)) +
 ctCifra(t.si, 'con intervención', c1 ? 'terminada o en proceso' : 'terminada, en proceso o planificada') + ctCifra(t.no, 'sin intervención') + (suyo ? '' : ctCifra(cert, 'alcaldías certificaron', 'con el PDF firmado cargado', nMun));
 const aviso = abierto ? `<div class="ct-aviso"><p><b>Este corte está abierto.</b> Las cifras cambian cada vez que una alcaldía guarda una respuesta.</p>
         ${suyo ? '<button type="button" class="sg-btn prim" data-ct-ir="corte2">Ir a la certificación</button>' : '<button type="button" class="sg-btn sec" data-ct-ir="avance2">Ver a quién le falta</button>'}</div>` : '';
@@ -1950,14 +1950,16 @@ const d = c2Ed[s.dane_sede];
 if (!d) return false;
 return !s.respuesta || c2Firma(s.dane_sede, d) !== c2Firma(s.dane_sede, c2DeRespuesta(s.respuesta, s.corte1));
 }
-const c2Lista = s => !!(s && (s.respuesta || s.top140));
-const c2FaltaInc = s => !!(s && !s.top140 && s.respuesta && s.respuesta.tiene_intervencion === 'No' && s.respuesta.acuerdo !== 'no_requiere' && !s.respuesta.incluir_plan);
+const c2NoResp = s => !!(s && (s.top140 || s.sin_afect));
+const c2Lista = s => !!(s && (s.respuesta || c2NoResp(s)));
+const c2FaltaInc = s => !!(s && !c2NoResp(s) && s.respuesta && s.respuesta.tiene_intervencion === 'No' && s.respuesta.acuerdo !== 'no_requiere' && !s.respuesta.incluir_plan);
 function c2EstadoSede(s){
 if (s.top140) return 'top';
+if (s.sin_afect) return 'sa';
 if (c2Sucia(s)) return c2Validar(c2Ed[s.dane_sede]).length ? 'incompleta' : 'lista';
 return s.respuesta ? (c2FaltaInc(s) ? 'nueva' : 'guardada') : (c2Ed[s.dane_sede] ? 'incompleta' : 'sin');
 }
-const C2_EST_TXT = { guardada: 'Guardada', nueva: 'Pregunta nueva', lista: 'Sin guardar', incompleta: 'Incompleta', sin: 'Por revisar', top: 'Top 140 · Gobernación' };
+const C2_EST_TXT = { guardada: 'Guardada', nueva: 'Pregunta nueva', lista: 'Sin guardar', incompleta: 'Incompleta', sin: 'Por revisar', top: 'Prioridad 1: Valoración', sa: 'Sin afectación' };
 const c2Sedes = () => (c2D ? c2D.sedes : []);
 const c2Pendientes = () => c2Sedes().filter(c2Sucia);
 const c2Listas = () => c2Pendientes().filter(s => !c2Validar(c2Ed[s.dane_sede]).length);
@@ -1998,7 +2000,7 @@ if (c2Solo) return;
 try {
 const g = JSON.parse(sessionStorage.getItem(c2ClaveBorr()) || 'null');
 if (!g) return;
-Object.keys(g.ed || {}).forEach(dn => { const s = c2Sede(dn); if (s && !s.top140 && (g.ed[dn].modo !== 'no_requiere' || c2NoReq(s)) && (!s.respuesta || c2Firma(dn, g.ed[dn]) !== c2Firma(dn, c2DeRespuesta(s.respuesta, s.corte1)))) { const b = g.ed[dn]; if (b.modo === 'igual') b.modo = 'si'; if (C2_MODOS.includes(b.modo)) c2Ed[dn] = b; } });
+Object.keys(g.ed || {}).forEach(dn => { const s = c2Sede(dn); if (s && !c2NoResp(s) && (g.ed[dn].modo !== 'no_requiere' || c2NoReq(s)) && (!s.respuesta || c2Firma(dn, g.ed[dn]) !== c2Firma(dn, c2DeRespuesta(s.respuesta, s.corte1)))) { const b = g.ed[dn]; if (b.modo === 'igual') b.modo = 'si'; if (C2_MODOS.includes(b.modo)) c2Ed[dn] = b; } });
 Object.keys(g.rec || {}).forEach(ie => { if ((c2D.instituciones || []).some(i => i.dane_ie === ie)) c2RecEd[ie] = g.rec[ie]; });
 c2Mu = g.mu || null; c2Val = g.val == null ? null : typeof g.val === 'string' ? { valor_estimado: g.val } : g.val;
 } catch (e) {}
@@ -2034,13 +2036,13 @@ if (base && typeof rol !== 'undefined' && rol === 'alcalde') base.textContent = 
 }
 if (typeof menuPaso !== 'function' || !D) return;
 const c = D.certificacion || {}, ns = D.sedes.length, ni = D.instituciones.length;
-const resp = D.sedes.filter(s => s.respuesta && !s.top140).length, nc = D.sedes.filter(s => !s.top140).length, conf = D.instituciones.filter(i => i.confirmado).length, p = c2Plazo(D);
+const resp = D.sedes.filter(s => s.respuesta && !c2NoResp(s)).length, nc = D.sedes.filter(s => !c2NoResp(s)).length, conf = D.instituciones.filter(i => i.confirmado).length, p = c2Plazo(D);
 menuConteo('corte2', c.etapa === 'cargada' ? '' : c2PasosDe(D).filter(x => !x[1]).length || '', true);
 menuTarjeta(`<b>${p.abierto && ocultarPlazo() ? 'Su avance' : `${p.abierto ? 'Cierra' : 'El plazo cerró'} el ${esc(p.dia)}`}</b>${p.abierto && !ocultarPlazo() ? p.falta + ' · ' : ''}${resp} de ${nc} sedes<div class="barra"><i style="width:${nc ? Math.round(100 * resp / nc) : 100}%"></i></div>`);
 }
 function c2PasosDe(D){
 const c = D.certificacion || {};
-return [['quien', !!D.responsable], ['sedes', D.sedes.every(s => s.respuesta || s.top140)], ['rectores', D.instituciones.every(i => i.confirmado)],
+return [['quien', !!D.responsable], ['sedes', D.sedes.every(c2Lista)], ['rectores', D.instituciones.every(i => i.confirmado)],
 ['valor', true], ['cert', c.etapa === 'cargada']];
 }
 function c2Menu(){
@@ -2063,7 +2065,7 @@ contenedor.innerHTML = '';
 contenedor.appendChild(c2Raiz);
 c2Ed = {}; c2Err = {}; c2Mostrar = {}; c2RecEd = {}; c2RecErr = {}; c2RecMostrar = {}; c2Mu = null; c2Val = null; c2MuErr = {};
 c2Filtro = 'todas'; c2Busca = ''; c2FormatoCodigo = ''; c2D = null; c2PasoPend = ''; c2Ocupada = false;
-c2Raiz.innerHTML = encabezado({ icono: 'sello', titulo: 'Certificación' })
+c2Raiz.innerHTML = encabezado({ icono: 'sello', titulo: 'Certificación por el sismo del 10 de agosto de 2026' })
 + '<div id="c2-carga"><p class="c2-cargando" role="status">Cargando las sedes del municipio. Si el servidor está lento puede tardar hasta un minuto; no cierre la página.</p></div>';
 c2Escuchar(c2Raiz);
 const raiz = c2Raiz;
@@ -2115,7 +2117,7 @@ const plazo = !D.abierto ? '<b>El plazo cerró.</b> Puede consultar sus respuest
 : `Cierra el <b>${esc(c2FechaHora(D.cierre))}</b> · ${p.dias >= 1 ? `${p.dias === 1 ? 'falta 1 día' : `faltan ${p.dias} días`} y ${p.horas} h` : `faltan ${p.horas} h`}`;
 const lectura = c2Opc.municipio ? '<p class="c2-aviso">Está viendo este municipio en <b>solo lectura</b>: nadie de la Secretaría responde por una alcaldía.</p>'
 : (!D.abierto ? '<p class="c2-aviso">Fuera de plazo todo queda en <b>solo lectura</b>. Si necesita cambiar algo, comuníquese con la Secretaría de Educación.</p>' : '');
-c2Raiz.innerHTML = encabezado({ icono: 'sello', titulo: 'Certificación',
+c2Raiz.innerHTML = encabezado({ icono: 'sello', titulo: 'Certificación por el sismo del 10 de agosto de 2026',
 sub: `${esc(c2Cap(D.municipio))}${c2Opc.municipio && D.alcalde_nombre ? ' · ' + esc(c2Cap(D.alcalde_nombre)) : ''}${plazo ? ' · ' + plazo : ''}`, acciones: `<span class="c2-chip e-${et}">${esc(etTxt)}</span>` })
 + `${lectura}<nav class="c2-pasos" aria-label="Pasos de la certificación" id="c2-pasos"></nav><div id="c2-falta"></div>
       <section id="c2-panel" class="c2-panel" tabindex="-1"></section>`;
@@ -2215,18 +2217,18 @@ function c2GuiaSede(dn, e){
 const caja = c2Ficha && c2Ficha.v.el.querySelector('.c2-vguia p'), s = c2Sede(dn), d = c2Ed[dn];
 if (!caja) return;
 caja.parentElement.hidden = c2Solo;
-const h = s.top140 ? 'Esta sede la maneja la <b>Gobernación</b> (Top 140): no hay que responderla.' : !d || !d.modo ? (s.corte1 ? 'Compare con la obra y elija <b>una de las tres opciones</b>.' : 'Elija <b>una opción</b> para empezar.')
+const h = s.top140 ? 'Esta sede la maneja la <b>Gobernación</b> (Prioridad 1: Valoración): no hay que responderla.' : s.sin_afect ? 'Esta sede está registrada <b>sin afectación</b>: no hay que responderla.' : !d || !d.modo ? (s.corte1 ? 'Compare con la obra y elija <b>una de las tres opciones</b>.' : 'Elija <b>una opción</b> para empezar.')
 : e.length ? `${C2_RUTA[d.modo] ? `<span class="c2-ruta">${C2_RUTA[d.modo]}</span>` : ''}<b>Sigue:</b> ${esc(e[0].mensaje.charAt(0).toLowerCase() + e[0].mensaje.slice(1))}${e.length > 1 ? ` Después, ${c2Plural(e.length - 1, 'dato más', 'datos más')}.` : ''}`
 : s.respuesta && !c2Sucia(s) ? 'Esta sede ya está guardada.' : `<b>Todo completo.</b> ${c2D.niveles && !s.nivel_actual ? 'Si la afectación cambió, actualícela al final. Después, guarde la sede.' : 'Guarde la sede.'}`;
 if (caja.innerHTML !== h) caja.innerHTML = h;
 caja.nextElementSibling.hidden = !d || !d.modo || !e.length;
 }
 function c2CadenaHtml(){
-const top = c2D.sedes.filter(s => s.top140).length, n = c2D.sedes.length - top, r = c2Respondidas() - top, et = c2Cert().etapa, listo = c2TodoRespondido();
-const cl = { guardada: 'car', nueva: 'car', lista: 'res', incompleta: 'res', sin: '', top: 'top' };
+const top = c2D.sedes.filter(s => s.top140).length, sa = c2D.sedes.filter(s => s.sin_afect).length, n = c2D.sedes.length - top - sa, r = c2Respondidas() - top - sa, et = c2Cert().etapa, listo = c2TodoRespondido();
+const cl = { guardada: 'car', nueva: 'car', lista: 'res', incompleta: 'res', sin: '', top: 'top', sa: 'sa' };
 return `<div class="c2-cad${et === 'cargada' ? ' cert' : listo ? ' listo' : ''}" role="img" aria-label="${r} de ${n} sedes respondidas. Certificado ${et === 'cargada' ? 'cargado' : 'pendiente'}.">
       ${c2D.sedes.map(s => `<i class="${cl[c2EstadoSede(s)]}" title="${esc(s.sede)}"></i>`).join('')}<span>${ic('sello')}</span></div>
-      <p class="c2-cad-t"><b>${r} de ${n}</b> sedes respondidas${top ? ` · ${top} del Top 140, a cargo de la Gobernación` : ''}</p>`;
+      <p class="c2-cad-t"><b>${r} de ${n}</b> sedes respondidas${top ? ` · ${top} de Prioridad 1: Valoración, a cargo de la Gobernación` : ''}${sa ? ` · ${sa} sin afectación, no hay que responderlas` : ''}</p>`;
 }
 function c2PintarFalta(){
 const el = document.getElementById('c2-falta'), h = c2FaltaHtml();
@@ -2257,8 +2259,9 @@ if (panel){ panel.focus({ preventScroll: true }); window.scrollTo({ top: 0 }); }
 const C2_FILTROS = {
 todas: ['Todas', () => true],
 sin: ['Por revisar', s => !c2Lista(s)],
-resp: ['Guardadas', s => !!s.respuesta && !s.top140],
-top: ['Top 140', s => !!s.top140],
+resp: ['Guardadas', s => !!s.respuesta && !c2NoResp(s)],
+top: ['Prioridad 1: Valoración', s => !!s.top140],
+sa: ['Sin afectación', s => !!s.sin_afect],
 cambios: ['Sin guardar', s => c2Sucia(s)],
 nueva: ['Pregunta nueva', s => c2FaltaInc(s) && !c2Sucia(s)],
 };
@@ -2279,7 +2282,7 @@ return `<div class="c2-herr"><div class="sg-chips c2-chips" id="c2-chips" role="
 function c2PintarBarra(){
 const chips = document.getElementById('c2-chips');
 if (chips) chips.innerHTML = Object.entries(C2_FILTROS).map(([k, [t, f]]) => [k, t, c2D.sedes.filter(f).length])
-.filter(([k, , c]) => k === c2Filtro || (k !== 'cambios' && k !== 'top' && k !== 'nueva') || (c && (k === 'top' || !c2Solo))).map(([k, t, c]) =>
+.filter(([k, , c]) => k === c2Filtro || !['cambios', 'top', 'sa', 'nueva'].includes(k) || (c && (k === 'top' || k === 'sa' || !c2Solo))).map(([k, t, c]) =>
 `<button type="button" class="sg-chip" data-c2="filtro" data-k="${k}" aria-pressed="${k === c2Filtro}">${t}<span class="c">${c2Num(c)}</span></button>`).join('');
 const barra = document.getElementById('c2-barra');
 if (!barra) return;
@@ -2296,12 +2299,12 @@ const vis = c2Visibles(), nf = c2Solo ? 0 : vis.filter(c2Falta).length;
 const grupo = (t, n) => `<li class="c2-grupo">${t} <span>${c2Num(n)}</span></li>`, filas = l => l.map(c2FilaHtml).join('');
 lista.innerHTML = !vis.length
 ? `<li class="c2-vacio">${c2D.sedes.length ? `Ninguna sede coincide${c2Busca ? ` con «${esc(c2Busca)}»` : ''} en «${esc(C2_FILTROS[c2Filtro][0])}».` : 'Este municipio no tiene sedes.'}</li>`
-: nf && nf < vis.length ? grupo('Por revisar', nf) + filas(vis.slice(0, nf)) + grupo(vis.slice(nf).some(x => x.top140) ? 'Guardadas o del Top 140' : 'Guardadas', vis.length - nf) + filas(vis.slice(nf)) : filas(vis);
+: nf && nf < vis.length ? grupo('Por revisar', nf) + filas(vis.slice(0, nf)) + grupo(vis.slice(nf).some(c2NoResp) ? 'Guardadas o que no hay que responder' : 'Guardadas', vis.length - nf) + filas(vis.slice(nf)) : filas(vis);
 const cuenta = document.getElementById('c2-cuenta');
 if (cuenta) cuenta.textContent = vis.length === c2D.sedes.length ? c2Plural(vis.length, 'sede', 'sedes') : `${vis.length} de ${c2D.sedes.length} sedes`;
 }
 const c2ResTxt = d => !d || !d.tiene_intervencion ? '' : d.modo === 'no_requiere' || d.acuerdo === 'no_requiere' ? 'No requiere intervención' : d.tiene_intervencion === 'No' ? 'Sin intervención' : [d.estado_obra || 'Con intervención', c2Quien(d)].filter(Boolean).join(' · ');
-const C2_EST_COLOR = { guardada: 'ok', nueva: 'ambar', lista: 'ambar', incompleta: 'ambar', sin: 'no', top: 'top' };
+const C2_EST_COLOR = { guardada: 'ok', nueva: 'ambar', lista: 'ambar', incompleta: 'ambar', sin: 'no', top: 'top', sa: 'sa' };
 function c2FilaHtml(s){
 const dn = esc(s.dane_sede), est = c2EstadoSede(s), res = c2ResTxt(c2Actual(s));
 return `<li><button type="button" class="c2-fila e-${est}" data-c2="abrir" data-dane="${dn}">
@@ -2386,15 +2389,16 @@ const c2Seccion = campo => (campo === 'observacion' ? 'obs' : /^aportes/.test(ca
 const c2AcHtml = (sec, n, titulo, resumen, html, abierta) => `<details class="ac" data-s="${sec}"${abierta ? ' open' : ''}><summary><span class="ac-n${sec === 'sabe' ? ' ico' : ''}" data-v="n-${sec}">${n}</span><span class="ac-t"><b>${titulo}</b><small data-v="r-${sec}">${resumen}</small></span></summary><div class="ac-c">${html}</div></details>`;
 function c2PintarFicha(nueva){
 const f = c2Ficha, v = f.v, dn = f.id, s = c2Sede(dn), cu = v.cuerpo;
-if (!c2Solo && !s.top140 && s.respuesta && !c2Ed[dn]) c2Ed[dn] = c2DeRespuesta(s.respuesta, s.corte1);
-const d = c2Solo || s.top140 ? null : c2Ed[dn];
+if (!c2Solo && !c2NoResp(s) && s.respuesta && !c2Ed[dn]) c2Ed[dn] = c2DeRespuesta(s.respuesta, s.corte1);
+const d = c2Solo || c2NoResp(s) ? null : c2Ed[dn];
 const act = document.activeElement, foco = !nueva && act && cu.contains(act) && act.dataset.f ? { f: act.dataset.f, i: act.dataset.i, v: act.type === 'radio' ? act.value : null } : null;
 const ab = {}, alto = cu.scrollTop;
 if (!nueva) cu.querySelectorAll('details[data-s]').forEach(x => { ab[x.dataset.s] = x.open; });
 const abierta = (k, def) => (k in ab ? ab[k] : def);
 v.titulo(s.sede, `${s.institucion} · DANE ${dn}`);
-let h = c2RegHtml(s) + (s.top140 || c2Solo ? c2AfHtml(s) : c2AfVerHtml(s, d));
+let h = c2RegHtml(s) + (c2NoResp(s) || c2Solo ? c2AfHtml(s) : c2AfVerHtml(s, d));
 if (s.top140) h += c2TopHtml(s);
+else if (s.sin_afect) h += c2SinAfHtml(s);
 else if (c2Solo) h += s.respuesta ? `<h3 class="c2-h3">Lo que respondió la alcaldía</h3>${c2ResumenHtml(s.respuesta)}` : '<p class="c2-sinresp">Esta sede todavía no tiene respuesta.</p>';
 else {
 const op = (m, t, x, off) => `<button type="button" class="c2-opcion" data-c2="acuerdo" data-d="${m}" aria-pressed="${!!d && d.modo === m}"${off ? ' disabled' : ''}><b>${t}</b><span>${x}</span></button>`;
@@ -2418,17 +2422,22 @@ else if (!v.el.contains(document.activeElement)) v.el.querySelector('.vt-caja').
 }
 function c2PintarPie(dn){
 const s = c2Sede(dn), caja = c2Ficha.v.pie.querySelector('.c2-pie-b'), d = c2Ed[dn];
-const est = c2Solo || s.top140 || !d || !d.modo ? 'nada' : s.respuesta && !c2Sucia(s) ? 'guardada' : s.respuesta ? 'cambios' : 'nueva';
+const est = c2Solo || c2NoResp(s) || !d || !d.modo ? 'nada' : s.respuesta && !c2Sucia(s) ? 'guardada' : s.respuesta ? 'cambios' : 'nueva';
 if (!caja || caja.dataset.est === est) return;
 caja.dataset.est = est;
 caja.innerHTML = est === 'nada' ? '' : est === 'guardada' ? `<span class="sg-etiqueta ok">Guardada</span>${c2Proxima(dn, c2Ficha.orden) ? '<button type="button" class="sg-btn prim" data-c2="continuar">Seguir con las que faltan</button>' : ''}`
 : `${est === 'cambios' ? '<button type="button" class="sg-btn sec" data-c2="descartar">Descartar los cambios</button>' : ''}<button type="button" class="sg-btn prim" data-c2="guardar-sede">Guardar la sede</button>`;
 }
+function c2SinAfHtml(s){
+const alc = !c2Opc.municipio;
+return `<div class="c2-top c2-sa"><p><b>Esta sede está registrada sin afectación.</b> ${alc ? `Puede verla, pero no hay que responderla: para el certificado ya cuenta como resuelta.${c2D.niveles && !c2Solo ? ' Si hoy tiene daños, indíquelo arriba, en «Reportar un cambio».' : ''}` : 'La alcaldía no la responde.'}</p></div>`
++ (s.respuesta ? `<h3 class="c2-h3">Lo que la alcaldía respondió antes</h3>${c2ResumenHtml(s.respuesta)}` : '');
+}
 const C2_SOL_TXT = { EN_REVISION: ['ambar', 'En revisión'], ACEPTADA: ['ok', 'Aceptada'], RECHAZADA: ['no', 'Rechazada'] };
 function c2TopHtml(s){
 const so = s.solicitud, alc = !c2Opc.municipio, puede = VER_CAMBIO140 && alc && (!so || so.estado === 'RECHAZADA');
-let h = `<div class="c2-top"><p><b>Esta sede está en el Top 140 de la Gobernación.</b> La Gobernación de Caldas se encarga de su reconstrucción: ${alc ? 'puede verla, pero no responderla. Para el certificado ya cuenta como resuelta' : 'la alcaldía no la responde'}.</p>
-      ${!VER_CAMBIO140 ? '' : `<p>Si ${alc ? 'considera que' : 'la alcaldía considera que'} debe salir del Top 140, ${alc ? 'pida' : 'pide'} el cambio con la carta del rector y ${alc ? 'recomiende' : 'recomienda'} otra sede del municipio. Planeación lo revisa.</p>`}</div>`;
+let h = `<div class="c2-top"><p><b>Esta sede está en «Prioridad 1: Valoración».</b> La Gobernación de Caldas se encarga de su reconstrucción: ${alc ? 'puede verla, pero no responderla. Para el certificado ya cuenta como resuelta' : 'la alcaldía no la responde'}.</p>
+      ${!VER_CAMBIO140 ? '' : `<p>Si ${alc ? 'considera que' : 'la alcaldía considera que'} debe salir de «Prioridad 1: Valoración», ${alc ? 'pida' : 'pide'} el cambio con la carta del rector y ${alc ? 'recomiende' : 'recomienda'} otra sede del municipio. Planeación lo revisa.</p>`}</div>`;
 if (s.respuesta) h += `<h3 class="c2-h3">Lo que la alcaldía respondió antes</h3>${c2ResumenHtml(s.respuesta)}`;
 if (so){
 const [cl, tx] = C2_SOL_TXT[so.estado] || ['no', so.estado];
@@ -2446,9 +2455,9 @@ return h;
 function c2TopFormHtml(s){
 const ops = c2Sedes().filter(x => !x.top140 && x.dane_sede !== s.dane_sede);
 return `<div class="c2-top-form"><h3 class="c2-h3">Solicitar cambio</h3>
-      <div class="c2-campo"><label for="c2-top-motivo">Motivo<span class="c2-ayuda">Explique por qué la sede debe salir del Top 140 (por ejemplo, el municipio la reconstruye con sus recursos).</span></label>
+      <div class="c2-campo"><label for="c2-top-motivo">Motivo<span class="c2-ayuda">Explique por qué la sede debe salir de «Prioridad 1: Valoración» (por ejemplo, el municipio la reconstruye con sus recursos).</span></label>
         <textarea id="c2-top-motivo" rows="4" maxlength="1500"></textarea></div>
-      <div class="c2-campo"><label for="c2-top-prop">Sede que recomienda en su lugar<span class="c2-ayuda">Una sede de su municipio que no esté en el Top 140.</span></label>
+      <div class="c2-campo"><label for="c2-top-prop">Sede que recomienda en su lugar<span class="c2-ayuda">Una sede de su municipio que no esté en «Prioridad 1: Valoración».</span></label>
         <select id="c2-top-prop"><option value="">Elija una sede</option>${ops.map(x => `<option value="${esc(x.dane_sede)}">${esc(x.sede)} — ${esc(x.institucion)}</option>`).join('')}</select></div>
       <div class="c2-campo"><label for="c2-top-carta">Carta firmada por el rector<span class="c2-ayuda">Un archivo PDF de hasta 10 MB.</span></label>
         <input type="file" id="c2-top-carta" accept="application/pdf,.pdf"></div>
@@ -2500,7 +2509,7 @@ function c2AfHtml(s){
 if (!c2D.niveles) return '';
 const hoy = s.nivel_actual, abre = !c2Solo && c2AfAbre === s.dane_sede, alc = !c2Opc.municipio;
 const op = (n, t) => { const el = (hoy || '') === n; return `<button type="button" class="c2-af-op" data-c2="af-elegir" data-n="${esc(n)}" aria-pressed="${el}">${esc(t)}</button>`; };
-return `<section class="c2-af${hoy ? ' con' : ''}" aria-labelledby="c2-af-t"><div class="c2-af-cab"><div><h3 id="c2-af-t">${c2Solo || s.top140 ? 'Estado actual del tipo de afectación' : '¿Cambió el tipo de afectación?'}</h3>
+return `<section class="c2-af${hoy ? ' con' : ''}" aria-labelledby="c2-af-t"><div class="c2-af-cab"><div><h3 id="c2-af-t">${c2Solo || c2NoResp(s) ? 'Estado actual del tipo de afectación' : '¿Cambió el tipo de afectación?'}</h3>
       <p>${hoy ? `<b>${esc(hoy)}</b>` : alc ? 'Sin cambio. Si la afectación de hoy es distinta a la registrada, indíquelo aquí.' : 'La alcaldía no ha reportado un cambio.'}</p></div>
       ${c2Solo ? '' : `<button type="button" class="sg-btn sec" data-c2="af-abrir" aria-expanded="${abre}">${abre ? 'Cerrar' : hoy ? 'Cambiar' : 'Reportar un cambio'}</button>`}</div>
       ${abre ? `<div class="c2-af-ops" role="group" aria-label="¿Cómo está hoy la sede?">${op('', 'Sin cambio: sigue como está registrada')}${c2D.niveles.filter(n => n !== s.nivel_afectacion).map(n => op(n, n)).join('')}</div>
@@ -2746,7 +2755,7 @@ const c2CampoMu = (k, t, tipo, extra) => { const v = (c2Mu || c2MuBase())[k], e 
 return `<div class="c2-campo"><label for="c2m-${k}">${t}</label><input type="${tipo}" id="c2m-${k}" data-mu="${k}" value="${esc(v || '')}" maxlength="200" ${extra || ''}${c2Solo ? ' disabled' : ''}${e ? ` aria-invalid="true" aria-describedby="c2m-e-${k}"` : ''}>${e ? `<p class="c2-err" role="alert" id="c2m-e-${k}">${esc(e)}</p>` : ''}</div>`; };
 function c2PanelQuien(){
 if (c2Solo && !c2D.responsable) return '<p class="c2-aviso">La alcaldía todavía no ha dicho quién responde.</p>';
-return `<form class="c2-angosto c2-hoja" data-mf="quien" novalidate><h2>¿Quién responde por la alcaldía?</h2>
+return `<form class="c2-angosto c2-hoja" data-mf="quien" novalidate><h2>Funcionario responsable de la respuesta de la entidad</h2>
       <p>Escriba sus datos. Quedan en la certificación y la Secretaría los usa si tiene una pregunta. Al descargar el certificado se elige quién lo firma: el alcalde o usted.</p>
       <div class="c2-dos">${c2CampoMu('nombre', 'Nombre y apellido', 'text', 'autocomplete="name"')}${c2CampoMu('cargo', 'Cargo en el municipio', 'text', 'autocomplete="organization-title" placeholder="Secretario de Planeación"')}
       ${c2CampoMu('celular', 'Teléfono', 'tel', 'inputmode="numeric" autocomplete="tel"')}${c2CampoMu('correo', 'Correo', 'email', 'autocomplete="email"')}</div>
@@ -3308,16 +3317,18 @@ if (ms <= 0) return `<span class="vd-k-n">Cerrado</span><span class="vd-k-l">el 
 const dias = Math.floor(ms / 864e5), horas = Math.floor(ms % 864e5 / 36e5);
 return `<span class="vd-k-n">${dias >= 1 ? `${dias} ${dias === 1 ? 'día' : 'días'}` : `${horas} h`}</span><span class="vd-k-l">para el cierre</span><span class="vd-k-s">${esc(fecha)}</span>`;
 }
-const av2Top = m => Number(m.top140) || 0, av2ACargo = m => Math.max(0, m.sedes - av2Top(m)), av2Hechas = m => Math.max(0, Math.min(av2ACargo(m), m.respondidas - av2Top(m)));
+const av2Top = m => Number(m.top140) || 0, av2Sa = m => Number(m.sin_afect) || 0, av2ACargo = m => Math.max(0, m.sedes - av2Top(m) - av2Sa(m)), av2Hechas = m => Math.max(0, Math.min(av2ACargo(m), m.respondidas - av2Top(m) - av2Sa(m)));
 const av2Total = (ms, f) => ms.reduce((a, m) => a + (Number(f(m)) || 0), 0);
-const av2TopNota = ms => { const t = av2Total(ms, av2Top); return t ? `sin ${t === 1 ? 'la sede' : 'las ' + av2Num(t)} del Top 140, a cargo de la Gobernación` : 'oficiales activas, sin Manizales'; };
+const av2TopNota = ms => { const t = av2Total(ms, av2Top), x = av2Total(ms, av2Sa), l = [t ? `${t === 1 ? 'la' : 'las ' + av2Num(t)} del Top 140` : '', x ? `${x === 1 ? 'la' : 'las ' + av2Num(x)} sin afectación` : ''].filter(Boolean); return l.length ? `sin contar ${l.join(' ni ')}` : 'oficiales activas, sin Manizales'; };
 function av2Pintar(){
 const ms = av2Datos.municipios, suma = k => ms.reduce((a, m) => a + (Number(m[k]) || 0), 0);
 const cuenta = p => ms.filter(m => av2Paso(m).p === p).length, car = cuenta('car');
 menuConteo('avance2', `${car} de ${ms.length}`);
 if (!ms.length){ av2Raiz.innerHTML = av2Encabezado() + '<div class="sg-vacio"><b>Todavía no hay municipios en el corte 2</b>Cuando se importe la tabla del plan, aparecerán aquí.</div>'; return; }
 if (av2Filtro !== 'todos' && !cuenta(av2Filtro)) av2Filtro = 'todos';
-const cifra = (n, de, t, s) => `<div class="vd-k"><span class="vd-k-n">${av2Num(n)}<small> de ${av2Num(de)}</small></span><span class="vd-k-l">${t}</span><span class="vd-k-s">${s}</span></div>`;
+const cifra = (n, de, t, s) => { const p = !de ? 0 : n >= de ? 100 : Math.min(99, Math.round(100 * n / de));
+return `<div class="vd-k"><span class="vd-k-n">${av2Num(n)}<small> de ${av2Num(de)}</small></span><span class="vd-k-l">${t}</span>
+        <span class="a2-pct"><span class="vd-barra" aria-hidden="true"><i style="width:${p}%"></i></span><b>${p}&nbsp;%</b></span><span class="vd-k-s">${s}</span></div>`; };
 const chip = (p, t, n) => `<button type="button" class="sg-chip" data-av2-f="${p}" aria-pressed="${av2Filtro === p}">${p === 'todos' ? '' : `<i class="a2-punto ${p}"></i>`}${t} <span class="c">${n}</span></button>`;
 av2Raiz.innerHTML = av2Encabezado() + `<div class="vd a2-vd"><div class="vd-kpi">
         ${cifra(car, ms.length, 'municipios certificaron', 'con el PDF firmado cargado')}
@@ -3337,7 +3348,7 @@ document.getElementById('a2-filas').innerHTML = ver.map(m => {
 const N = av2ACargo(m), r = av2Hechas(m), top = av2Top(m), pct = N ? Math.round(100 * r / N) : 0;
 return `<tr class="click" data-m="${esc(m.municipio)}"><td><button type="button" class="a2-nom" aria-label="Abrir ${esc(av2Nombre(m.municipio))}">${esc(av2Nombre(m.municipio))}</button><small>${esc(m.alcalde ? av2Nombre(m.alcalde) : 'Sin alcalde registrado')}</small></td>
         <td>${av2Etiqueta(m)}</td>
-        <td><span class="a2-av"><span class="a2-b" aria-hidden="true"><i class="${av2Paso(m).p}" style="width:${pct}%"></i></span>${r} de ${N}<em> sedes</em></span>${top ? `<small class="a2-top">${top} más del Top 140</small>` : ''}</td>
+        <td><span class="a2-av"><span class="a2-b" aria-hidden="true"><i class="${av2Paso(m).p}" style="width:${pct}%"></i></span>${r} de ${N}<em> sedes</em></span>${top || av2Sa(m) ? `<small class="a2-top">Aparte: ${[top ? `${top} del Top 140` : '', av2Sa(m) ? `${av2Sa(m)} sin afectación` : ''].filter(Boolean).join(' y ')}</small>` : ''}</td>
         <td class="a2-rec">${m.rectores_confirmados} de ${m.instituciones}<em> rectores</em></td><td class="a2-val">${m.valor_invertido != null ? '$ ' + av2Num(m.valor_invertido) : '<span class="sg-tenue">—</span>'}</td><td class="a2-val">${m.valor_estimado ? '$ ' + av2Num(m.valor_estimado) : '<span class="sg-tenue">—</span>'}</td><td class="a2-ult">${m.ultima_respuesta ? esc(hace(m.ultima_respuesta)) : '<span class="sg-tenue">—</span>'}</td>
         <td class="a2-cert">${m.certificado ? `<button type="button" class="sg-btn sec mini" data-desc="${esc(m.municipio)}" aria-label="Descargar el PDF firmado de ${esc(av2Nombre(m.municipio))}, cargado el ${esc(av2Fecha(m.certificado.fecha))}">${ic('descargar')}PDF</button>` : '<span class="sg-tenue">—</span>'}</td></tr>`;
 }).join('') || '<tr class="a2-nada"><td colspan="8">Ningún municipio coincide con la búsqueda.</td></tr>';
@@ -3381,6 +3392,7 @@ const COLORES = { gris: 'gris', azul: 'azul', verde: 'verde', ambar: 'ambar', '�
 const FILLS_XLSX = ['FFE4E8E6', 'FFD6E6F5', 'FFD5ECDD', 'FFFBE7B5'];
 const MAX_LISTA_VALORES = 400;
 const PLAN_TIT_INTERV = '¿Tiene o tendrá intervención?';
+const DIAS_RECIENTES = 7;
 const SOBRA = 8;
 const COLATOR = new Intl.Collator('es', { numeric: true, sensitivity: 'base' });
 let S = null;
@@ -3411,7 +3423,7 @@ cont, tk, cargado: false, cargando: false, grupos: [], cols: [], vcols: [], nFij
 anchos: {}, filtros: {}, orden: null, busca: '', pend: new Map(), marcas: new Map(), act: { r: 0, c: 0 }, ed: null,
 guardando: false, universo: '', generado: '', rh: 34, hh: 0, rango: [0, -1], blobs: new WeakMap(), pc: false,
 lado: null, menu: null, dom: {}, raf: 0, hayEditables: false, filaFoco: null,
-tcols: [], vista: (v => (VISTAS.some(x => x.id === v) ? v : 'infra'))(leerLS('plan-vista')), sel: null, llena: -1, paso: null, deshacer: [], rehacer: [], senal: '', hist: new Map(), tHist: 0,
+tcols: [], vista: (v => (VISTAS.some(x => x.id === v) ? v : 'infra'))(leerLS('plan-vista')), sel: null, llena: -1, paso: null, deshacer: [], rehacer: [], senal: '', recientes: {}, soloRec: false, hist: new Map(), tHist: 0,
 };
 }
 function pintar(cont) {
@@ -3440,6 +3452,7 @@ c.innerHTML = `
   ${encabezado({ icono: 'tabla', titulo: 'Tabla del plan', acciones: `<button type="button" class="plan-btn" id="plan-b-act">Actualizar</button>
       <button type="button" class="plan-btn" id="plan-b-exp">Exportar a Excel</button>
       <button type="button" class="plan-btn" id="plan-b-tab" hidden>Exportar para el tablero</button>
+      <button type="button" class="plan-btn" id="plan-b-histo" aria-pressed="false" hidden>Histórico de cambios</button>
       <button type="button" class="plan-btn" id="plan-b-pc" aria-pressed="false">Pantalla completa</button>` })}
   <div class="plan-filtros">
     <label class="plan-busca"><span class="plan-sr">Buscar en toda la tabla</span>
@@ -3468,17 +3481,19 @@ c.innerHTML = `
     <aside class="plan-lado" id="plan-lado" aria-label="Historial de cambios" hidden></aside>
   </div>
   <div class="plan-pie" id="plan-pie"></div>
+  <div class="plan-histo" id="plan-histo" hidden></div>
 </section>`;
 const d = S.dom = { raiz: c.querySelector('.plan-root'), caja: c.querySelector('#plan-caja'), cont: c.querySelector('#plan-cont'),
 chips: c.querySelector('#plan-chips'), cambios: c.querySelector('#plan-cambios'), revisar: c.querySelector('#plan-revisar'),
 det: c.querySelector('#plan-det'), err: c.querySelector('#plan-err'), lado: c.querySelector('#plan-lado'), pie: c.querySelector('#plan-pie'),
-bAct: c.querySelector('#plan-b-act'), bExp: c.querySelector('#plan-b-exp'), bTab: c.querySelector('#plan-b-tab'), bQuitar: c.querySelector('#plan-b-quitar'), bPC: c.querySelector('#plan-b-pc'),
+bAct: c.querySelector('#plan-b-act'), bExp: c.querySelector('#plan-b-exp'), bTab: c.querySelector('#plan-b-tab'), bHisto: c.querySelector('#plan-b-histo'), histo: c.querySelector('#plan-histo'), bQuitar: c.querySelector('#plan-b-quitar'), bPC: c.querySelector('#plan-b-pc'),
 vistas: c.querySelector('#plan-vistas'), bFicha: c.querySelector('#plan-b-ficha'), bAbajo: c.querySelector('#plan-b-abajo'),
 bEdit: c.querySelector('#plan-b-edit'), bHist: c.querySelector('#plan-b-hist'), bFiltro: c.querySelector('#plan-b-filtro'), busca: c.querySelector('#plan-busca') };
 d.bAct.onclick = () => actualizar(false);
 d.bExp.onclick = () => exportarXlsx(d.bExp);
 d.bTab.onclick = () => exportarTablero(d.bTab);
 d.bQuitar.onclick = quitarFiltros;
+d.bHisto.onclick = () => verHistorico(d.histo.hidden);
 d.bPC.onclick = () => (S.pc ? salirPC() : entrarPC());
 d.bEdit.onclick = () => { if (S.view.length) iniciarEdicion(S.act.r, S.act.c, null); };
 d.bFicha.onclick = () => (S.lado && S.lado.tipo === 'ficha' ? cerrarHistorial() : abrirFicha());
@@ -3526,6 +3541,7 @@ prepararColumnas();
 S.cargado = true;
 construirTabla();
 actualizarBarraCambios(); actualizarRevisar();
+S.dom.bHisto.hidden = rol === 'alcalde'; cargarRecientes();
 if (typeof top140Aviso === 'function') top140Aviso(S.cont, actualizar);
 if (cambiadas.length) aviso(`${cambiadas.length === 1 ? 'Una fila con cambio pendiente cambió' : cambiadas.length + ' filas con cambio pendiente cambiaron'} en el servidor (${cambiadas.slice(0, 3).join(', ')}${cambiadas.length > 3 ? '…' : ''}). Revise antes de guardar: si otra persona tocó la misma celda, saldrá como conflicto.`, 'info');
 else if (!silencioso && !primera) aviso('Tabla actualizada.', 'ok');
@@ -3642,6 +3658,7 @@ const claveValor = (row, col) => (vacio(row[col.clave]) ? '' : String(row[col.cl
 const etiquetaValor = (col, k) => (k === '' ? '(vacío)' : (col.tipo === 'dinero' || col.tipo === 'numero') && isFinite(Number(k)) ? texto(col, Number(k)) : k);
 function filtroActivo(clave) { const f = S.filtros[clave]; return !!(f && ((f.vals && f.vals.size >= 0 && f.vals !== null) || f.texto)); }
 function pasaFiltros(row, excluir) {
+if (S.soloRec && !S.recientes[row.dane_sede]) return false;
 if (S.senal && !Object.values(senales(row)).some(x => x.t === S.senal)) return false;
 for (const col of S.tcols) {
 if (col.clave === excluir) continue;
@@ -3687,10 +3704,11 @@ S.sel = null; S.rango = [0, -1]; pintarFilas(true);
 actualizarContador(); actualizarDetalle();
 }
 function quitarFiltros() {
-S.filtros = {}; S.senal = ''; S.busca = ''; if (S.dom.busca) S.dom.busca.value = ''; recalcular();
+S.filtros = {}; S.senal = ''; S.soloRec = false; S.busca = ''; if (S.dom.busca) S.dom.busca.value = ''; recalcular();
 }
 function descripcionFiltros() {
 const partes = [];
+if (S.soloRec) partes.push({ clave: null, tipo: 'rec', t: `Cambiaron en ${DIAS_RECIENTES} días` });
 if (S.senal) partes.push({ clave: null, tipo: 'senal', t: SENALES[S.senal] });
 S.tcols.forEach(c => {
 const f = S.filtros[c.clave]; if (!f) return;
@@ -3706,7 +3724,7 @@ d.cont.textContent = p.length ? `${n.toLocaleString('es-CO')} de ${m.toLocaleStr
 d.chips.innerHTML = p.map((x, i) => `<button type="button" class="plan-chip" data-q="${i}" aria-label="Quitar filtro: ${h(x.t)}">${h(x.t)} <span aria-hidden="true">×</span></button>`).join('');
 d.chips.querySelectorAll('[data-q]').forEach(b => b.onclick = () => {
 const x = p[+b.dataset.q];
-if (x.tipo === 'senal') S.senal = ''; else if (x.tipo === 'busca') { S.busca = ''; d.busca.value = ''; } else if (x.tipo === 'texto') { delete S.filtros[x.clave].texto; limpiarFiltro(x.clave); } else { S.filtros[x.clave].vals = null; limpiarFiltro(x.clave); }
+if (x.tipo === 'rec') S.soloRec = false; else if (x.tipo === 'senal') S.senal = ''; else if (x.tipo === 'busca') { S.busca = ''; d.busca.value = ''; } else if (x.tipo === 'texto') { delete S.filtros[x.clave].texto; limpiarFiltro(x.clave); } else { S.filtros[x.clave].vals = null; limpiarFiltro(x.clave); }
 recalcular();
 });
 d.bQuitar.disabled = !p.length; pintarVistas();
@@ -3720,7 +3738,7 @@ const ayuda = S.hayEditables
 S.dom.pie.innerHTML = `<span class="plan-universo">${h(S.universo)}${h(gen)}</span><span class="plan-ayuda">${ayuda}</span>`;
 }
 function htmlFila(i) {
-const row = S.view[i], dane = String(row.dane_sede), v = S.vcols, sn = senalesVista(row);
+const row = S.view[i], dane = String(row.dane_sede), v = S.vcols, sn = senalesVista(row), rec = S.recientes[dane] || {};
 const conCambio = v.some(col => S.pend.has(clavePend(dane, col.clave)));
 let s = `<div class="plan-f${i % 2 ? ' par' : ''}${conCambio ? ' plan-f-cambio' : ''}" role="row" aria-rowindex="${i + 3}" data-r="${i}" style="top:${i * S.rh}px">`;
 for (let c = 0; c < v.length; c++) {
@@ -3731,10 +3749,12 @@ if (c < S.nFijas) cls += ' plan-fz plan-fz' + c;
 if (!col.editable) cls += ' plan-bloq';
 if (p) cls += ' plan-pend';
 if (m) cls += ' plan-' + m.tipo;
+const rc = !p && rec[col.clave]; if (rc) cls += ' plan-rec';
 const act = i === S.act.r && c === S.act.c;
 if (act) cls += ' act';
 const se = sn[col.clave]; if (se && se.t === 'ojo') cls += ' plan-ojo';
 let tit = m ? m.texto : p ? `Cambio sin guardar. Valor guardado: ${p.anterior === '' || p.anterior == null ? '(vacío)' : texto(col, p.anterior)}` : se ? se.m : !col.editable ? col.msg : '';
+if (rc) tit = `Cambió ${hcCuando(rc[0])}, por ${rc[1]}.${tit ? ' ' + tit : ''}`;
 s += `<div role="gridcell" id="plan-c-${i}-${c}" class="${cls}" data-c="${c}" aria-colindex="${c + 1}"${act ? ' aria-selected="true"' : ''}${col.editable ? '' : ' aria-readonly="true"'}${tit ? ` title="${h(tit)}"` : ''} style="width:var(--w${c})">${contenidoCelda(col, val, se, row)}</div>`;
 }
 return s + '</div>';
@@ -3791,6 +3811,8 @@ if (varias()) { d.det.innerHTML = resumenBloque(); d.bEdit.disabled = true; retu
 const k = clavePend(String(row.dane_sede), col.clave), m = S.marcas.get(k), p = S.pend.get(k), v = efectivo(row, col);
 let t = `<b>${h(row.sede || row.dane_sede)}</b> · ${h(col.titulo)}: <span class="plan-det-v">${h(texto(col, v)) || '<i>(vacío)</i>'}</span>`;
 if (!col.editable) t += ` <span class="plan-det-bl">${IC.candado} ${h(col.msg)}</span>`;
+const rc = !p && (S.recientes[row.dane_sede] || {})[col.clave];
+if (rc) t += ` <span class="plan-det-rec">Cambió ${h(hcCuando(rc[0]))}, por ${h(rc[1])}</span>`;
 if (p) t += ' <span class="plan-det-pend">Cambio sin guardar</span>';
 if (m) t += ` <span class="plan-det-mal">${h(m.texto)}</span>`;
 const sn = senalesVista(row)[col.clave]; if (sn) t += ` <span class="plan-det-sn">${h(sn.m)}</span>`;
@@ -4070,7 +4092,7 @@ else if (x) S.marcas.set(p.key, { tipo: 'rech', texto: x.motivo || 'El servidor 
 else { S.pend.delete(p.key); S.marcas.delete(p.key); }
 });
 S.dom.err.textContent = ''; S.deshacer = []; S.rehacer = []; S.hist = new Map();
-recalcular(); actualizarBarraCambios(); actualizarRevisar();
+recalcular(); actualizarBarraCambios(); actualizarRevisar(); cargarRecientes();
 const ap = r.aplicados != null ? r.aplicados : lista.length - conf.size - rech.size;
 if (ap) aviso(ap === 1 ? 'Se guardó 1 cambio.' : `Se guardaron ${ap} cambios.`, 'ok');
 if (conf.size) aviso(`${conf.size} ${conf.size === 1 ? 'celda tuvo' : 'celdas tuvieron'} un conflicto: otra persona cambió ${conf.size === 1 ? 'ese dato' : 'esos datos'} mientras usted editaba. No se sobrescribió nada; revise el panel «Para revisar», debajo de la barra de cambios.`, 'error');
@@ -4157,6 +4179,21 @@ cerrarMenu(); recalcular();
 el.querySelector('[data-a="ok"]').onclick = aplicar;
 el.querySelector('[data-a="quitar"]').onclick = () => { delete S.filtros[col.clave]; cerrarMenu(); recalcular(); };
 (el.querySelector('#plan-m-texto')).focus();
+}
+function verHistorico(si) {
+const d = S.dom; if (S.ed && !terminarEdicion(true)) cancelarEdicion();
+d.histo.hidden = !si; d.raiz.classList.toggle('plan-ve-histo', si);
+d.bHisto.setAttribute('aria-pressed', String(si)); d.bHisto.textContent = si ? 'Volver a la tabla' : 'Histórico de cambios';
+if (si) pintarHistorico(d.histo, { alIrASede: (dane, col) => { verHistorico(false); if (!S.view.some(x => String(x.dane_sede) === dane)) quitarFiltros(); irCelda(dane, col); } });
+else { d.histo.innerHTML = ''; if (d.grid) { S.rango = [0, -1]; pintarFilas(true); } }
+window.scrollTo(0, 0);
+}
+async function cargarRecientes() {
+if (rol === 'alcalde') return;
+const miS = S; let r = null;
+try { r = await backend('cambiosPlan', { token: token(), marcas: DIAS_RECIENTES }); } catch (e) { return; }
+if (S !== miS || !r || !r.ok || !S.dom.grid || S.ed) return;
+S.recientes = r.marcas || {}; if (S.soloRec) recalcular(); else { pintarFilas(true); pintarVistas(); actualizarDetalle(); }
 }
 async function abrirHistorial(r, c, fila) {
 const row = S.view[r], col = S.vcols[c]; if (!row || !col) return;
@@ -4266,10 +4303,10 @@ const foco = d.contains(document.activeElement) ? document.activeElement.dataset
 S.rows.forEach(r => { const a = Object.values(senales(r)); Object.keys(n).forEach(t => { if (a.some(s => s.t === t)) n[t]++; }); });
 const b = (k, t, p, extra) => `<button type="button" class="plan-btn plan-btn-mini${extra || ''}" data-k="${k}"${p == null ? ' aria-haspopup="dialog"' : ` aria-pressed="${p}"`}>${t}</button>`;
 d.innerHTML = `<div class="plan-vs" role="group" aria-label="Columnas que se muestran">${VISTAS.filter(v => v.id === 'gob' ? colT('x_estado_final') : !v.cols || colsVista(v).length).map(v => b('v:' + v.id, v.t, S.vista === v.id)).join('')}</div>
-      <div class="plan-vs" role="group" aria-label="Señales y filtros">${colT('clasificacion_atencion') ? b('t', `Top 140 (${S.rows.filter(r => r.clasificacion_atencion === PLAN_T140).length})`, t140Puesto(), ' plan-t140-b') : ''}${Object.keys(n).filter(t => n[t] || S.senal === t).map(t => b('s:' + t, `${SENALES[t]} (${n[t]})`, S.senal === t, ' plan-sn-' + t)).join('')}${b('g', 'Filtros guardados', null)}</div>`;
+      <div class="plan-vs" role="group" aria-label="Señales y filtros">${colT('clasificacion_atencion') ? b('t', `Top 140 (${S.rows.filter(r => r.clasificacion_atencion === PLAN_T140).length})`, t140Puesto(), ' plan-t140-b') : ''}${Object.keys(S.recientes).length || S.soloRec ? b('r', `Cambiaron en ${DIAS_RECIENTES} días (${S.rows.filter(r => S.recientes[r.dane_sede]).length})`, S.soloRec, ' plan-rec-b') : ''}${Object.keys(n).filter(t => n[t] || S.senal === t).map(t => b('s:' + t, `${SENALES[t]} (${n[t]})`, S.senal === t, ' plan-sn-' + t)).join('')}${b('g', 'Filtros guardados', null)}</div>`;
 d.scrollLeft = x;
 d.querySelectorAll('[data-k]').forEach(e => { e.onclick = () => { const [q, id] = e.dataset.k.split(':');
-if (q === 'v') cambiarVista(id); else if (q === 't') alternarT140(); else if (q === 's') { S.senal = S.senal === id ? '' : id; recalcular(); } else abrirGuardados(e); }; });
+if (q === 'v') cambiarVista(id); else if (q === 't') alternarT140(); else if (q === 'r') { S.soloRec = !S.soloRec; recalcular(); } else if (q === 's') { S.senal = S.senal === id ? '' : id; recalcular(); } else abrirGuardados(e); }; });
 if (foco) { const e = d.querySelector(`[data-k="${foco}"]`); if (e) e.focus({ preventScroll: true }); }
 }
 const claveGuardados = () => { const u = typeof sesion !== 'undefined' && sesion || {}; return 'plan-filtros:' + (u.usuario || u.correo || u.email || u.nombre || u.rol || ''); };
@@ -4585,11 +4622,27 @@ aviso(`Se exportó la hoja «${r.hoja}» con ${r.filas.length} sedes. No lleva n
 } catch (e) { aviso('No se pudo preparar el archivo: ' + ((e && e.message) || e), 'error'); }
 finally { fin(); }
 }
-return { pintar, hayCambios, salirPC: () => { if (S) salirPC(); else document.body.classList.remove('plan-pc'); }, _estado: () => S };
+function libroSimple(nombre, hoja, enc, filas, anchos) {
+const X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', ns = 'http://schemas.openxmlformats.org/', rel = ns + 'officeDocument/2006/relationships', ct = 'application/vnd.openxmlformats-officedocument.spreadsheetml.', fin = refCol(enc.length - 1);
+const fila = (f, n, e) => `<row r="${n}">${f.map((v, i) => celdaTx(refCol(i) + n, v, e)).join('')}</row>`;
+const blob = zipStore([
+{ nombre: '[Content_Types].xml', texto: `${X}<Types xmlns="${ns}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${ct}sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${ct}worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${ct}styles+xml"/></Types>` },
+{ nombre: '_rels/.rels', texto: `${X}<Relationships xmlns="${ns}package/2006/relationships"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>` },
+{ nombre: 'xl/workbook.xml', texto: `${X}<workbook xmlns="${ns}spreadsheetml/2006/main" xmlns:r="${rel}"><sheets><sheet name="${xe(hoja)}" sheetId="1" r:id="rId1"/></sheets></workbook>` },
+{ nombre: 'xl/_rels/workbook.xml.rels', texto: `${X}<Relationships xmlns="${ns}package/2006/relationships"><Relationship Id="rId1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${rel}/styles" Target="styles.xml"/></Relationships>` },
+{ nombre: 'xl/styles.xml', texto: `${X}<styleSheet xmlns="${ns}spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1E6B45"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs></styleSheet>` },
+{ nombre: 'xl/worksheets/sheet1.xml', texto: `${X}<worksheet xmlns="${ns}spreadsheetml/2006/main"><dimension ref="A1:${fin}${filas.length + 1}"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${anchos.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${fila(enc, 1, 1)}${filas.map((f, i) => fila(f, i + 2)).join('')}</sheetData><autoFilter ref="A1:${fin}${filas.length + 1}"/></worksheet>` }
+]);
+const url = URL.createObjectURL(blob), a = document.createElement('a');
+a.href = url; a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+return blob;
+}
+return { pintar, hayCambios, libroSimple, salirPC: () => { if (S) salirPC(); else document.body.classList.remove('plan-pc'); }, _estado: () => S };
 })();
 function pintarPlan(contenedor) { planModulo.pintar(contenedor); }
 function planHayCambios() { return planModulo.hayCambios(); }
 function planSalirPantallaCompleta() { planModulo.salirPC(); }
+function planLibroSimple(...a) { return planModulo.libroSimple(...a); }
 ;
 (function(){
 const VER = (() => { const s = document.currentScript, m = s && /[?&]v=([^&]+)/.exec(s.src); return m ? m[1] : ''; })();
@@ -6069,225 +6122,303 @@ window.addEventListener('hashchange', revisarHash);
 setTimeout(revisarHash, 0);
 })();
 ;
-const BIT_CAT = {
-INGRESOS: { n: 'Ingresos y claves', i: 'clave', c: '#1F5F8B' },
-PLAN: { n: 'Plan y presupuestos', i: 'tabla', c: '#1E6B45' },
-CORTES: { n: 'Cortes y certificados', i: 'corte', c: '#8A5A00' },
-AUTORIZACIONES: { n: 'Autorizaciones de sedes', i: 'sello', c: '#6B3F8F' },
-DONANTES: { n: 'Donantes', i: 'donante', c: '#B4531A' },
-USUARIOS: { n: 'Usuarios y lotes', i: 'usuarios', c: '#3B4842' },
-DESCARGAS: { n: 'Descargas', i: 'descargar', c: '#165537' },
-CORREOS: { n: 'Correos', i: 'documento', c: '#9B2C6B' }
-};
-const BIT_CLAVE = { n: 'Elementos', archivo: 'Archivo', decision: 'Decisión', estado: 'Estado del correo', tipo: 'Tipo', texto: 'Texto' };
-const BIT_PERIODOS = [['hoy', 'Hoy'], ['7', '7 días'], ['30', '30 días'], ['todo', 'Todo'], ['rango', 'Otro periodo']];
-const BIT = { f: { p: '30', d: '', h: '', cat: '', res: '', pers: '', txt: '' }, ver: null, filas: [], total: 0, sig: null, r: null,
-cont: null, montado: false, cargando: false, seq: 0, reloj: 0 };
-const bitFmt = n => new Intl.NumberFormat('es-CO').format(Number(n) || 0);
-const bitHoy = () => new Date(Date.now() - 5 * 36e5).toISOString().slice(0, 10);
-const bitSuma = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
-const bitDiaLargo = d => new Intl.DateTimeFormat('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'));
-const bitDiaCorto = d => new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'));
-const bitHora = f => String(f).slice(11, 16);
-const bitMeta = c => BIT_CAT[c] || BIT_CAT.CORREOS;
-const bitQ = (s, c) => (c || bitRaiz()).querySelector(s);
-const bitQQ = (s, c) => [...(c || bitRaiz()).querySelectorAll(s)];
-const bitRaiz = () => BIT.cont;
-function bitRango() {
-const f = BIT.f, h = bitHoy();
-if (f.p === 'hoy') return [h, h];
-if (f.p === '7') return [bitSuma(h, -6), h];
-if (f.p === '30') return [bitSuma(h, -29), h];
-if (f.p === 'rango') return [f.d, f.h];
-return ['', ''];
+const HC_TIPOS = { SED: 'Secretaría', ALCALDIA: 'Alcaldías', AUTO: 'Automáticos', CARGA: 'Cargas de datos' };
+const HC_ORIGEN = { AUTORIZACION: 'desde Autorizar', SOLICITUD_TOP140: 'por una solicitud del Top 140', CORTE2: 'en el corte 2', CORTE2_RECTOR: 'en el corte 2' };
+const HC_ROL = { ADMINISTRADOR: 'Administrador', VERIFICADOR: 'Verificador', CONSULTA: 'Consulta', RESPONSABLE_SEDE: 'Alcaldía', SISTEMA: 'Sistema' };
+const HC_PERIODOS = [['hoy', 'Hoy'], ['7', '7 días'], ['30', '30 días'], ['todo', 'Todo'], ['rango', 'Fechas']];
+const hcN = n => new Intl.NumberFormat('es-CO').format(Number(n) || 0);
+const hcCuenta = (n, uno, varios) => `${hcN(n)} ${n === 1 ? uno : varios}`;
+const hcHoy = () => new Date(Date.now() - 5 * 36e5).toISOString().slice(0, 10);
+const hcSuma = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+const hcDia = d => { const t = new Intl.DateTimeFormat('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'));
+return d === hcHoy() ? 'Hoy, ' + t : d === hcSuma(hcHoy(), -1) ? 'Ayer, ' + t : t[0].toUpperCase() + t.slice(1); };
+const hcHora = f => { const H = +String(f).slice(11, 13); return isNaN(H) || String(f).length < 16 ? '' : `${H % 12 || 12}:${String(f).slice(14, 16)} ${H < 12 ? 'a. m.' : 'p. m.'}`; };
+const hcCuando = f => { const d = f.slice(0, 10); return `${d === hcHoy() ? 'hoy' : d === hcSuma(hcHoy(), -1) ? 'ayer' : 'el ' + hcDia(d).toLowerCase()}, ${hcHora(f)}`; };
+const hcRango = p => { const h = hcHoy(); return p.p === 'hoy' ? [h, h] : p.p === '7' ? [hcSuma(h, -6), h] : p.p === '30' ? [hcSuma(h, -29), h] : p.p === 'rango' ? [p.d, p.h] : ['', '']; };
+const hcTitulo = (cols, k) => (k === 'rec_tiene_intervencion' ? '¿Tiene o tendrá intervención?' : (cols[k] || [k])[0]);
+function hcValor(cols, k, v) {
+if (v === '' || v == null) return '<i>(vacío)</i>';
+if ((cols[k] || [])[1] === 'dinero' && isFinite(Number(v))) return '$' + hcN(Math.round(Number(v)));
+return esc(String(v));
 }
+function hcSede(s, cols, irA) {
+const nom = esc(s.sede || 'Sede ' + s.dane_sede);
+return `<div class="hc-s"><div class="hc-s-n">${irA ? `<button type="button" class="hc-ir" data-ir="${esc(s.dane_sede)}|${esc(s.cambios[0] ? s.cambios[0][0] : '')}" title="Ver esta sede en la tabla">${nom}</button>` : `<b>${nom}</b>`}<span>${esc([s.municipio, 'DANE ' + s.dane_sede].filter(Boolean).join(' · '))}</span></div>
+      <ul class="hc-cs">${s.cambios.map(([k, a, d]) => `<li><span class="hc-col">${esc(hcTitulo(cols, k))}</span><span class="hc-v"><span class="hc-a"><span class="hc-sr">Antes: </span>${hcValor(cols, k, a)}</span><span class="hc-fl" aria-hidden="true">→</span><span class="hc-d"><span class="hc-sr">Ahora: </span>${hcValor(cols, k, d)}</span></span></li>`).join('')}</ul></div>`;
+}
+function hcCuerpo(g, cols, irA) {
+const faltan = g.n_sedes - g.sedes.length, lista = g.sedes.map(s => hcSede(s, cols, irA)).join('')
++ (faltan > 0 ? `<button type="button" class="hc-btn" data-lote="${esc(g.lote)}|${esc(g.tipo)}">Ver las ${hcN(g.n_sedes)} sedes</button>` : '');
+if (g.n_sedes <= 3) return lista;
+const cs = Object.keys(g.columnas).sort((a, b) => g.columnas[b] - g.columnas[a]);
+return `<details class="hc-mas"><summary>Ver las sedes · ${esc(cs.slice(0, 3).map(k => hcTitulo(cols, k)).join(', '))}${cs.length > 3 ? ` y ${cs.length - 3} más` : ''}</summary>${lista}</details>`;
+}
+function hcGuardado(g, cols, irA) {
+const quien = g.nombre || g.usuario || 'Sin identificar', de = g.tipo === 'AUTO' ? 'Automático' : g.tipo === 'CARGA' ? 'Carga de datos' : HC_ROL[g.rol] || g.rol;
+const auto = g.tipo === 'AUTO' && g.rol !== 'SISTEMA';
+return `<article class="hc-g hc-${esc(g.tipo)}"><time datetime="${esc(g.fecha)}" title="${esc(g.fecha.replace('T', ' '))}">${hcHora(g.fecha)}</time>
+      <div class="hc-g-c"><header><b>${auto ? 'Regla automática' : esc(quien)}</b><span class="hc-t">${esc(de || '')}</span>
+        <span class="hc-q">${auto ? `por la respuesta de ${esc(quien)} · ` : ''}${hcCuenta(g.n_cambios, 'cambio', 'cambios')} en ${hcCuenta(g.n_sedes, 'sede', 'sedes')}${HC_ORIGEN[g.origen] ? ' ' + HC_ORIGEN[g.origen] : ''}</span></header>
+      <div class="hc-cu">${hcCuerpo(g, cols, irA)}</div></div></article>`;
+}
+function pintarHistorico(cont, op) {
+if (!cont) return;
+op = op || {};
+const F = { p: '7', d: '', h: '', tipo: '', col: '', per: op.persona || '', txt: '' };
+let r = null, gs = [], seq = 0, reloj = 0, cols = {};
+const $ = s => cont.querySelector(s);
+const cuerpo = extra => { const [d, h] = hcRango(F); return Object.assign({ token: sesion.token, desde: d, hasta: h, tipo: F.tipo, columna: F.col, persona: F.per, texto: F.txt }, extra || {}); };
+cont.innerHTML = `<div class="hc">
+      <form class="hc-f" role="search" aria-label="Filtros del histórico" autocomplete="off">
+        <div class="hc-seg" role="group" aria-label="Periodo">${HC_PERIODOS.map(([k, t]) => `<button type="button" data-p="${k}">${t}</button>`).join('')}</div>
+        <label class="hc-bus"><span class="hc-sr">Buscar en el histórico</span><input type="search" data-f="txt" placeholder="Buscar sede, municipio, persona o valor"></label>
+        <label><span class="hc-sr">Columna</span><select data-f="col"></select></label>
+        <label><span class="hc-sr">Persona</span><select data-f="per"></select></label>
+        <button type="button" class="hc-btn" data-excel>${ic('descargar')}Descargar en Excel</button>
+        <div class="hc-fechas" hidden><label>Desde <input type="date" data-f="d"></label><label>Hasta <input type="date" data-f="h"></label></div>
+      </form>
+      <div class="hc-b"><div class="hc-chips" role="group" aria-label="Quién hizo el cambio"></div><p class="hc-res" role="status"></p><button type="button" class="hc-btn hc-min" data-limpiar hidden>Quitar filtros</button></div>
+      <div class="hc-l"></div><div class="hc-pie"><button type="button" class="hc-btn hc-pri" data-mas hidden>Ver más antiguos</button></div></div>`;
+async function cargar(mas) {
+const n = ++seq, L = $('.hc-l');
+if (!mas) L.innerHTML = '<p class="hc-aviso" role="status">Cargando los cambios…</p>'; else $('[data-mas]').disabled = true;
+let x; try { x = await backend('cambiosPlan', cuerpo({ offset: mas ? gs.length : 0 })); } catch (e) { x = { ok: false, error: 'No hay conexión con el servidor.' }; }
+if (n !== seq || !cont.isConnected) return;
+$('[data-mas]').disabled = false;
+if (!x || !x.ok) {
+const m = (x && x.error) || 'No se pudo leer el histórico.';
+if (mas) avisar(m, 'error'); else L.innerHTML = `<div class="hc-aviso" role="alert"><b>No se pudo cargar el histórico.</b> ${esc(m)} <button type="button" class="hc-btn" data-otra>Intentar de nuevo</button></div>`;
+return;
+}
+r = x; cols = x.columnas; gs = mas ? gs.concat(x.guardados) : x.guardados; pintar();
+}
+function pintar() {
+cont.querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === F.p)));
+$('.hc-fechas').hidden = F.p !== 'rango';
+const lista = (o, val, todos, nom) => `<option value="">${todos}</option>` + Object.keys(o).concat(val && !(val in o) ? [val] : []).map(k => [nom(k), k]).sort((a, b) => a[0].localeCompare(b[0], 'es')).map(([t, k]) => `<option value="${esc(k)}"${k === val ? ' selected' : ''}>${esc(t)} (${hcN(o[k] || 0)})</option>`).join('');
+$('[data-f="col"]').innerHTML = lista(r.por_columna, F.col, 'Todas las columnas', k => hcTitulo(cols, k));
+$('[data-f="per"]').innerHTML = lista(r.por_persona, F.per, 'Todas las personas', k => k || 'Sin identificar');
+const T = r.por_tipo, suma = Object.values(T).reduce((a, b) => a + b, 0);
+$('.hc-chips').innerHTML = [['', 'Todos', suma]].concat(Object.keys(HC_TIPOS).filter(k => T[k] || F.tipo === k).map(k => [k, HC_TIPOS[k], T[k]]))
+.map(([k, t, n]) => `<button type="button" class="hc-chip${k ? ' hc-' + k : ''}" data-tipo="${k}" aria-pressed="${F.tipo === k}">${t} <b>${hcN(n)}</b></button>`).join('');
+$('.hc-res').textContent = r.total ? `${hcCuenta(r.total, 'cambio', 'cambios')} en ${hcCuenta(r.n_sedes, 'sede', 'sedes')}` : '';
+$('[data-limpiar]').hidden = !(F.p !== '7' || F.tipo || F.col || F.per || F.txt);
+$('[data-excel]').disabled = !r.total; $('[data-mas]').hidden = r.siguiente == null;
+if (!gs.length) {
+$('.hc-l').innerHTML = `<div class="hc-aviso"><b>No hay cambios con estos filtros.</b>${r.primero ? ` El primer cambio guardado es del ${esc(hcDia(r.primero.slice(0, 10)).toLowerCase())}.` : ''}${F.p !== 'todo' ? ' <button type="button" class="hc-btn" data-p="todo">Ver todo el histórico</button>' : ''}</div>`;
+return;
+}
+let dia = '', s = '';
+gs.forEach(g => { const d = g.fecha.slice(0, 10); if (d !== dia) { s += `${dia ? '</section>' : ''}<section class="hc-dia"><h3>${esc(hcDia(d))}</h3>`; dia = d; } s += hcGuardado(g, cols, !!op.alIrASede); });
+$('.hc-l').innerHTML = s + '</section>';
+}
+const pronto = ms => { clearTimeout(reloj); reloj = setTimeout(() => cargar(false), ms || 0); };
+cont.onclick = e => {
+const b = e.target.closest('button'); if (!b) return; const D = b.dataset;
+if (D.p) { F.p = D.p; if (F.p === 'rango' && !F.d) { F.h = hcHoy(); F.d = hcSuma(F.h, -29); $('[data-f="d"]').value = F.d; $('[data-f="h"]').value = F.h; } pronto(); }
+else if (D.tipo != null) { F.tipo = D.tipo; pronto(); }
+else if ('mas' in D) cargar(true);
+else if ('otra' in D) cargar(false);
+else if ('limpiar' in D) { Object.assign(F, { p: '7', d: '', h: '', tipo: '', col: '', per: '', txt: '' }); $('[data-f="txt"]').value = ''; pronto(); }
+else if ('excel' in D) excel(b);
+else if (D.lote) hcLote(b, cols, !!op.alIrASede);
+else if (D.ir && op.alIrASede) { const [dane, col] = D.ir.split('|'); op.alIrASede(dane, col); }
+};
+cont.querySelector('form').onsubmit = e => e.preventDefault();
+cont.oninput = e => { if (e.target.dataset.f === 'txt') { F.txt = e.target.value.trim(); pronto(350); } };
+cont.onchange = e => { const k = e.target.dataset.f; if (k && k !== 'txt') { F[k] = e.target.value; pronto(); } };
+async function excel(b) {
+const t = b.innerHTML; b.disabled = true; b.textContent = 'Preparando…';
+let x; try { x = await backend('cambiosPlan', cuerpo({ exportar: true })); } catch (e) { x = { ok: false, error: 'No hay conexión con el servidor.' }; }
+b.innerHTML = t; b.disabled = false;
+if (!x || !x.ok) { avisar((x && x.error) || 'No se pudo descargar.', 'error'); return; }
+planLibroSimple(`historico_tabla_del_plan_${hcHoy()}.xlsx`, 'Histórico', ['Fecha', 'Hora', 'Municipio', 'Institución educativa', 'Sede', 'Código DANE de la sede', 'Columna', 'Antes', 'Después', 'Quién', 'Rol', 'Tipo de cambio'],
+x.filas.map(f => f.map((v, i) => (i === 10 ? HC_ROL[v] || v : i === 11 ? HC_TIPOS[v] || v : v))), [12, 10, 16, 34, 34, 18, 30, 40, 40, 30, 16, 16]);
+avisar(`Se descargaron ${hcCuenta(x.filas.length, 'cambio', 'cambios')}${x.truncado ? ` de ${hcN(x.total)}: acote las fechas para tener los demás` : ''}. La descarga quedó anotada en la bitácora.`, x.truncado ? 'info' : 'ok');
+}
+cargar(false);
+}
+async function hcLote(b, cols, irA) {
+const [lote, tipo] = [b.dataset.lote.slice(0, b.dataset.lote.lastIndexOf('|')), b.dataset.lote.slice(b.dataset.lote.lastIndexOf('|') + 1)], caja = b.parentElement;
+b.disabled = true; b.textContent = 'Cargando…';
+let x; try { x = await backend('cambiosPlan', { token: sesion.token, lote, tipo }); } catch (e) { x = null; }
+if (!x || !x.ok || !x.guardados[0]) { b.disabled = false; b.textContent = 'Intentar de nuevo'; avisar((x && x.error) || 'No se pudo cargar.', 'error'); return; }
+caja.querySelectorAll(':scope > .hc-s').forEach(e => e.remove()); b.remove();
+caja.insertAdjacentHTML('beforeend', x.guardados[0].sedes.map(s => hcSede(s, cols, irA)).join(''));
+}
+;
+const BIT_CAT = {
+INGRESOS: { n: 'Ingresos y claves', i: 'clave' }, PLAN: { n: 'Plan y presupuestos', i: 'tabla' }, CORTES: { n: 'Cortes y certificados', i: 'corte' },
+AUTORIZACIONES: { n: 'Autorizaciones de sedes', i: 'sello' }, DONANTES: { n: 'Donantes', i: 'donante' }, USUARIOS: { n: 'Usuarios y lotes', i: 'usuarios' },
+DESCARGAS: { n: 'Descargas', i: 'descargar' }, CORREOS: { n: 'Correos', i: 'documento' }
+};
+const BIT_CLAVE = { archivo: 'Archivo', decision: 'Decisión', estado: 'Estado del correo', tipo: 'Tipo', texto: 'Detalle' };
+const BIT_VISITA_MIN = 30;
+const BIT_CELDAS = new Set(['guardarCambiosPlan', 'guardarConfirmaciones', 'guardarCorte2', 'decidirAutorizacion', 'decidirTop140', 'guardarAfectacion2']);
+const bitCeldas = x => x.resultado !== 'ERROR' && BIT_CELDAS.has(x.accion);
+const BIT = { f: { p: '7', d: '', h: '', cat: '', res: '', pers: '', txt: '' }, ver: null, vista: 'visitas', filas: [], total: 0, sig: null, r: null, cont: null, seq: 0, reloj: 0 };
+const bitMeta = c => BIT_CAT[c] || BIT_CAT.CORREOS;
+const bitQ = s => BIT.cont.querySelector(s);
+const bitDiaCorto = d => new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'));
+const bitNombre = x => (x.usuario === 'SISTEMA' ? 'Sistema' : x.nombre || x.usuario || 'Sin identificar');
+const bitRol = x => (x.usuario === 'SISTEMA' ? 'Automático' : x.rol === 'RESPONSABLE_SEDE' ? 'Alcaldía' + (x.municipio ? ' de ' + x.municipio : '') : HC_ROL[x.rol] || x.rol || '');
 function bitCuerpo(extra) {
-const [d, h] = bitRango(), f = BIT.f;
+const [d, h] = hcRango(BIT.f), f = BIT.f;
 return Object.assign({ token: sesion.token, desde: d, hasta: h, categoria: f.cat, resultado: f.res, usuario: f.pers, texto: f.txt,
 ver_desde: BIT.ver ? BIT.ver[0] : '', ver_hasta: BIT.ver ? BIT.ver[1] : '' }, extra || {});
 }
 async function bitCargar(mas) {
-if (BIT.cargando && mas) return;
-const n = ++BIT.seq; BIT.cargando = true;
-const lin = bitQ('#bit-linea'); lin.setAttribute('aria-busy', 'true');
-if (!mas) { lin.innerHTML = '<div class="bit-estado" role="status"><span class="bit-giro" aria-hidden="true"></span>Cargando la bitácora…</div>'; }
-let r;
-try { r = await backend('bitacora', bitCuerpo({ offset: mas ? BIT.filas.length : 0 })); } catch (e) { r = { ok: false, error: 'No hay conexión con el servidor.' }; }
-if (n !== BIT.seq) return;
-BIT.cargando = false; lin.removeAttribute('aria-busy');
+const n = ++BIT.seq, lin = bitQ('.bit-lista'), bm = bitQ('[data-mas]');
+if (mas) bm.disabled = true; else lin.innerHTML = '<p class="hc-aviso" role="status">Cargando la bitácora…</p>';
+let r; try { r = await backend('bitacora', bitCuerpo({ offset: mas ? BIT.filas.length : 0 })); } catch (e) { r = { ok: false, error: 'No hay conexión con el servidor.' }; }
+if (n !== BIT.seq || !BIT.cont.contains(lin)) return;
+bm.disabled = false;
 if (!r || !r.ok) {
 const msg = (r && r.error) || 'No se pudo leer la bitácora.';
-if (!mas) lin.innerHTML = `<div class="bit-estado bit-err" role="alert"><b>No se pudo cargar la bitácora.</b><p>${esc(msg)}</p><button type="button" class="bit-btn" data-reintentar>Intentar de nuevo</button></div>`;
-else avisar(msg, 'error');
+if (mas) avisar(msg, 'error'); else lin.innerHTML = `<div class="hc-aviso" role="alert"><b>No se pudo cargar la bitácora.</b> ${esc(msg)} <button type="button" class="hc-btn" data-otra>Intentar de nuevo</button></div>`;
 return;
 }
-BIT.r = r; BIT.sig = r.siguiente; BIT.total = r.total;
-BIT.filas = mas ? BIT.filas.concat(r.filas) : r.filas;
+BIT.r = r; BIT.sig = r.siguiente; BIT.total = r.total; BIT.filas = mas ? BIT.filas.concat(r.filas) : r.filas;
 bitPintar();
 }
-const bitRecargar = pronto => { clearTimeout(BIT.reloj); BIT.reloj = setTimeout(() => { BIT.ver = null; bitCargar(false); }, pronto ? 0 : 350); };
+const bitRecargar = (ms, dejaDia) => { clearTimeout(BIT.reloj); BIT.reloj = setTimeout(() => { if (!dejaDia) BIT.ver = null; bitCargar(false); }, ms || 0); };
 function bitMontar() {
-const per = BIT_PERIODOS.map(([k, t]) => `<button type="button" data-p="${k}" aria-pressed="false">${t}</button>`).join('');
-BIT.cont.innerHTML = encabezado({ icono: 'bitacora', titulo: 'Bitácora', sub: 'Quién hizo qué y cuándo en el sistema.',
-acciones: `<button type="button" class="bit-btn" id="bit-csv">${ic('descargar')}Descargar</button>` }) + `
-    <div class="bit">
-     <div class="bit-vidrio">
-      <div class="bit-kpi" id="bit-kpi" role="group" aria-label="Indicadores de la bitácora"></div>
-      <form class="bit-filtros" id="bit-filtros" role="search" aria-label="Filtros de la bitácora" autocomplete="off">
-       <div class="bit-per" role="group" aria-label="Periodo">${per}</div>
-       <div class="bit-rango" id="bit-rango" hidden><label>Desde<input type="date" id="bit-d"></label><label>Hasta<input type="date" id="bit-h"></label></div>
-       <label class="bit-c">Tipo de acción<select id="bit-cat"></select></label>
-       <label class="bit-c">Resultado<select id="bit-res"><option value="">Todos</option><option value="OK">Sin problema</option><option value="ERROR">Con error</option></select></label>
-       <label class="bit-c">Persona<input id="bit-pers" type="search" placeholder="Nombre, usuario o correo"></label>
-       <label class="bit-c bit-l">Buscar<input id="bit-txt" type="search" placeholder="Municipio, sede o texto"></label>
+BIT.cont.innerHTML = encabezado({ icono: 'bitacora', titulo: 'Bitácora', sub: 'Quién entró, qué hizo y a qué hora.',
+acciones: `<button type="button" class="hc-btn" data-excel>${ic('descargar')}Descargar en Excel</button>` }) + `
+    <div class="hc bit">
+      <form class="hc-f bit-f" role="search" aria-label="Filtros de la bitácora" autocomplete="off">
+        <div class="hc-seg" role="group" aria-label="Periodo">${HC_PERIODOS.map(([k, t]) => `<button type="button" data-p="${k}">${t}</button>`).join('')}</div>
+        <label class="hc-bus"><span class="hc-sr">Buscar en la bitácora</span><input type="search" data-f="txt" placeholder="Buscar sede, municipio, persona o acción"></label>
+        <label><span class="hc-sr">Persona</span><select data-f="pers"></select></label>
+        <label><span class="hc-sr">Tipo de acción</span><select data-f="cat"></select></label>
+        <div class="hc-fechas" hidden><label>Desde <input type="date" data-f="d"></label><label>Hasta <input type="date" data-f="h"></label></div>
       </form>
-     </div>
-     <section class="bit-panel" aria-labelledby="bit-h2">
-      <div class="bit-cab"><h2 id="bit-h2">Acciones por día</h2><span class="bit-sub" id="bit-sub"></span><span class="bit-esp"></span><button type="button" class="bit-btn" id="bit-limpiar" hidden>Quitar filtros</button></div>
-      <div class="bit-hist-c"><div class="bit-hist" id="bit-hist"></div></div>
-      <div class="bit-chips" id="bit-chips" role="group" aria-label="Tipos de acción"></div>
-     </section>
-     <section class="bit-panel" aria-labelledby="bit-h3">
-      <div class="bit-cab"><h2 id="bit-h3">Línea de tiempo</h2><span class="bit-sub" id="bit-tot" role="status"></span></div>
-      <div id="bit-linea"></div>
-      <div class="bit-mas"><button type="button" class="bit-btn bit-pri" id="bit-mas" hidden>Cargar más</button></div>
-     </section>
-     <div class="bit-tip" id="bit-tip" hidden></div>
-    </div>`;
-const F = BIT.f, c = BIT.cont;
-bitQ('#bit-filtros').addEventListener('submit', e => e.preventDefault());
-bitQQ('[data-p]').forEach(b => b.onclick = () => {
-F.p = b.dataset.p;
-if (F.p === 'rango' && !F.d) { F.h = bitHoy(); F.d = bitSuma(F.h, -29); bitQ('#bit-d').value = F.d; bitQ('#bit-h').value = F.h; }
-bitRecargar(true);
-});
-bitQ('#bit-d').onchange = e => { F.d = e.target.value; bitRecargar(true); };
-bitQ('#bit-h').onchange = e => { F.h = e.target.value; bitRecargar(true); };
-bitQ('#bit-cat').onchange = e => { F.cat = e.target.value; bitRecargar(true); };
-bitQ('#bit-res').onchange = e => { F.res = e.target.value; bitRecargar(true); };
-bitQ('#bit-pers').oninput = e => { F.pers = e.target.value.trim(); bitRecargar(); };
-bitQ('#bit-txt').oninput = e => { F.txt = e.target.value.trim(); bitRecargar(); };
-bitQ('#bit-limpiar').onclick = () => { Object.assign(F, { p: '30', d: '', h: '', cat: '', res: '', pers: '', txt: '' }); BIT.ver = null;
-['#bit-pers', '#bit-txt'].forEach(s => bitQ(s).value = ''); bitQ('#bit-res').value = ''; bitCargar(false); };
-bitQ('#bit-mas').onclick = () => bitCargar(true);
-bitQ('#bit-csv').onclick = bitCSV;
+      <section class="bit-res" aria-label="Resumen del periodo"><div class="bit-nums"></div><div class="bit-hist"></div></section>
+      <div class="bit-cols">
+        <section class="bit-izq" aria-label="Movimientos">
+          <div class="hc-b"><div class="hc-seg" role="group" aria-label="Forma de ver"><button type="button" data-vista="visitas">Por visita</button><button type="button" data-vista="una">Una por una</button></div>
+            <p class="hc-res" role="status"></p><button type="button" class="hc-btn hc-min" data-quitar-dia hidden></button><button type="button" class="hc-btn hc-min" data-limpiar hidden>Quitar filtros</button></div>
+          <div class="hc-l bit-lista"></div><div class="hc-pie"><button type="button" class="hc-btn hc-pri" data-mas hidden>Ver más antiguos</button></div>
+        </section>
+        <details class="bit-per"><summary>Personas</summary><div class="bit-per-l"></div></details>
+      </div></div>`;
+const F = BIT.f, c = BIT.cont, raiz = bitQ('.bit');
+bitQ('.bit-per').open = window.matchMedia('(min-width:1101px)').matches;
+bitQ('form').onsubmit = e => e.preventDefault();
+raiz.oninput = e => { if (e.target.dataset.f === 'txt') { F.txt = e.target.value.trim(); bitRecargar(350); } };
+raiz.onchange = e => { const k = e.target.dataset.f; if (k && k !== 'txt') { F[k] = e.target.value; bitRecargar(); } };
+raiz.addEventListener('toggle', e => { if (e.target.open && e.target.dataset.cerca) bitQueCambio(e.target); }, true);
 if (!c._bit) { c._bit = true; c.addEventListener('click', bitClic); }
-const h = bitQ('#bit-hist');
-h.addEventListener('mouseover', bitTip); h.addEventListener('focusin', bitTip);
-h.addEventListener('mouseout', () => { bitQ('#bit-tip').hidden = true; }); h.addEventListener('focusout', () => { bitQ('#bit-tip').hidden = true; });
-BIT.montado = true;
 }
 function bitClic(e) {
-if (e.target.closest('[data-reintentar]')) { bitCargar(false); return; }
-const k = e.target.closest('[data-kpi]'); if (k) { bitKpi(k.dataset.kpi); return; }
-const c = e.target.closest('[data-cat]');
-if (c) { BIT.f.cat = BIT.f.cat === c.dataset.cat ? '' : c.dataset.cat; bitRecargar(true); return; }
-const b = e.target.closest('[data-b]');
-if (b) { const [a, z] = b.dataset.b.split('|'); BIT.ver = BIT.ver && BIT.ver[0] === a && BIT.ver[1] === z ? null : [a, z]; bitCargar(false); return; }
-if (e.target.closest('[data-quitar]')) { BIT.ver = null; bitCargar(false); }
+const b = e.target.closest('button'); if (!b || !bitQ('.bit')) return; const D = b.dataset, F = BIT.f;
+if (D.p) { F.p = D.p; if (F.p === 'rango' && !F.d) { F.h = hcHoy(); F.d = hcSuma(F.h, -29); bitQ('[data-f="d"]').value = F.d; bitQ('[data-f="h"]').value = F.h; } bitRecargar(); }
+else if (D.vista) { BIT.vista = D.vista; bitPintar(); }
+else if (D.per != null) { F.pers = F.pers === D.per ? '' : D.per; bitRecargar(0, true); }
+else if (D.num) { const err = D.num === 'ERROR'; F.res = err && !F.res ? 'ERROR' : ''; F.cat = err || F.cat === D.num ? '' : D.num === 'todo' ? '' : D.num; bitRecargar(0, true); }
+else if (D.b) { const [a, z] = D.b.split('|'); BIT.ver = BIT.ver && BIT.ver[0] === a ? null : [a, z]; bitCargar(false); }
+else if ('quitarDia' in D) { BIT.ver = null; bitCargar(false); }
+else if ('limpiar' in D) { Object.assign(F, { p: '7', d: '', h: '', cat: '', res: '', pers: '', txt: '' }); bitQ('[data-f="txt"]').value = ''; bitRecargar(); }
+else if ('mas' in D) bitCargar(true);
+else if ('otra' in D) bitCargar(false);
+else if ('excel' in D) bitExcel(b);
+else if (D.lote) hcLote(b, BIT.cols || {}, false);
 }
-function bitKpi(k) {
-const F = BIT.f; Object.assign(F, { cat: '', res: '', pers: '', txt: '', p: '7' }); BIT.ver = null;
-if (k === 'hoy') F.p = 'hoy';
-if (k === 'ingresos') F.cat = 'INGRESOS';
-if (k === 'cambios') F.cat = 'PLAN,CORTES,AUTORIZACIONES,DONANTES,USUARIOS';
-if (k === 'descargas') F.cat = 'DESCARGAS';
-if (k === 'errores') F.res = 'ERROR';
-bitQ('#bit-pers').value = ''; bitQ('#bit-txt').value = ''; bitQ('#bit-res').value = F.res;
-bitCargar(false);
-}
+const BIT_CAMBIOS = 'PLAN,CORTES,AUTORIZACIONES,DONANTES,USUARIOS';
 function bitPintar() {
-const r = BIT.r, F = BIT.f, k = r.kpi;
-const kp = [['hoy', 'Acciones hoy', k.hoy, 'calendario', 'Sobre toda la bitácora'], ['7', 'Últimos 7 días', k.siete, 'historia', 'Todas las acciones'],
-['ingresos', 'Ingresos', k.ingresos, 'clave', 'Últimos 7 días'], ['cambios', 'Cambios hechos', k.cambios, 'lapiz', 'Plan, cortes, autorizaciones, donantes y usuarios · 7 días'],
-['descargas', 'Descargas', k.descargas, 'descargar', 'Archivos y bitácora · 7 días'], ['errores', 'Acciones con error', k.errores, 'alerta', 'Lo que no se pudo hacer · 7 días']];
-bitQ('#bit-kpi').innerHTML = kp.map(([id, l, n, i, s]) => `<button type="button" class="bit-k${id === 'errores' && n ? ' bit-alerta' : ''}" data-kpi="${id}"><span class="bit-k-i" aria-hidden="true">${ic(i)}</span><span class="bit-k-n">${bitFmt(n)}</span><span class="bit-k-l">${l}</span><span class="bit-k-s">${s}</span></button>`).join('');
-bitQQ('[data-p]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === F.p)));
-bitQ('#bit-rango').hidden = F.p !== 'rango';
-const ct = r.por_categoria, tot = Object.values(ct).reduce((a, x) => a + x, 0), sel = bitQ('#bit-cat');
-sel.innerHTML = '<option value="">Todos</option>' + r.categorias.map(c => `<option value="${esc(c.id)}">${esc(c.nombre)} (${bitFmt(ct[c.id] || 0)})</option>`).join('') + (F.cat.includes(',') ? `<option value="${esc(F.cat)}">Cambios hechos</option>` : '');
-sel.value = F.cat;
-bitQ('#bit-limpiar').hidden = !(F.p !== '30' || F.cat || F.res || F.pers || F.txt || BIT.ver);
-bitQ('#bit-chips').innerHTML = r.categorias.map(c => { const m = bitMeta(c.id), on = F.cat === c.id;
-return `<button type="button" class="bit-chip" data-cat="${esc(c.id)}" aria-pressed="${on}" style="--c:${m.c}">${ic(m.i)}<span>${esc(c.nombre)}</span><b>${bitFmt(ct[c.id] || 0)}</b></button>`; }).join('')
-+ (BIT.ver ? `<button type="button" class="bit-chip bit-on" data-quitar="ver">${esc(BIT.ver[0] === BIT.ver[1] ? bitDiaCorto(BIT.ver[0]) : bitDiaCorto(BIT.ver[0]) + ' a ' + bitDiaCorto(BIT.ver[1]))}<span aria-hidden="true">✕</span><span class="bit-oculto">Quitar este día</span></button>` : '');
-bitHist(); bitLinea();
-bitQ('#bit-sub').textContent = `${bitFmt(tot)} en el periodo · ${bitFmt(r.filas_hoja)} registros en total`;
-bitQ('#bit-tot').textContent = `${bitFmt(BIT.total)} ${BIT.total === 1 ? 'acción' : 'acciones'}${BIT.filas.length < BIT.total ? ` · se muestran ${bitFmt(BIT.filas.length)}` : ''}`;
-bitQ('#bit-mas').hidden = BIT.sig == null; bitQ('#bit-csv').disabled = !BIT.total;
+const r = BIT.r, F = BIT.f, per = r.personas || [], suma = k => per.reduce((a, p) => a + p[k], 0), todos = Object.values(r.por_dia).reduce((a, x) => a + x, 0);
+BIT.cont.querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === F.p)));
+BIT.cont.querySelectorAll('[data-vista]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.vista === BIT.vista)));
+bitQ('.hc-fechas').hidden = F.p !== 'rango';
+const num = (id, n, uno, varios, mal) => `<button type="button" class="bit-n${mal && n ? ' bit-mal' : ''}" data-num="${id}" aria-pressed="${id === 'ERROR' ? !!F.res : F.cat === id}"><b>${hcN(n)}</b> ${n === 1 ? uno : varios}</button>`;
+bitQ('.bit-nums').innerHTML = `<p class="bit-n bit-fijo"><b>${hcN(per.length)}</b> ${per.length === 1 ? 'persona' : 'personas'}</p>` + num('INGRESOS', suma('ingresos'), 'ingreso', 'ingresos') + num(BIT_CAMBIOS, suma('cambios'), 'cambio guardado', 'cambios guardados')
++ num('DESCARGAS', suma('descargas'), 'descarga', 'descargas') + num('ERROR', suma('errores'), 'intento con error', 'intentos con error', true);
+bitQ('[data-f="cat"]').innerHTML = '<option value="">Todas las acciones</option>' + r.categorias.map(c => `<option value="${esc(c.id)}"${c.id === F.cat ? ' selected' : ''}>${esc(c.nombre)} (${hcN(r.por_categoria[c.id] || 0)})</option>`).join('') + (F.cat === BIT_CAMBIOS ? `<option value="${BIT_CAMBIOS}" selected>Cambios guardados</option>` : '');
+bitQ('[data-f="pers"]').innerHTML = '<option value="">Todas las personas</option>' + per.slice().sort((a, b) => bitNombre(a).localeCompare(bitNombre(b), 'es')).map(p => `<option value="${esc(p.usuario)}"${p.usuario === F.pers ? ' selected' : ''}>${esc(bitNombre(p))}</option>`).join('')
++ (F.pers && !per.some(p => p.usuario === F.pers) ? `<option value="${esc(F.pers)}" selected>${esc(F.pers)}</option>` : '');
+bitQ('.bit-per summary').textContent = `Personas (${hcN(per.length)})`;
+bitQ('.bit-per-l').innerHTML = per.map(p => `<button type="button" class="bit-p" data-per="${esc(p.usuario)}" aria-pressed="${p.usuario === F.pers}"><b>${esc(bitNombre(p))}</b><span>${esc(bitRol(p))}</span>
+      <span class="bit-p-n">${[[p.ingresos, 'ingreso', 'ingresos'], [p.cambios, 'cambio', 'cambios'], [p.descargas, 'descarga', 'descargas']].filter(x => x[0]).map(x => hcCuenta(...x)).join(' · ') || hcCuenta(p.acciones, 'acción', 'acciones')}${p.errores ? ` · <em>${hcCuenta(p.errores, 'error', 'errores')}</em>` : ''}</span>
+      <span>Último movimiento: ${esc(bitDiaCorto(p.ultimo.slice(0, 10)))}, ${hcHora(p.ultimo)}</span></button>`).join('') || '<p class="bit-vacio">Nadie en este periodo.</p>';
+bitQ('.hc-res').textContent = `${hcCuenta(BIT.total, 'acción', 'acciones')}${BIT.filas.length < BIT.total ? ` · se muestran ${hcN(BIT.filas.length)}` : ''}`;
+const qd = bitQ('[data-quitar-dia]'); qd.hidden = !BIT.ver; if (BIT.ver) qd.textContent = `${bitDiaCorto(BIT.ver[0])}${BIT.ver[1] !== BIT.ver[0] ? ' a ' + bitDiaCorto(BIT.ver[1]) : ''} ×`;
+bitQ('[data-limpiar]').hidden = !(F.p !== '7' || F.cat || F.res || F.pers || F.txt);
+bitQ('[data-mas]').hidden = BIT.sig == null; bitQ('[data-excel]').disabled = !BIT.total;
+bitHist(todos); bitLista();
 }
-function bitHist() {
-const r = BIT.r, pd = r.por_dia, [d0, h0] = bitRango(), hoy = bitHoy(), dias = Object.keys(pd).sort();
-let a = d0 || dias[0] || hoy, z = h0 || (dias.length ? dias[dias.length - 1] : hoy); if (z < a) z = a; if (a > hoy) a = hoy;
-const span = Math.round((new Date(z) - new Date(a)) / 864e5) + 1, modo = span <= 62 ? 'd' : span <= 400 ? 's' : 'm';
-const tramo = d => { if (modo === 'd') return [d, d];
-if (modo === 's') { const w = (new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7, i = bitSuma(d, -w); return [i, bitSuma(i, 6)]; }
+function bitHist(todos) {
+const pd = BIT.r.por_dia, [d0, h0] = hcRango(BIT.f), hoy = hcHoy(), dias = Object.keys(pd).sort(), caja = bitQ('.bit-hist');
+let a = d0 || dias[0] || hoy, z = h0 || dias[dias.length - 1] || hoy; if (z < a) z = a;
+const largo = Math.round((new Date(z) - new Date(a)) / 864e5) + 1; caja.hidden = largo < 2; if (largo < 2) return;
+const tramo = d => { if (largo <= 45) return [d, d];
+if (largo <= 300) { const i = hcSuma(d, -((new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7)); return [i, hcSuma(i, 6)]; }
 const i = d.slice(0, 8) + '01', x = new Date(i + 'T00:00:00Z'); x.setUTCMonth(x.getUTCMonth() + 1); x.setUTCDate(0); return [i, x.toISOString().slice(0, 10)]; };
-const mapa = {}, cub = [];
-Object.keys(pd).forEach(d => { const [i, f] = tramo(d), kk = i + '|' + f; mapa[kk] = (mapa[kk] || 0) + pd[d]; });
-for (let d = a; d <= z;) { const [i, f] = tramo(d); cub.push([i, f, mapa[i + '|' + f] || 0]); d = bitSuma(f, 1); }
-const max = Math.max(1, ...cub.map(x => x[2])), paso = Math.max(1, Math.ceil(cub.length / 6)), suma = cub.reduce((s, x) => s + x[2], 0);
-const bello = m => { const p = Math.pow(10, Math.floor(Math.log10(m))), f = m / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; }, top = bello(max), ver = BIT.ver;
-const h = bitQ('#bit-hist'), unidad = { d: 'día', s: 'semana', m: 'mes' }[modo];
-h.setAttribute('role', 'group'); h.setAttribute('aria-label', `Acciones por ${unidad}: ${bitFmt(suma)} en total. Elija una barra para ver solo ese tramo.`);
-h.style.setProperty('--n', cub.length);
-h.innerHTML = `<div class="bit-y" aria-hidden="true"><span>${bitFmt(top)}</span><span>${bitFmt(top / 2)}</span><span>0</span></div><div class="bit-barras">` +
-cub.map(([i, f, n], q) => { const on = ver && ver[0] === i && ver[1] === f, etq = i === f ? bitDiaLargo(i) : `${bitDiaCorto(i)} a ${bitDiaCorto(f)}`;
-return `<button type="button" class="bit-b${on ? ' bit-on' : ''}${ver && !on ? ' bit-tenue' : ''}" data-b="${i}|${f}" data-n="${n}" data-t="${esc(etq)}" aria-pressed="${!!on}" aria-label="${esc(etq)}: ${n} acciones"><i style="height:${n ? Math.max(2, n / top * 100) : 0}%"></i><em aria-hidden="true">${q % paso === 0 ? bitDiaCorto(i) : ''}</em></button>`; }).join('') + '</div>';
-const c = bitQ('.bit-hist-c'); c.scrollLeft = c.scrollWidth;
+const n = {}, t = []; dias.forEach(d => { const k = tramo(d)[0]; n[k] = (n[k] || 0) + pd[d]; });
+for (let d = a; d <= z;) { const [i, f] = tramo(d); t.push([i, f, n[i] || 0]); d = hcSuma(f, 1); }
+const max = Math.max(1, ...t.map(x => x[2]));
+caja.innerHTML = `<div class="bit-barras" role="group" aria-label="Acciones por ${largo <= 45 ? 'día' : largo <= 300 ? 'semana' : 'mes'}: ${hcN(todos)} en total">` + t.map(([i, f, c]) => { const et = `${i === f ? hcDia(i) : bitDiaCorto(i) + ' a ' + bitDiaCorto(f)}: ${hcCuenta(c, 'acción', 'acciones')}`, on = BIT.ver && BIT.ver[0] === i;
+return `<button type="button" class="bit-b" data-b="${i}|${f}" title="${esc(et)}" aria-label="${esc(et)}" aria-pressed="${!!on}"><i style="height:${c ? Math.max(6, c / max * 100) : 0}%"></i></button>`; }).join('') + `</div><div class="bit-eje" aria-hidden="true"><span>${bitDiaCorto(t[0][0])}</span><span>Acciones por ${largo <= 45 ? 'día' : largo <= 300 ? 'semana' : 'mes'}</span><span>${bitDiaCorto(t[t.length - 1][0])}</span></div>`;
 }
-function bitTip(e) {
-const b = e.target.closest('.bit-b'); if (!b) return;
-const t = bitQ('#bit-tip'), rb = b.getBoundingClientRect(), rp = bitQ('.bit').getBoundingClientRect(), n = +b.dataset.n;
-t.innerHTML = `<b>${esc(b.dataset.t)}</b><br>${bitFmt(n)} ${n === 1 ? 'acción' : 'acciones'}`; t.hidden = false;
-t.style.left = Math.min(Math.max(8, rb.left - rp.left + rb.width / 2 - t.offsetWidth / 2), rp.width - t.offsetWidth - 8) + 'px';
-t.style.top = (rb.top - rp.top - t.offsetHeight - 8) + 'px';
+function bitVisitas(filas) {
+const abiertas = {}, v = [], ms = x => new Date(x.fecha + 'Z').getTime();
+filas.forEach(x => {
+const k = x.usuario + '|' + x.fecha.slice(0, 10), a = abiertas[k];
+if (a && ms(a[a.length - 1]) - ms(x) <= BIT_VISITA_MIN * 6e4) a.push(x); else v.push(abiertas[k] = [x]);
+});
+return v;
 }
-function bitQuien(x) {
-if (x.usuario === 'SISTEMA') return { t: 'Sistema (automático)', s: '' };
-return { t: x.nombre || x.usuario || 'Sin identificar', s: [x.nombre ? x.usuario : '', x.rol ? bitRol(x.rol) : ''].filter(Boolean).join(' · ') };
+const bitMin = t => t.charAt(0).toLowerCase() + t.slice(1);
+function bitFrase(v) {
+const n = new Map(); v.slice().reverse().forEach(x => { if (x.resultado !== 'ERROR') n.set(x.etiqueta, (n.get(x.etiqueta) || 0) + 1); });
+const p = [...n].map(([t, c]) => bitMin(t) + (c > 1 ? ` (${hcN(c)} veces)` : '')), s = p.length > 1 ? p.slice(0, -1).join(', ') + ' y ' + p[p.length - 1] : p[0] || '';
+return s ? s.charAt(0).toUpperCase() + s.slice(1) + '.' : '';
 }
-const bitRol = r => ({ ADMINISTRADOR: 'Administrador', VERIFICADOR: 'Verificador', CONSULTA: 'Consulta', RESPONSABLE_SEDE: 'Alcaldía' }[r] || r);
-const bitSobre = x => [x.municipio, x.dane_sede ? 'Sede ' + x.dane_sede : ''].filter(Boolean).join(' · ') || '—';
-function bitPares(x) {
-const d = x.detalle || {}, p = Object.keys(d).map(k => [BIT_CLAVE[k] || k, String(d[k])]);
-p.unshift(['Resultado', x.resultado === 'ERROR' ? 'Con error' : 'Sin problema']);
-p.push(['Fecha y hora', String(x.fecha).replace('T', ' ')]);
-return p;
+function bitFila(x, sola) {
+const err = x.resultado === 'ERROR', sobre = [x.sede, x.municipio, x.dane_sede ? 'DANE ' + x.dane_sede : ''].filter(Boolean).join(' · '), cel = bitCeldas(x), d = x.detalle || {};
+const det = Object.keys(d).filter(k => k !== 'n').map(k => `<div><dt>${esc(BIT_CLAVE[k] || k)}</dt><dd>${esc(d[k])}</dd></div>`).join('');
+const cab = `<time datetime="${esc(x.fecha)}" title="${esc(x.fecha.replace('T', ' '))}">${hcHora(x.fecha)}</time><span class="bit-ic" aria-hidden="true">${ic(err ? 'alerta' : bitMeta(x.categoria).i)}</span>
+      <span class="bit-tx">${sola ? `<span class="bit-q"><b>${esc(bitNombre(x))}</b> <span class="hc-q">${esc(bitRol(x))}</span></span>` : ''}<span class="bit-re">${esc(x.resumen || x.etiqueta)}</span>${sobre && !(sola && !x.dane_sede && x.rol === 'RESPONSABLE_SEDE') && (x.dane_sede || x.rol !== 'RESPONSABLE_SEDE') ? `<span class="hc-q">${esc(sobre)}</span>` : ''}</span>`;
+return cel || det ? `<details class="bit-a${err ? ' bit-err' : ''}"${cel ? ` data-cerca="${esc(x.fecha)}|${esc(x.usuario)}"` : ''}><summary>${cab}<span class="bit-mas">${cel ? 'Qué cambió' : 'Detalle'}</span></summary><div class="bit-d">${det ? `<dl>${det}</dl>` : ''}${cel ? '<div class="bit-ce" role="status">Buscando qué cambió…</div>' : ''}</div></details>`
+: `<div class="bit-a${err ? ' bit-err' : ''}"><div class="bit-s">${cab}</div></div>`;
 }
-function bitFila(x) {
-const m = bitMeta(x.categoria), q = bitQuien(x), err = x.resultado === 'ERROR';
-return `<details class="bit-f${err ? ' bit-falla' : ''}" style="--c:${m.c}"><summary>
-      <time datetime="${esc(x.fecha)}">${bitHora(x.fecha)}</time>
-      <span class="bit-acc"><span class="bit-ic" aria-hidden="true">${ic(m.i)}</span><span class="bit-at"><b>${esc(x.etiqueta)}</b><span class="bit-cat">${esc(m.n)}</span></span></span>
-      <span class="bit-quien"><b>${esc(q.t)}</b>${q.s ? `<small>${esc(q.s)}</small>` : ''}</span>
-      <span class="bit-sobre">${esc(bitSobre(x))}</span></summary>
-      <div class="bit-res">${esc(x.resumen)}</div>
-      <dl class="bit-det">${bitPares(x).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></details>`;
+function bitLista() {
+const lin = bitQ('.bit-lista');
+if (!BIT.filas.length) { lin.innerHTML = `<div class="hc-aviso"><b>No hay acciones con estos filtros.</b>${BIT.f.p !== 'todo' ? ' <button type="button" class="hc-btn" data-p="todo">Ver toda la bitácora</button>' : ''}</div>`; return; }
+let dia = '', s = '';
+const abre = d => { if (d !== dia) { s += `${dia ? '</section>' : ''}<section class="hc-dia"><h3>${esc(hcDia(d))}</h3>`; dia = d; } };
+if (BIT.vista === 'una') BIT.filas.forEach(x => { abre(x.fecha.slice(0, 10)); s += bitFila(x, true); });
+else bitVisitas(BIT.filas).forEach(v => {
+const x = v[0], pri = v[v.length - 1], err = v.filter(y => y.resultado === 'ERROR').length, h1 = hcHora(pri.fecha), h2 = hcHora(x.fecha); abre(x.fecha.slice(0, 10));
+const sedes = [...new Set(v.map(y => y.sede).filter(Boolean))], con = v.find(y => y.nombre) || x;
+if (v.length === 1) { s += bitFila(x, true); return; }
+s += `<details class="bit-v"><summary><span class="bit-ho"><time datetime="${esc(pri.fecha)}">${h1}</time>${h1 !== h2 ? `<small>a ${h2}</small>` : ''}</span><span class="bit-tx"><span class="bit-q"><b>${esc(bitNombre(con))}</b> <span class="hc-q">${esc(bitRol(con))}</span></span>
+        ${bitFrase(v) ? `<span class="bit-re">${esc(bitFrase(v))}</span>` : ''}${sedes.length ? `<span class="hc-q">${esc(sedes.slice(0, 2).join(', '))}${sedes.length > 2 ? ` y ${sedes.length - 2} sedes más` : ''}</span>` : ''}${err ? `<span class="bit-er">${hcCuenta(err, 'intento con error', 'intentos con error')}</span>` : ''}</span><span class="bit-mas">${hcCuenta(v.length, 'acción', 'acciones')}</span></summary>
+        <div class="bit-den">${v.slice().reverse().map(y => bitFila(y, false)).join('')}</div></details>`;
+});
+lin.innerHTML = s + '</section>';
 }
-function bitLinea() {
-const lin = bitQ('#bit-linea');
-if (!BIT.filas.length) { lin.innerHTML = '<div class="bit-estado"><b>No hay acciones con estos filtros.</b><p>Pruebe otro periodo o quite algún filtro.</p></div>'; return; }
-let dia = '', html = '', n = 0; const cierra = () => { if (dia) html = html.replace('<!--N-->', bitFmt(n) + (n === 1 ? ' acción' : ' acciones')); };
-BIT.filas.forEach(x => { const d = x.fecha.slice(0, 10); if (d !== dia) { cierra(); dia = d; n = 0; html += `</div><div class="bit-dia"><h3><span>${bitDiaLargo(d)}</span><small><!--N--></small></h3>`; } n++; html += bitFila(x); });
-cierra(); lin.innerHTML = html.replace(/^<\/div>/, '') + '</div>';
+async function bitQueCambio(el) {
+const [cerca, usuario] = el.dataset.cerca.split('|'), caja = el.querySelector('.bit-ce'); delete el.dataset.cerca;
+let r; try { r = await backend('cambiosPlan', { token: sesion.token, cerca, usuario }); } catch (e) { r = null; }
+if (!r || !r.ok) { el.dataset.cerca = cerca + '|' + usuario; caja.textContent = 'No se pudo leer qué cambió. Ciérrelo y vuelva a abrirlo.'; return; }
+BIT.cols = r.columnas; caja.classList.add('hc-cu');
+caja.innerHTML = r.guardados.map(g => (g.tipo === 'AUTO' ? '<p class="hc-q">La regla automática también cambió:</p>' : '') + hcCuerpo(g, r.columnas, false)).join('') || '<p class="hc-q">No cambió ninguna celda de la tabla del plan.</p>';
 }
-async function bitCSV() {
-const b = bitQ('#bit-csv'); b.disabled = true; const txt = b.innerHTML; b.textContent = 'Preparando…';
+async function bitExcel(b) {
+const t = b.innerHTML; b.disabled = true; b.textContent = 'Preparando…';
 let r; try { r = await backend('bitacora', bitCuerpo({ exportar: true })); } catch (e) { r = { ok: false, error: 'No hay conexión con el servidor.' }; }
-b.innerHTML = txt; b.disabled = !BIT.total;
+b.innerHTML = t; b.disabled = !BIT.total;
 if (!r || !r.ok) { avisar((r && r.error) || 'No se pudo descargar.', 'error'); return; }
-const seguro = v => { v = String(v == null ? '' : v); return /^[\t\r]*[=+\-@]/.test(v) ? "'" + v : v; };
-const filas = r.filas.map(x => [x.fecha.slice(0, 10), x.fecha.slice(11, 19), bitMeta(x.categoria).n, x.etiqueta, x.nombre, x.usuario, bitRol(x.rol), x.municipio, x.dane_sede, x.resumen,
-x.resultado === 'ERROR' ? 'Con error' : 'Sin problema'].map(seguro));
-descargarCSV(`bitacora_reconstruccion_${bitHoy()}.csv`, ['Fecha', 'Hora', 'Tipo', 'Acción', 'Nombre', 'Usuario', 'Rol', 'Municipio', 'DANE sede', 'Resumen', 'Resultado'], filas);
-avisar(`Se descargaron ${bitFmt(r.filas.length)} acciones${r.truncado ? ` de ${bitFmt(r.total)} (tope del servidor: acote el periodo)` : ''}. La descarga quedó anotada en la bitácora.`, r.truncado ? 'info' : 'ok');
+planLibroSimple(`bitacora_reconstruccion_${hcHoy()}.xlsx`, 'Bitácora', ['Fecha', 'Hora', 'Quién', 'Usuario', 'Rol', 'Acción', 'Detalle', 'Tipo', 'Municipio', 'Sede', 'Código DANE de la sede', 'Resultado'],
+r.filas.map(x => [x.fecha.slice(0, 10), x.fecha.slice(11, 19), bitNombre(x), x.usuario, HC_ROL[x.rol] || x.rol, x.etiqueta, x.resumen, bitMeta(x.categoria).n, x.municipio, x.sede || '', x.dane_sede, x.resultado === 'ERROR' ? 'Con error' : 'Sin problema']),
+[12, 10, 32, 28, 15, 38, 50, 24, 16, 34, 18, 14]);
+avisar(`Se descargaron ${hcCuenta(r.filas.length, 'acción', 'acciones')}${r.truncado ? ` de ${hcN(r.total)}: acote las fechas para tener las demás` : ''}. La descarga quedó anotada en la bitácora.`, r.truncado ? 'info' : 'ok');
 }
 function pintarBitacoraSed(contenedor) {
 if (!contenedor) return;
-if (rol !== 'admin') { contenedor.innerHTML = '<div class="bit-estado bit-err" role="alert"><b>Esta pantalla es solo para el Administrador.</b></div>'; return; }
+if (rol !== 'admin') { contenedor.innerHTML = '<div class="hc-aviso" role="alert"><b>Esta pantalla es solo para el Administrador.</b></div>'; return; }
 BIT.cont = contenedor; BIT.ver = null;
-if (!BIT.montado || !contenedor.querySelector('.bit')) { BIT.montado = false; bitMontar(); }
+if (!contenedor.querySelector('.bit')) { Object.assign(BIT.f, { txt: '' }); bitMontar(); }
 bitCargar(false);
 }
 ;
@@ -6366,9 +6497,9 @@ llmDatos = r;
 llmPintar();
 }
 const LLM_RANGO = { sin_empezar: 0, respondiendo: 1, desactualizada: 2, falta_cargar: 3, cargada: 4 };
-const llmTop = m => Number(m.top140) || 0;
-const llmACargo = m => Math.max(0, m.sedes - llmTop(m));
-const llmHechas = m => Math.max(0, Math.min(llmACargo(m), m.respondidas - llmTop(m)));
+const llmTop = m => Number(m.top140) || 0, llmSa = m => Number(m.sin_afect) || 0;
+const llmACargo = m => Math.max(0, m.sedes - llmTop(m) - llmSa(m));
+const llmHechas = m => Math.max(0, Math.min(llmACargo(m), m.respondidas - llmTop(m) - llmSa(m)));
 const llmAvance = m => { const t = llmACargo(m) + m.instituciones; return t ? (llmHechas(m) + m.rectores_confirmados) / t : 1; };
 const llmUltima = m => (m.llamadas[0] ? new Date(m.llamadas[0].fecha).getTime() : 0);
 const llmOrden = (a, b) => (LLM_RANGO[a.etapa] ?? 9) - (LLM_RANGO[b.etapa] ?? 9) || llmAvance(a) - llmAvance(b) || llmUltima(a) - llmUltima(b)
@@ -6414,11 +6545,11 @@ const tel = se && (se.celular || se.telefono), ac = llmACargo(m), he = llmHechas
 const ul = m.llamadas[0], top = llmTop(m);
 const wa = se && se.celular ? `https://wa.me/57${se.celular}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
 const avance = ac ? `<span class="llm-av" role="img" aria-label="${llmNum(he)} de ${llmNum(ac)} sedes respondidas"><i style="width:${pct}%"></i></span><span class="llm-av-t">${llmNum(he)} de ${llmNum(ac)} sedes</span>`
-: '<span class="llm-av-t">Todas sus sedes están en el Top 140</span>';
+: '<span class="llm-av-t">No tiene sedes por responder</span>';
 return `<li class="llm-fila e-${e[0]}${abierta ? ' abierta' : ''}" data-m="${id}">
       <div class="llm-c llm-c-mun"><button type="button" class="llm-abre" data-llm-abrir="${id}" aria-expanded="${abierta}" aria-controls="llm-d-${id}">
           <span class="llm-mun">${nom}</span>${ic('flecha')}</button><span class="sg-etiqueta a2-et ${e[0]}">${e[1]}</span></div>
-      <div class="llm-c llm-c-av"><span class="llm-rot">Avance</span>${avance}${top ? `<span class="llm-top">+ ${llmPl(top, 'sede', 'sedes')} del Top 140</span>` : ''}</div>
+      <div class="llm-c llm-c-av"><span class="llm-rot">Avance</span>${avance}${top ? `<span class="llm-top">+ ${llmPl(top, 'sede', 'sedes')} del Top 140</span>` : ''}${llmSa(m) ? `<span class="llm-top">+ ${llmPl(llmSa(m), 'sede', 'sedes')} sin afectación</span>` : ''}</div>
       <div class="llm-c llm-c-falta"><span class="llm-rot">Le falta</span>${esc(llmFaltaCorto(m))}</div>
       <div class="llm-c llm-c-tel"><span class="llm-rot">Llamar a</span>${se ? `<b>${esc(se.nombre)}</b>${tel ? `<a href="tel:${esc(tel.replace(/[^\d+]/g, ''))}">${esc(tel)}</a>` : '<span class="llm-tenue">Sin teléfono</span>'}` : '<span class="llm-tenue">Sin contacto registrado</span>'}</div>
       <div class="llm-c llm-c-ult"><span class="llm-rot">Última llamada</span>${ul ? `${esc(hace(ul.fecha))}<small>${esc(ul.resultado)}</small>` : '<span class="llm-nunca">Nunca</span>'}</div>
@@ -6901,6 +7032,76 @@ avisar('Pendiente resuelto.', 'ok');
 await rslRefrescar('[data-rsl-form] input');
 }
 ;
+let salRaiz = null;
+const salFecha = f => rslFecha(f), salHoras = f => (Date.now() - Date.parse(f)) / 36e5;
+const salHace = f => { const h = salHoras(f); return h < 1 ? 'hace menos de una hora' : h < 48 ? 'hace ' + rslPl(Math.floor(h), 'hora', 'horas') : 'hace ' + rslPl(Math.floor(h / 24), 'día', 'días'); };
+const SAL_TIPOS = { RESUMEN: 'Resumen del cierre', RECORDATORIO: 'Recordatorio a alcaldías', RESUMEN_LUNES: 'Resumen de los lunes', OBRA_VENCIDA: 'Obras vencidas', ALERTA_ERRORES: 'Alerta de errores' };
+const salTipo = t => SAL_TIPOS[t] || (t.charAt(0) + t.slice(1).toLowerCase().replace(/_/g, ' '));
+const salCab = () => encabezado({ icono: 'verificar', titulo: 'Salud del sistema', sub: 'Qué está encendido, qué falló y qué conviene revisar. Esta pantalla solo informa: no enciende ni envía nada.',
+acciones: '<button type="button" class="sg-btn sec" data-sal-otra>Actualizar</button>' });
+async function pintarSalud(contenedor){
+const raiz = document.createElement('div'); raiz.className = 'sal'; contenedor.replaceChildren(raiz); salRaiz = raiz;
+raiz.addEventListener('click', e => { if (e.target.closest('[data-sal-otra]')) pintarSalud(contenedor); });
+if (rol !== 'admin'){ raiz.innerHTML = salCab() + '<div class="sg-vacio" role="alert"><b>Esta pantalla es solo para el Administrador.</b></div>'; return; }
+raiz.innerHTML = salCab() + '<p class="sal-carga" role="status">Revisando el sistema…</p>';
+let r;
+try { r = await backend('saludSistema', { token: sesion.token }); } catch (err) { r = { ok: false, error: err.message }; }
+if (raiz !== salRaiz || !raiz.isConnected) return;
+if (!r || !r.ok){
+raiz.querySelector('.sal-carga').outerHTML = `<div class="sg-vacio" role="alert"><b>No se pudo revisar el sistema</b><p>${esc((r && r.error) || 'No se pudo contactar el servidor.')}</p><button type="button" class="sg-btn prim" data-sal-otra>Reintentar</button></div>`;
+return;
+}
+const lista = salRevisar(r);
+raiz.innerHTML = salCab() + salConclusion(lista) + salTarjetas(r) + salAutos(r) + salCorreos(r) + salCuentas(r)
++ `<p class="sal-pie">Revisado el ${esc(salFecha(r.generado))}. «Encendida» quiere decir que está programada; la última vez que se vio funcionar está en su propia columna.</p>`;
+}
+function salRevisar(r){
+const l = [], auto = id => r.automatizaciones.find(a => a.id === id) || {};
+r.automatizaciones.filter(a => a.necesaria && a.encendida === false).forEach(a => l.push(`«${a.nombre}» está apagada.`));
+if (r.automatizaciones.some(a => a.encendida === null)) l.push('No se pudo leer qué automatizaciones están encendidas.');
+if (!r.respaldo) l.push('No se pudo leer la carpeta de respaldos.');
+else if (!r.respaldo.ultimo) l.push('No hay ningún respaldo de la base de datos.');
+else if (salHoras(r.respaldo.ultimo) > 30) l.push(`El último respaldo es de ${salHace(r.respaldo.ultimo)}; debería haber uno cada día.`);
+if (auto('HojaTablero_actualizar').encendida && r.hoja_tablero && salHoras(r.hoja_tablero) > 1) l.push(`La hoja del tablero no se actualiza desde ${salHace(r.hoja_tablero)}; debería hacerlo cada 10 minutos.`);
+if (r.cupo_correo !== null && r.cupo_correo < 50) l.push(`Quedan ${rslPl(r.cupo_correo, 'correo', 'correos')} por enviar hoy.`);
+if (r.correos && r.correos.errores) l.push(`${rslPl(r.correos.errores, 'correo falló', 'correos fallaron')} en los últimos ${r.correos.dias} días.`);
+r.automatizaciones.filter(a => a.repetida).forEach(a => l.push(`«${a.nombre}» está programada más de una vez.`));
+return l;
+}
+function salConclusion(l){
+return l.length ? `<section class="sal-con sal-ojo" aria-labelledby="sal-c">${ic('alerta')}<div><h2 id="sal-c">${l.length === 1 ? 'Hay 1 cosa' : 'Hay ' + l.length + ' cosas'} por revisar</h2><ul>${l.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></section>`
+: `<section class="sal-con" aria-labelledby="sal-c">${ic('bien')}<div><h2 id="sal-c">Todo está funcionando</h2><p>No hay nada pendiente por revisar.</p></div></section>`;
+}
+function salTarjetas(r){
+const t = (n, tit, det) => `<div class="sg-ficha sal-t"><h2>${tit}</h2><p class="sal-n">${n}</p><p>${det}</p></div>`;
+const c = r.corte, dias = Math.ceil((Date.parse(c.cierre) - Date.now()) / 864e5), rs = r.respaldo;
+return `<div class="sal-ts">
+      ${t(c.abierto ? (dias <= 1 ? 'Cierra hoy' : 'Faltan ' + dias + ' días') : 'Cerrado', 'Corte 2', (c.abierto ? 'Cierra el ' : 'Cerró el ') + esc(salFecha(c.cierre)))}
+      ${t(!rs ? 'Sin dato' : rs.ultimo ? salHace(rs.ultimo).replace(/^h/, 'H') : 'No hay', 'Último respaldo', rs && rs.ultimo ? `${esc(salFecha(rs.ultimo))} · ${rslPl(rs.copias, 'copia guardada', 'copias guardadas')}` : 'Copia completa de la base de datos')}
+      ${t(r.cupo_correo === null ? 'Sin dato' : rslNum(r.cupo_correo), 'Correos disponibles hoy', 'Google renueva el cupo cada día')}
+      ${t(r.correos ? rslNum(r.correos.errores) : 'Sin dato', 'Correos con error', r.correos ? `En ${r.correos.dias} días; ${rslPl(r.correos.enviados, 'salió bien', 'salieron bien')}` : 'No existe la pestaña Correos')}</div>`;
+}
+function salAutos(r){
+const f = a => {
+const e = a.encendida === null ? ['gris', 'Sin dato'] : a.encendida ? ['ok', 'Encendida'] : a.necesaria ? ['ambar', 'Apagada'] : ['gris', 'Apagada'];
+return `<tr><th scope="row"><b>${esc(a.nombre)}</b><small>${esc(a.cuando)}</small></th><td data-t="Estado"><span class="sg-etiqueta ${e[0]}">${e[1]}</span></td>
+        <td data-t="Última vez">${a.ultimo ? esc(salFecha(a.ultimo)) : 'Sin registro'}</td><td data-t="Para encenderla">${a.encendida === false ? `<code>${esc(a.encender)}</code>` : '—'}</td></tr>`;
+};
+return `<section class="sg-ficha" aria-labelledby="sal-a"><h2 id="sal-a">Automatizaciones</h2>
+      <p class="sal-ay">Para encender una, abra Apps Script, elija la función de la última columna y pulse «Ejecutar».</p>
+      <table class="sal-tb"><thead><tr><th scope="col">Automatización</th><th scope="col">Estado</th><th scope="col">Última vez</th><th scope="col">Para encenderla</th></tr></thead><tbody>${r.automatizaciones.map(f).join('')}</tbody></table></section>`;
+}
+function salCorreos(r){
+if (!r.correos || !r.correos.lista.length) return '';
+return `<section class="sg-ficha" aria-labelledby="sal-e"><h2 id="sal-e">Últimos correos con error</h2><ul class="sal-l">${r.correos.lista.map(x =>
+`<li><b>${esc(salTipo(x.tipo))}${x.municipio ? ' · ' + esc(x.municipio) : ''}</b><small>${esc(salFecha(x.fecha))}</small><span>${esc(x.detalle || 'Sin detalle')}</span></li>`).join('')}</ul></section>`;
+}
+function salCuentas(r){
+const b = r.bloqueadas;
+return `<section class="sg-ficha" aria-labelledby="sal-b"><h2 id="sal-b">Cuentas bloqueadas ahora</h2>${!b ? '<p>No se pudo leer.</p>' : !b.length ? '<p>Ninguna.</p>'
+: `<ul class="sal-l">${b.map(x => `<li><b>${esc(x.usuario)}</b><span>Se desbloquea sola: ${esc(salFecha(x.hasta))}</span></li>`).join('')}</ul>`}</section>`;
+}
+;
 const COPI_EJEMPLOS = ['¿Cuántas sedes faltan en Samaná?', '¿Cuántos estudiantes hay en sedes afectadas en Caldas?', '¿Cuántas obras terminadas hay?'];
 const CPQ_VIGENCIA_MS = 60 * 1000;
 let cpqCache = null, cpqCacheT = 0, cpqPendiente = null;
@@ -6910,9 +7111,10 @@ const cpqPl = (n, uno, varios) => cpqNum(n) + ' ' + (Number(n) === 1 ? uno : var
 const cpqNombre = s => s === 'Caldas' ? s : String(s).toLowerCase().replace(/(^|\s)(\S)/g, (x, a, b) => a + b.toUpperCase()).replace(/(\S\s)(De|Del|Y|La|Las|El)(?=\s)/g, (x, a, b) => a + b.toLowerCase());
 const cpqSuma = (o, k, n) => { o[k] = (o[k] || 0) + (n == null ? 1 : n); };
 const cpqUnir = (a, b) => { Object.keys(b || {}).forEach(k => cpqSuma(a, k, b[k])); return a; };
+const cpqSinAf = f => f.clasificacion !== CPQ_TOP && /^Nivel\s*5/i.test(f.nivel || '');
 const CPQ_TOP = 'ESTUDIOS Y DISEÑOS - PRIORIDAD 1: TOP 140', cpqTop = g => (g.top != null ? g.top : Number((g.clas || {})[CPQ_TOP]) || 0);
 function cpqAgregar(municipio, filas){
-const g = { municipio, n: 0, si: 0, no: 0, snr: 0, valor: 0, nValor: 0, term: 0, niv14: 0, porAtender: 0, matAfect: 0, mat: 0, aut: 0, top: 0,
+const g = { municipio, n: 0, si: 0, no: 0, snr: 0, valor: 0, nValor: 0, term: 0, niv14: 0, porAtender: 0, matAfect: 0, mat: 0, aut: 0, top: 0, sa: 0, sa_c2: 0,
 niveles: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }, estados: {}, quien: {}, cambios: {} };
 filas.forEach(f => {
 const si = f.tiene_intervencion === 'Sí', no = f.tiene_intervencion === 'No', est = si ? (['Planeación', 'Contratación', 'Ejecución', 'Terminada'].includes(f.estado) ? f.estado : 'Sin estado') : no ? 'Sin intervención' : 'Sin respuesta';
@@ -6920,6 +7122,7 @@ const m = /(\d)/.exec(String(f.nivel || '')), niv = m ? Number(m[1]) : 0, val = 
 g.n++; g.mat += mat;
 if (f.autorizado === 'SI') g.aut++;
 if (f.clasificacion === CPQ_TOP) g.top++;
+if (cpqSinAf(f)){ g.sa++; if (f.cambio_c1_c2 && f.cambio_c1_c2 !== 'sin_respuesta_c2') g.sa_c2++; }
 if (niv >= 1 && niv <= 5) g.niveles[niv]++;
 if (si) g.si++; else if (no) g.no++; else g.snr++;
 if (val){ g.valor += val; g.nValor++; }
@@ -6932,9 +7135,9 @@ cpqSuma(g.cambios, f.cambio_c1_c2 || 'sin_respuesta_c2');
 return g;
 }
 function cpqCaldas(lista){
-const g = { municipio: 'Caldas', n: 0, si: 0, no: 0, snr: 0, valor: 0, nValor: 0, term: 0, niv14: 0, porAtender: 0, matAfect: 0, mat: 0, aut: 0, top: 0, niveles: {}, estados: {}, quien: {}, cambios: {} };
+const g = { municipio: 'Caldas', n: 0, si: 0, no: 0, snr: 0, valor: 0, nValor: 0, term: 0, niv14: 0, porAtender: 0, matAfect: 0, mat: 0, aut: 0, top: 0, sa: 0, sa_c2: 0, niveles: {}, estados: {}, quien: {}, cambios: {} };
 lista.forEach(x => {
-['n', 'si', 'no', 'snr', 'valor', 'nValor', 'term', 'niv14', 'porAtender', 'matAfect', 'mat', 'aut'].forEach(k => { g[k] += Number(x[k]) || 0; });
+['n', 'si', 'no', 'snr', 'valor', 'nValor', 'term', 'niv14', 'porAtender', 'matAfect', 'mat', 'aut', 'sa', 'sa_c2'].forEach(k => { g[k] += Number(x[k]) || 0; });
 g.top += cpqTop(x);
 cpqUnir(g.niveles, x.niveles); cpqUnir(g.estados, x.estados); cpqUnir(g.quien, x.quien); cpqUnir(g.cambios, x.cambios);
 });
@@ -6979,8 +7182,8 @@ const e = g.estados || {}, n = g.n, r = n - ((g.cambios || {}).sin_respuesta_c2 
 switch (tema){
 case 'corte': {
 if (caldas){ const c = Object.values(d.etapas).filter(x => x === 'cargada').length, t = Object.keys(d.etapas).length || 26;
-return `${cpqNum(c)} de ${t} municipios ${c === 1 ? 'cargó' : 'cargaron'} el certificado del corte 2; hay respuesta para ${cpqNum(r)} de ${cpqNum(n - cpqTop(g))} sedes.`; }
-return `${esc(M)} respondió ${cpqNum(r)} de ${cpqNum(n - cpqTop(g))} sedes del segundo corte ` + (d.etapas[g.municipio] === 'cargada' ? 'y ya cargó su certificado.' : 'y le falta cargar el certificado.');
+return `${cpqNum(c)} de ${t} municipios ${c === 1 ? 'cargó' : 'cargaron'} el certificado del corte 2; hay respuesta para ${cpqNum(r - (g.sa_c2 || 0))} de ${cpqNum(n - cpqTop(g) - (g.sa || 0))} sedes.`; }
+return `${esc(M)} respondió ${cpqNum(r - (g.sa_c2 || 0))} de ${cpqNum(n - cpqTop(g) - (g.sa || 0))} sedes del segundo corte ` + (d.etapas[g.municipio] === 'cargada' ? 'y ya cargó su certificado.' : 'y le falta cargar el certificado.');
 }
 case 'valor': return `Las alcaldías reportan obras por ${esc(cop(g.valor))} en ${cpqPl(g.nValor, 'sede', 'sedes')} de ${esc(M)}.`;
 case 'matricula': return `${esc(M)} tiene ${cpqNum(g.mat)} estudiantes en sus ${cpqNum(n)} sedes; ${cpqNum(g.matAfect)} estudian en sedes con afectación de nivel 1 a 4.`;

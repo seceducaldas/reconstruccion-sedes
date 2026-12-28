@@ -9,7 +9,7 @@
 
   const COPI_PANTALLA = { inicio: 'inicio', tablero3d: 'tablero', plan: 'tabla', corte2: 'corte2', avance2: 'corte2', cortes: 'cortes', historia: 'historia',
     autoriza: 'autoriza', donantes: 'donantes', adopte: 'donantes', bitacora: 'bitacora',
-    llamadas: 'llamadas', cifras: 'cifras', resumen: 'resumen' };
+    llamadas: 'llamadas', cifras: 'cifras', resumen: 'resumen', salud: 'salud' };
   const contModulo = id => document.getElementById(id);
 
   const MODULOS_NUEVOS = {
@@ -26,6 +26,7 @@
     llamadas: () => pintarLlamadas(contModulo('cont-llamadas')),
     cifras: () => pintarCifras(contModulo('cont-cifras')),
     resumen: () => pintarResumen(contModulo('cont-resumen')),
+    salud: () => pintarSalud(contModulo('cont-salud')),
     inicioSed: () => pintarInicioSed(contModulo('cont-inicio-sed')),
     inicioAlcalde: () => pintarInicioAlcalde(contModulo('cont-inicio-alcalde')),
     clave: () => pintarCambioClave(contModulo('cont-clave'), tokenNuevo => {

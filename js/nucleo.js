@@ -49,9 +49,10 @@
     llamadas: ['llamadas', 's-llamadas', '<span class="hoy">Lista de llamadas</span>'],
     cifras:   ['cifras', 's-cifras', '<span class="hoy">Cifras para oficios</span>'],
     resumen:  ['resumen', 's-resumen', '<span class="hoy">Resumen de los lunes</span>'],
+    salud:    ['salud', 's-salud', '<span class="hoy">Salud del sistema</span>'],
   };
   // Vistas nuevas: traen su propio título, así que se oculta el encabezado general.
-  const VISTAS_MODULO = ['tablero3d', 'plan', 'corte2', 'avance2', 'cortes', 'historia', 'clave', 'autoriza', 'donantes', 'adopte', 'bitacora', 'llamadas', 'cifras', 'resumen'];
+  const VISTAS_MODULO = ['tablero3d', 'plan', 'corte2', 'avance2', 'cortes', 'historia', 'clave', 'autoriza', 'donantes', 'adopte', 'bitacora', 'llamadas', 'cifras', 'resumen', 'salud'];
 
   /* D-48: campaña de confirmación de sedes por los alcaldes. Encendida, el
      alcalde entra directo a su pantalla y no ve nada más, y la Secretaría ve
@@ -109,7 +110,7 @@
      con los datos reales de la sesión al entrar. */
   const ROLES = {
     admin:    { ext:false, rot:'Administrador',
-                ve:[...VE_CORTE2_SED, ...VE_PRESUPUESTOS, 'usuarios', 'bitacora', 'resumen'],
+                ve:[...VE_CORTE2_SED, ...VE_PRESUPUESTOS, 'usuarios', 'bitacora', 'resumen', 'salud'],
                 interno:true,  edita:true,  verifica:true, sinSedes: !VER_PRESUPUESTOS },
     // D-51: durante la campaña Verificador y Consulta solo ven «Confirmación de
     // alcaldes» (las demás pantallas no están en uso) y no piden las sedes de

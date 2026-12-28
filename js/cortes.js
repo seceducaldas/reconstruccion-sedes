@@ -163,8 +163,8 @@
 
   function ctCorteHtml(C){
     const c1 = C.k === 'c1', t = C.t, suyo = !ctInterno(), nMun = C.munis.length, cert = C.munis.filter(m => m.p === 'car').length;
-    const abierto = !c1 && ctAbiertoC2(), hay = t.si + t.no, propias = c1 ? [] : ctD.tab.filas.filter(f => !/TOP 140/.test(f.clasificacion || '')); // las del Top 140 no las responde la alcaldía
-    const cifras = (c1 ? ctCifra(t.sedes, suyo && ctAmbito === 'muni' ? 'sedes de su municipio' : `sedes de ${ctNum(nMun)} municipios`) : ctCifra(propias.filter(ctResp2).length, 'sedes respondidas', propias.length < t.sedes ? 'sin las del Top 140' : abierto ? 'hasta hoy' : '', propias.length)) +
+    const abierto = !c1 && ctAbiertoC2(), hay = t.si + t.no, propias = c1 ? [] : ctD.tab.filas.filter(f => !/TOP 140/.test(f.clasificacion || '') && !cpqSinAf(f)); // las del Top 140 y las sin afectación no las responde la alcaldía
+    const cifras = (c1 ? ctCifra(t.sedes, suyo && ctAmbito === 'muni' ? 'sedes de su municipio' : `sedes de ${ctNum(nMun)} municipios`) : ctCifra(propias.filter(ctResp2).length, 'sedes respondidas', propias.length < t.sedes ? 'sin contar Prioridad 1: Valoración ni sin afectación' : abierto ? 'hasta hoy' : '', propias.length)) +
       ctCifra(t.si, 'con intervención', c1 ? 'terminada o en proceso' : 'terminada, en proceso o planificada') + ctCifra(t.no, 'sin intervención') + (suyo ? '' : ctCifra(cert, 'alcaldías certificaron', 'con el PDF firmado cargado', nMun));
     const aviso = abierto ? `<div class="ct-aviso"><p><b>Este corte está abierto.</b> Las cifras cambian cada vez que una alcaldía guarda una respuesta.</p>
         ${suyo ? '<button type="button" class="sg-btn prim" data-ct-ir="corte2">Ir a la certificación</button>' : '<button type="button" class="sg-btn sec" data-ct-ir="avance2">Ver a quién le falta</button>'}</div>` : '';

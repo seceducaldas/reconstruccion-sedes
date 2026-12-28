@@ -305,7 +305,8 @@ body.sin-copi .copi-globo{display:none!important}
       ["¿Con qué sedes se cuenta?", `<p>Con las 975 sedes oficiales, activas y con matrícula de los municipios que no son certificados (sin Manizales).</p>`]],
     bitacora: [
       ["¿Qué guarda la bitácora?", `<p>Quién entró y qué cambió en el sistema, con la fecha y la hora.</p>`],
-      ["¿Cómo busco algo?", `<p>Escriba el nombre de la persona o del municipio, o use los filtros.</p>`]],
+      ["¿Cómo busco algo?", `<p>Escriba el nombre de la persona o del municipio, o elija una persona en la lista de al lado.</p>`],
+      ["¿Cómo veo qué cambió en un guardado?", `<p>Abra el guardado y toque <b>Qué cambió</b>: sale cada celda con el valor de antes y el de ahora.</p>`]],
     ingreso: [
       ["Soy de una alcaldía: ¿cómo entro?", `<p>Escriba el usuario <b>alcaldia</b> seguido del nombre de su municipio, todo en minúsculas y sin tildes ni espacios (por ejemplo, <b>alcaldialadorada</b>), y la contraseña que le entregó la Secretaría. La primera vez le pedirá cambiarla.</p>`],
       ["Soy funcionario de la Secretaría: ¿cómo entro?", `<p>Escriba su correo institucional y pida el código. Le llega un código de 6 dígitos al correo; escríbalo para entrar. Vale 10 minutos y se usa una sola vez.</p>`],

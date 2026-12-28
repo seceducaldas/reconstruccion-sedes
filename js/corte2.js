@@ -209,15 +209,18 @@
   }
   // 'guardada' | 'lista' | 'incompleta' | 'sin'
   // Top 140 (2026-12-17): la alcaldía la ve pero no la responde; cuenta como resuelta.
-  const c2Lista = s => !!(s && (s.respuesta || s.top140));
+  // Sin afectación (2026-12-28): igual, se ve y no se responde.
+  const c2NoResp = s => !!(s && (s.top140 || s.sin_afect));
+  const c2Lista = s => !!(s && (s.respuesta || c2NoResp(s)));
   // Respondió «No» antes de la pregunta de inclusión (2026-12-20): sigue contando como respondida; solo se le avisa.
-  const c2FaltaInc = s => !!(s && !s.top140 && s.respuesta && s.respuesta.tiene_intervencion === 'No' && s.respuesta.acuerdo !== 'no_requiere' && !s.respuesta.incluir_plan);
+  const c2FaltaInc = s => !!(s && !c2NoResp(s) && s.respuesta && s.respuesta.tiene_intervencion === 'No' && s.respuesta.acuerdo !== 'no_requiere' && !s.respuesta.incluir_plan);
   function c2EstadoSede(s){
     if (s.top140) return 'top';
+    if (s.sin_afect) return 'sa';
     if (c2Sucia(s)) return c2Validar(c2Ed[s.dane_sede]).length ? 'incompleta' : 'lista';
     return s.respuesta ? (c2FaltaInc(s) ? 'nueva' : 'guardada') : (c2Ed[s.dane_sede] ? 'incompleta' : 'sin');
   }
-  const C2_EST_TXT = { guardada: 'Guardada', nueva: 'Pregunta nueva', lista: 'Sin guardar', incompleta: 'Incompleta', sin: 'Por revisar', top: 'Top 140 · Gobernación' };
+  const C2_EST_TXT = { guardada: 'Guardada', nueva: 'Pregunta nueva', lista: 'Sin guardar', incompleta: 'Incompleta', sin: 'Por revisar', top: 'Prioridad 1: Valoración', sa: 'Sin afectación' };
   const c2Sedes = () => (c2D ? c2D.sedes : []);
   const c2Pendientes = () => c2Sedes().filter(c2Sucia);
   const c2Listas = () => c2Pendientes().filter(s => !c2Validar(c2Ed[s.dane_sede]).length);
@@ -264,7 +267,7 @@
     try {
       const g = JSON.parse(sessionStorage.getItem(c2ClaveBorr()) || 'null');
       if (!g) return;
-      Object.keys(g.ed || {}).forEach(dn => { const s = c2Sede(dn); if (s && !s.top140 && (g.ed[dn].modo !== 'no_requiere' || c2NoReq(s)) && (!s.respuesta || c2Firma(dn, g.ed[dn]) !== c2Firma(dn, c2DeRespuesta(s.respuesta, s.corte1)))) { const b = g.ed[dn]; if (b.modo === 'igual') b.modo = 'si'; if (C2_MODOS.includes(b.modo)) c2Ed[dn] = b; } });
+      Object.keys(g.ed || {}).forEach(dn => { const s = c2Sede(dn); if (s && !c2NoResp(s) && (g.ed[dn].modo !== 'no_requiere' || c2NoReq(s)) && (!s.respuesta || c2Firma(dn, g.ed[dn]) !== c2Firma(dn, c2DeRespuesta(s.respuesta, s.corte1)))) { const b = g.ed[dn]; if (b.modo === 'igual') b.modo = 'si'; if (C2_MODOS.includes(b.modo)) c2Ed[dn] = b; } });
       Object.keys(g.rec || {}).forEach(ie => { if ((c2D.instituciones || []).some(i => i.dane_ie === ie)) c2RecEd[ie] = g.rec[ie]; });
       c2Mu = g.mu || null; c2Val = g.val == null ? null : typeof g.val === 'string' ? { valor_estimado: g.val } : g.val;
     } catch (e) {}
@@ -311,14 +314,14 @@
     }
     if (typeof menuPaso !== 'function' || !D) return;
     const c = D.certificacion || {}, ns = D.sedes.length, ni = D.instituciones.length;
-    const resp = D.sedes.filter(s => s.respuesta && !s.top140).length, nc = D.sedes.filter(s => !s.top140).length, conf = D.instituciones.filter(i => i.confirmado).length, p = c2Plazo(D);
+    const resp = D.sedes.filter(s => s.respuesta && !c2NoResp(s)).length, nc = D.sedes.filter(s => !c2NoResp(s)).length, conf = D.instituciones.filter(i => i.confirmado).length, p = c2Plazo(D);
     menuConteo('corte2', c.etapa === 'cargada' ? '' : c2PasosDe(D).filter(x => !x[1]).length || '', true);
     menuTarjeta(`<b>${p.abierto && ocultarPlazo() ? 'Su avance' : `${p.abierto ? 'Cierra' : 'El plazo cerró'} el ${esc(p.dia)}`}</b>${p.abierto && !ocultarPlazo() ? p.falta + ' · ' : ''}${resp} de ${nc} sedes<div class="barra"><i style="width:${nc ? Math.round(100 * resp / nc) : 100}%"></i></div>`);
   }
   // «valor» es opcional: nunca queda pendiente. Pasos de la certificación y si cada uno está hecho, solo con lo que devolvió el servidor. Lo usan el menú y el Inicio.
   function c2PasosDe(D){
     const c = D.certificacion || {};
-    return [['quien', !!D.responsable], ['sedes', D.sedes.every(s => s.respuesta || s.top140)], ['rectores', D.instituciones.every(i => i.confirmado)],
+    return [['quien', !!D.responsable], ['sedes', D.sedes.every(c2Lista)], ['rectores', D.instituciones.every(i => i.confirmado)],
       ['valor', true], ['cert', c.etapa === 'cargada']];
   }
   function c2Menu(){
@@ -345,7 +348,7 @@
     contenedor.appendChild(c2Raiz);
     c2Ed = {}; c2Err = {}; c2Mostrar = {}; c2RecEd = {}; c2RecErr = {}; c2RecMostrar = {}; c2Mu = null; c2Val = null; c2MuErr = {};
     c2Filtro = 'todas'; c2Busca = ''; c2FormatoCodigo = ''; c2D = null; c2PasoPend = ''; c2Ocupada = false;
-    c2Raiz.innerHTML = encabezado({ icono: 'sello', titulo: 'Certificación' })
+    c2Raiz.innerHTML = encabezado({ icono: 'sello', titulo: 'Certificación por el sismo del 10 de agosto de 2026' })
       + '<div id="c2-carga"><p class="c2-cargando" role="status">Cargando las sedes del municipio. Si el servidor está lento puede tardar hasta un minuto; no cierre la página.</p></div>';
     c2Escuchar(c2Raiz);
     const raiz = c2Raiz;
@@ -400,7 +403,7 @@
       : `Cierra el <b>${esc(c2FechaHora(D.cierre))}</b> · ${p.dias >= 1 ? `${p.dias === 1 ? 'falta 1 día' : `faltan ${p.dias} días`} y ${p.horas} h` : `faltan ${p.horas} h`}`;
     const lectura = c2Opc.municipio ? '<p class="c2-aviso">Está viendo este municipio en <b>solo lectura</b>: nadie de la Secretaría responde por una alcaldía.</p>'
       : (!D.abierto ? '<p class="c2-aviso">Fuera de plazo todo queda en <b>solo lectura</b>. Si necesita cambiar algo, comuníquese con la Secretaría de Educación.</p>' : '');
-    c2Raiz.innerHTML = encabezado({ icono: 'sello', titulo: 'Certificación',
+    c2Raiz.innerHTML = encabezado({ icono: 'sello', titulo: 'Certificación por el sismo del 10 de agosto de 2026',
       sub: `${esc(c2Cap(D.municipio))}${c2Opc.municipio && D.alcalde_nombre ? ' · ' + esc(c2Cap(D.alcalde_nombre)) : ''}${plazo ? ' · ' + plazo : ''}`, acciones: `<span class="c2-chip e-${et}">${esc(etTxt)}</span>` })
       + `${lectura}<nav class="c2-pasos" aria-label="Pasos de la certificación" id="c2-pasos"></nav><div id="c2-falta"></div>
       <section id="c2-panel" class="c2-panel" tabindex="-1"></section>`;
@@ -511,7 +514,7 @@
     const caja = c2Ficha && c2Ficha.v.el.querySelector('.c2-vguia p'), s = c2Sede(dn), d = c2Ed[dn];
     if (!caja) return;
     caja.parentElement.hidden = c2Solo;
-    const h = s.top140 ? 'Esta sede la maneja la <b>Gobernación</b> (Top 140): no hay que responderla.' : !d || !d.modo ? (s.corte1 ? 'Compare con la obra y elija <b>una de las tres opciones</b>.' : 'Elija <b>una opción</b> para empezar.')
+    const h = s.top140 ? 'Esta sede la maneja la <b>Gobernación</b> (Prioridad 1: Valoración): no hay que responderla.' : s.sin_afect ? 'Esta sede está registrada <b>sin afectación</b>: no hay que responderla.' : !d || !d.modo ? (s.corte1 ? 'Compare con la obra y elija <b>una de las tres opciones</b>.' : 'Elija <b>una opción</b> para empezar.')
       : e.length ? `${C2_RUTA[d.modo] ? `<span class="c2-ruta">${C2_RUTA[d.modo]}</span>` : ''}<b>Sigue:</b> ${esc(e[0].mensaje.charAt(0).toLowerCase() + e[0].mensaje.slice(1))}${e.length > 1 ? ` Después, ${c2Plural(e.length - 1, 'dato más', 'datos más')}.` : ''}`
       : s.respuesta && !c2Sucia(s) ? 'Esta sede ya está guardada.' : `<b>Todo completo.</b> ${c2D.niveles && !s.nivel_actual ? 'Si la afectación cambió, actualícela al final. Después, guarde la sede.' : 'Guarde la sede.'}`;
     if (caja.innerHTML !== h) caja.innerHTML = h;
@@ -520,11 +523,11 @@
   /* La cadena (muestra aprobada por los directivos, 2026-12-15): una casilla por sede y, al final, el sello del municipio.
      El sello solo se cierra cuando el certificado firmado está cargado. */
   function c2CadenaHtml(){
-    const top = c2D.sedes.filter(s => s.top140).length, n = c2D.sedes.length - top, r = c2Respondidas() - top, et = c2Cert().etapa, listo = c2TodoRespondido(); // sin las del Top 140
-    const cl = { guardada: 'car', nueva: 'car', lista: 'res', incompleta: 'res', sin: '', top: 'top' };
+    const top = c2D.sedes.filter(s => s.top140).length, sa = c2D.sedes.filter(s => s.sin_afect).length, n = c2D.sedes.length - top - sa, r = c2Respondidas() - top - sa, et = c2Cert().etapa, listo = c2TodoRespondido(); // sin las del Top 140 ni las sin afectación
+    const cl = { guardada: 'car', nueva: 'car', lista: 'res', incompleta: 'res', sin: '', top: 'top', sa: 'sa' };
     return `<div class="c2-cad${et === 'cargada' ? ' cert' : listo ? ' listo' : ''}" role="img" aria-label="${r} de ${n} sedes respondidas. Certificado ${et === 'cargada' ? 'cargado' : 'pendiente'}.">
       ${c2D.sedes.map(s => `<i class="${cl[c2EstadoSede(s)]}" title="${esc(s.sede)}"></i>`).join('')}<span>${ic('sello')}</span></div>
-      <p class="c2-cad-t"><b>${r} de ${n}</b> sedes respondidas${top ? ` · ${top} del Top 140, a cargo de la Gobernación` : ''}</p>`;
+      <p class="c2-cad-t"><b>${r} de ${n}</b> sedes respondidas${top ? ` · ${top} de Prioridad 1: Valoración, a cargo de la Gobernación` : ''}${sa ? ` · ${sa} sin afectación, no hay que responderlas` : ''}</p>`;
   }
   function c2PintarFalta(){
     const el = document.getElementById('c2-falta'), h = c2FaltaHtml();
@@ -560,8 +563,9 @@
   const C2_FILTROS = {
     todas: ['Todas', () => true],
     sin: ['Por revisar', s => !c2Lista(s)],
-    resp: ['Guardadas', s => !!s.respuesta && !s.top140],
-    top: ['Top 140', s => !!s.top140],
+    resp: ['Guardadas', s => !!s.respuesta && !c2NoResp(s)],
+    top: ['Prioridad 1: Valoración', s => !!s.top140],
+    sa: ['Sin afectación', s => !!s.sin_afect],
     cambios: ['Sin guardar', s => c2Sucia(s)],
     nueva: ['Pregunta nueva', s => c2FaltaInc(s) && !c2Sucia(s)],
   };
@@ -585,7 +589,7 @@
   function c2PintarBarra(){
     const chips = document.getElementById('c2-chips');
     if (chips) chips.innerHTML = Object.entries(C2_FILTROS).map(([k, [t, f]]) => [k, t, c2D.sedes.filter(f).length])
-      .filter(([k, , c]) => k === c2Filtro || (k !== 'cambios' && k !== 'top' && k !== 'nueva') || (c && (k === 'top' || !c2Solo))).map(([k, t, c]) =>
+      .filter(([k, , c]) => k === c2Filtro || !['cambios', 'top', 'sa', 'nueva'].includes(k) || (c && (k === 'top' || k === 'sa' || !c2Solo))).map(([k, t, c]) =>
         `<button type="button" class="sg-chip" data-c2="filtro" data-k="${k}" aria-pressed="${k === c2Filtro}">${t}<span class="c">${c2Num(c)}</span></button>`).join('');
     const barra = document.getElementById('c2-barra');
     if (!barra) return;
@@ -603,13 +607,13 @@
     const grupo = (t, n) => `<li class="c2-grupo">${t} <span>${c2Num(n)}</span></li>`, filas = l => l.map(c2FilaHtml).join('');
     lista.innerHTML = !vis.length
       ? `<li class="c2-vacio">${c2D.sedes.length ? `Ninguna sede coincide${c2Busca ? ` con «${esc(c2Busca)}»` : ''} en «${esc(C2_FILTROS[c2Filtro][0])}».` : 'Este municipio no tiene sedes.'}</li>`
-      : nf && nf < vis.length ? grupo('Por revisar', nf) + filas(vis.slice(0, nf)) + grupo(vis.slice(nf).some(x => x.top140) ? 'Guardadas o del Top 140' : 'Guardadas', vis.length - nf) + filas(vis.slice(nf)) : filas(vis);
+      : nf && nf < vis.length ? grupo('Por revisar', nf) + filas(vis.slice(0, nf)) + grupo(vis.slice(nf).some(c2NoResp) ? 'Guardadas o que no hay que responder' : 'Guardadas', vis.length - nf) + filas(vis.slice(nf)) : filas(vis);
     const cuenta = document.getElementById('c2-cuenta');
     if (cuenta) cuenta.textContent = vis.length === c2D.sedes.length ? c2Plural(vis.length, 'sede', 'sedes') : `${vis.length} de ${c2D.sedes.length} sedes`;
   }
 
   const c2ResTxt = d => !d || !d.tiene_intervencion ? '' : d.modo === 'no_requiere' || d.acuerdo === 'no_requiere' ? 'No requiere intervención' : d.tiene_intervencion === 'No' ? 'Sin intervención' : [d.estado_obra || 'Con intervención', c2Quien(d)].filter(Boolean).join(' · ');
-  const C2_EST_COLOR = { guardada: 'ok', nueva: 'ambar', lista: 'ambar', incompleta: 'ambar', sin: 'no', top: 'top' };
+  const C2_EST_COLOR = { guardada: 'ok', nueva: 'ambar', lista: 'ambar', incompleta: 'ambar', sin: 'no', top: 'top', sa: 'sa' };
 
   function c2FilaHtml(s){
     const dn = esc(s.dane_sede), est = c2EstadoSede(s), res = c2ResTxt(c2Actual(s));
@@ -705,15 +709,16 @@
 
   function c2PintarFicha(nueva){
     const f = c2Ficha, v = f.v, dn = f.id, s = c2Sede(dn), cu = v.cuerpo;
-    if (!c2Solo && !s.top140 && s.respuesta && !c2Ed[dn]) c2Ed[dn] = c2DeRespuesta(s.respuesta, s.corte1); // una guardada abre con lo que respondió, lista para cambiar
-    const d = c2Solo || s.top140 ? null : c2Ed[dn];
+    if (!c2Solo && !c2NoResp(s) && s.respuesta && !c2Ed[dn]) c2Ed[dn] = c2DeRespuesta(s.respuesta, s.corte1); // una guardada abre con lo que respondió, lista para cambiar
+    const d = c2Solo || c2NoResp(s) ? null : c2Ed[dn];
     const act = document.activeElement, foco = !nueva && act && cu.contains(act) && act.dataset.f ? { f: act.dataset.f, i: act.dataset.i, v: act.type === 'radio' ? act.value : null } : null;
     const ab = {}, alto = cu.scrollTop;
     if (!nueva) cu.querySelectorAll('details[data-s]').forEach(x => { ab[x.dataset.s] = x.open; });
     const abierta = (k, def) => (k in ab ? ab[k] : def);
     v.titulo(s.sede, `${s.institucion} · DANE ${dn}`);
-    let h = c2RegHtml(s) + (s.top140 || c2Solo ? c2AfHtml(s) : c2AfVerHtml(s, d));
+    let h = c2RegHtml(s) + (c2NoResp(s) || c2Solo ? c2AfHtml(s) : c2AfVerHtml(s, d));
     if (s.top140) h += c2TopHtml(s);
+    else if (s.sin_afect) h += c2SinAfHtml(s);
     else if (c2Solo) h += s.respuesta ? `<h3 class="c2-h3">Lo que respondió la alcaldía</h3>${c2ResumenHtml(s.respuesta)}` : '<p class="c2-sinresp">Esta sede todavía no tiene respuesta.</p>';
     else {
       const op = (m, t, x, off) => `<button type="button" class="c2-opcion" data-c2="acuerdo" data-d="${m}" aria-pressed="${!!d && d.modo === m}"${off ? ' disabled' : ''}><b>${t}</b><span>${x}</span></button>`;
@@ -739,19 +744,26 @@
   // Botones de abajo: solo cambian cuando la sede pasa de guardada a tener cambios (o al revés).
   function c2PintarPie(dn){
     const s = c2Sede(dn), caja = c2Ficha.v.pie.querySelector('.c2-pie-b'), d = c2Ed[dn];
-    const est = c2Solo || s.top140 || !d || !d.modo ? 'nada' : s.respuesta && !c2Sucia(s) ? 'guardada' : s.respuesta ? 'cambios' : 'nueva';
+    const est = c2Solo || c2NoResp(s) || !d || !d.modo ? 'nada' : s.respuesta && !c2Sucia(s) ? 'guardada' : s.respuesta ? 'cambios' : 'nueva';
     if (!caja || caja.dataset.est === est) return;
     caja.dataset.est = est;
     caja.innerHTML = est === 'nada' ? '' : est === 'guardada' ? `<span class="sg-etiqueta ok">Guardada</span>${c2Proxima(dn, c2Ficha.orden) ? '<button type="button" class="sg-btn prim" data-c2="continuar">Seguir con las que faltan</button>' : ''}`
       : `${est === 'cambios' ? '<button type="button" class="sg-btn sec" data-c2="descartar">Descartar los cambios</button>' : ''}<button type="button" class="sg-btn prim" data-c2="guardar-sede">Guardar la sede</button>`;
   }
 
+  /* Sin afectación (2026-12-28): se ve, no se responde. Si hoy tiene daño, queda «Reportar un cambio», igual que en el Top 140. */
+  function c2SinAfHtml(s){
+    const alc = !c2Opc.municipio;
+    return `<div class="c2-top c2-sa"><p><b>Esta sede está registrada sin afectación.</b> ${alc ? `Puede verla, pero no hay que responderla: para el certificado ya cuenta como resuelta.${c2D.niveles && !c2Solo ? ' Si hoy tiene daños, indíquelo arriba, en «Reportar un cambio».' : ''}` : 'La alcaldía no la responde.'}</p></div>`
+      + (s.respuesta ? `<h3 class="c2-h3">Lo que la alcaldía respondió antes</h3>${c2ResumenHtml(s.respuesta)}` : '');
+  }
+
   /* ─── Top 140 (2026-12-17): la sede la maneja la Gobernación; la alcaldía puede pedir sacarla ─── */
   const C2_SOL_TXT = { EN_REVISION: ['ambar', 'En revisión'], ACEPTADA: ['ok', 'Aceptada'], RECHAZADA: ['no', 'Rechazada'] };
   function c2TopHtml(s){
     const so = s.solicitud, alc = !c2Opc.municipio, puede = VER_CAMBIO140 && alc && (!so || so.estado === 'RECHAZADA');
-    let h = `<div class="c2-top"><p><b>Esta sede está en el Top 140 de la Gobernación.</b> La Gobernación de Caldas se encarga de su reconstrucción: ${alc ? 'puede verla, pero no responderla. Para el certificado ya cuenta como resuelta' : 'la alcaldía no la responde'}.</p>
-      ${!VER_CAMBIO140 ? '' : `<p>Si ${alc ? 'considera que' : 'la alcaldía considera que'} debe salir del Top 140, ${alc ? 'pida' : 'pide'} el cambio con la carta del rector y ${alc ? 'recomiende' : 'recomienda'} otra sede del municipio. Planeación lo revisa.</p>`}</div>`;
+    let h = `<div class="c2-top"><p><b>Esta sede está en «Prioridad 1: Valoración».</b> La Gobernación de Caldas se encarga de su reconstrucción: ${alc ? 'puede verla, pero no responderla. Para el certificado ya cuenta como resuelta' : 'la alcaldía no la responde'}.</p>
+      ${!VER_CAMBIO140 ? '' : `<p>Si ${alc ? 'considera que' : 'la alcaldía considera que'} debe salir de «Prioridad 1: Valoración», ${alc ? 'pida' : 'pide'} el cambio con la carta del rector y ${alc ? 'recomiende' : 'recomienda'} otra sede del municipio. Planeación lo revisa.</p>`}</div>`;
     if (s.respuesta) h += `<h3 class="c2-h3">Lo que la alcaldía respondió antes</h3>${c2ResumenHtml(s.respuesta)}`;
     if (so){
       const [cl, tx] = C2_SOL_TXT[so.estado] || ['no', so.estado];
@@ -769,9 +781,9 @@
   function c2TopFormHtml(s){
     const ops = c2Sedes().filter(x => !x.top140 && x.dane_sede !== s.dane_sede);
     return `<div class="c2-top-form"><h3 class="c2-h3">Solicitar cambio</h3>
-      <div class="c2-campo"><label for="c2-top-motivo">Motivo<span class="c2-ayuda">Explique por qué la sede debe salir del Top 140 (por ejemplo, el municipio la reconstruye con sus recursos).</span></label>
+      <div class="c2-campo"><label for="c2-top-motivo">Motivo<span class="c2-ayuda">Explique por qué la sede debe salir de «Prioridad 1: Valoración» (por ejemplo, el municipio la reconstruye con sus recursos).</span></label>
         <textarea id="c2-top-motivo" rows="4" maxlength="1500"></textarea></div>
-      <div class="c2-campo"><label for="c2-top-prop">Sede que recomienda en su lugar<span class="c2-ayuda">Una sede de su municipio que no esté en el Top 140.</span></label>
+      <div class="c2-campo"><label for="c2-top-prop">Sede que recomienda en su lugar<span class="c2-ayuda">Una sede de su municipio que no esté en «Prioridad 1: Valoración».</span></label>
         <select id="c2-top-prop"><option value="">Elija una sede</option>${ops.map(x => `<option value="${esc(x.dane_sede)}">${esc(x.sede)} — ${esc(x.institucion)}</option>`).join('')}</select></div>
       <div class="c2-campo"><label for="c2-top-carta">Carta firmada por el rector<span class="c2-ayuda">Un archivo PDF de hasta 10 MB.</span></label>
         <input type="file" id="c2-top-carta" accept="application/pdf,.pdf"></div>
@@ -830,7 +842,7 @@
     if (!c2D.niveles) return '';
     const hoy = s.nivel_actual, abre = !c2Solo && c2AfAbre === s.dane_sede, alc = !c2Opc.municipio;
     const op = (n, t) => { const el = (hoy || '') === n; return `<button type="button" class="c2-af-op" data-c2="af-elegir" data-n="${esc(n)}" aria-pressed="${el}">${esc(t)}</button>`; };
-    return `<section class="c2-af${hoy ? ' con' : ''}" aria-labelledby="c2-af-t"><div class="c2-af-cab"><div><h3 id="c2-af-t">${c2Solo || s.top140 ? 'Estado actual del tipo de afectación' : '¿Cambió el tipo de afectación?'}</h3>
+    return `<section class="c2-af${hoy ? ' con' : ''}" aria-labelledby="c2-af-t"><div class="c2-af-cab"><div><h3 id="c2-af-t">${c2Solo || c2NoResp(s) ? 'Estado actual del tipo de afectación' : '¿Cambió el tipo de afectación?'}</h3>
       <p>${hoy ? `<b>${esc(hoy)}</b>` : alc ? 'Sin cambio. Si la afectación de hoy es distinta a la registrada, indíquelo aquí.' : 'La alcaldía no ha reportado un cambio.'}</p></div>
       ${c2Solo ? '' : `<button type="button" class="sg-btn sec" data-c2="af-abrir" aria-expanded="${abre}">${abre ? 'Cerrar' : hoy ? 'Cambiar' : 'Reportar un cambio'}</button>`}</div>
       ${abre ? `<div class="c2-af-ops" role="group" aria-label="¿Cómo está hoy la sede?">${op('', 'Sin cambio: sigue como está registrada')}${c2D.niveles.filter(n => n !== s.nivel_afectacion).map(n => op(n, n)).join('')}</div>
@@ -1104,7 +1116,7 @@
 
   function c2PanelQuien(){
     if (c2Solo && !c2D.responsable) return '<p class="c2-aviso">La alcaldía todavía no ha dicho quién responde.</p>';
-    return `<form class="c2-angosto c2-hoja" data-mf="quien" novalidate><h2>¿Quién responde por la alcaldía?</h2>
+    return `<form class="c2-angosto c2-hoja" data-mf="quien" novalidate><h2>Funcionario responsable de la respuesta de la entidad</h2>
       <p>Escriba sus datos. Quedan en la certificación y la Secretaría los usa si tiene una pregunta. Al descargar el certificado se elige quién lo firma: el alcalde o usted.</p>
       <div class="c2-dos">${c2CampoMu('nombre', 'Nombre y apellido', 'text', 'autocomplete="name"')}${c2CampoMu('cargo', 'Cargo en el municipio', 'text', 'autocomplete="organization-title" placeholder="Secretario de Planeación"')}
       ${c2CampoMu('celular', 'Teléfono', 'tel', 'inputmode="numeric" autocomplete="tel"')}${c2CampoMu('correo', 'Correo', 'email', 'autocomplete="email"')}</div>

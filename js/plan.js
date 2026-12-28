@@ -19,6 +19,7 @@ const planModulo = (function () {
   const MAX_LISTA_VALORES = 400;
   // Título propio de la app (2026-12-20). El servidor conserva «¿Hay intervención?» porque ese nombre llega a la hoja del jefe (Power BI).
   const PLAN_TIT_INTERV = '¿Tiene o tendrá intervención?';
+  const DIAS_RECIENTES = 7;
   const SOBRA = 8; // filas de reserva arriba y abajo del tramo visible
   const COLATOR = new Intl.Collator('es', { numeric: true, sensitivity: 'base' });
 
@@ -55,7 +56,7 @@ const planModulo = (function () {
       anchos: {}, filtros: {}, orden: null, busca: '', pend: new Map(), marcas: new Map(), act: { r: 0, c: 0 }, ed: null,
       guardando: false, universo: '', generado: '', rh: 34, hh: 0, rango: [0, -1], blobs: new WeakMap(), pc: false,
       lado: null, menu: null, dom: {}, raf: 0, hayEditables: false, filaFoco: null,
-      tcols: [], vista: (v => (VISTAS.some(x => x.id === v) ? v : 'infra'))(leerLS('plan-vista')), sel: null, llena: -1, paso: null, deshacer: [], rehacer: [], senal: '', hist: new Map(), tHist: 0,
+      tcols: [], vista: (v => (VISTAS.some(x => x.id === v) ? v : 'infra'))(leerLS('plan-vista')), sel: null, llena: -1, paso: null, deshacer: [], rehacer: [], senal: '', recientes: {}, soloRec: false, hist: new Map(), tHist: 0,
     };
   }
 
@@ -89,6 +90,7 @@ const planModulo = (function () {
   ${encabezado({ icono: 'tabla', titulo: 'Tabla del plan', acciones: `<button type="button" class="plan-btn" id="plan-b-act">Actualizar</button>
       <button type="button" class="plan-btn" id="plan-b-exp">Exportar a Excel</button>
       <button type="button" class="plan-btn" id="plan-b-tab" hidden>Exportar para el tablero</button>
+      <button type="button" class="plan-btn" id="plan-b-histo" aria-pressed="false" hidden>Histórico de cambios</button>
       <button type="button" class="plan-btn" id="plan-b-pc" aria-pressed="false">Pantalla completa</button>` })}
   <div class="plan-filtros">
     <label class="plan-busca"><span class="plan-sr">Buscar en toda la tabla</span>
@@ -117,17 +119,19 @@ const planModulo = (function () {
     <aside class="plan-lado" id="plan-lado" aria-label="Historial de cambios" hidden></aside>
   </div>
   <div class="plan-pie" id="plan-pie"></div>
+  <div class="plan-histo" id="plan-histo" hidden></div>
 </section>`;
     const d = S.dom = { raiz: c.querySelector('.plan-root'), caja: c.querySelector('#plan-caja'), cont: c.querySelector('#plan-cont'),
       chips: c.querySelector('#plan-chips'), cambios: c.querySelector('#plan-cambios'), revisar: c.querySelector('#plan-revisar'),
       det: c.querySelector('#plan-det'), err: c.querySelector('#plan-err'), lado: c.querySelector('#plan-lado'), pie: c.querySelector('#plan-pie'),
-      bAct: c.querySelector('#plan-b-act'), bExp: c.querySelector('#plan-b-exp'), bTab: c.querySelector('#plan-b-tab'), bQuitar: c.querySelector('#plan-b-quitar'), bPC: c.querySelector('#plan-b-pc'),
+      bAct: c.querySelector('#plan-b-act'), bExp: c.querySelector('#plan-b-exp'), bTab: c.querySelector('#plan-b-tab'), bHisto: c.querySelector('#plan-b-histo'), histo: c.querySelector('#plan-histo'), bQuitar: c.querySelector('#plan-b-quitar'), bPC: c.querySelector('#plan-b-pc'),
       vistas: c.querySelector('#plan-vistas'), bFicha: c.querySelector('#plan-b-ficha'), bAbajo: c.querySelector('#plan-b-abajo'),
       bEdit: c.querySelector('#plan-b-edit'), bHist: c.querySelector('#plan-b-hist'), bFiltro: c.querySelector('#plan-b-filtro'), busca: c.querySelector('#plan-busca') };
     d.bAct.onclick = () => actualizar(false);
     d.bExp.onclick = () => exportarXlsx(d.bExp);
     d.bTab.onclick = () => exportarTablero(d.bTab);
     d.bQuitar.onclick = quitarFiltros;
+    d.bHisto.onclick = () => verHistorico(d.histo.hidden);
     d.bPC.onclick = () => (S.pc ? salirPC() : entrarPC());
     d.bEdit.onclick = () => { if (S.view.length) iniciarEdicion(S.act.r, S.act.c, null); };
     d.bFicha.onclick = () => (S.lado && S.lado.tipo === 'ficha' ? cerrarHistorial() : abrirFicha());
@@ -179,6 +183,7 @@ const planModulo = (function () {
     S.cargado = true;
     construirTabla();
     actualizarBarraCambios(); actualizarRevisar();
+    S.dom.bHisto.hidden = rol === 'alcalde'; cargarRecientes();
     if (typeof top140Aviso === 'function') top140Aviso(S.cont, actualizar); // solicitudes del Top 140 (2026-12-17)
     if (cambiadas.length) aviso(`${cambiadas.length === 1 ? 'Una fila con cambio pendiente cambió' : cambiadas.length + ' filas con cambio pendiente cambiaron'} en el servidor (${cambiadas.slice(0, 3).join(', ')}${cambiadas.length > 3 ? '…' : ''}). Revise antes de guardar: si otra persona tocó la misma celda, saldrá como conflicto.`, 'info');
     else if (!silencioso && !primera) aviso('Tabla actualizada.', 'ok');
@@ -308,6 +313,7 @@ const planModulo = (function () {
 
   function filtroActivo(clave) { const f = S.filtros[clave]; return !!(f && ((f.vals && f.vals.size >= 0 && f.vals !== null) || f.texto)); }
   function pasaFiltros(row, excluir) {
+    if (S.soloRec && !S.recientes[row.dane_sede]) return false;
     if (S.senal && !Object.values(senales(row)).some(x => x.t === S.senal)) return false;
     for (const col of S.tcols) {
       if (col.clave === excluir) continue;
@@ -356,11 +362,12 @@ const planModulo = (function () {
   }
 
   function quitarFiltros() {
-    S.filtros = {}; S.senal = ''; S.busca = ''; if (S.dom.busca) S.dom.busca.value = ''; recalcular();
+    S.filtros = {}; S.senal = ''; S.soloRec = false; S.busca = ''; if (S.dom.busca) S.dom.busca.value = ''; recalcular();
   }
 
   function descripcionFiltros() {
     const partes = [];
+    if (S.soloRec) partes.push({ clave: null, tipo: 'rec', t: `Cambiaron en ${DIAS_RECIENTES} días` });
     if (S.senal) partes.push({ clave: null, tipo: 'senal', t: SENALES[S.senal] });
     S.tcols.forEach(c => {
       const f = S.filtros[c.clave]; if (!f) return;
@@ -376,7 +383,7 @@ const planModulo = (function () {
     d.chips.innerHTML = p.map((x, i) => `<button type="button" class="plan-chip" data-q="${i}" aria-label="Quitar filtro: ${h(x.t)}">${h(x.t)} <span aria-hidden="true">×</span></button>`).join('');
     d.chips.querySelectorAll('[data-q]').forEach(b => b.onclick = () => {
       const x = p[+b.dataset.q];
-      if (x.tipo === 'senal') S.senal = ''; else if (x.tipo === 'busca') { S.busca = ''; d.busca.value = ''; } else if (x.tipo === 'texto') { delete S.filtros[x.clave].texto; limpiarFiltro(x.clave); } else { S.filtros[x.clave].vals = null; limpiarFiltro(x.clave); }
+      if (x.tipo === 'rec') S.soloRec = false; else if (x.tipo === 'senal') S.senal = ''; else if (x.tipo === 'busca') { S.busca = ''; d.busca.value = ''; } else if (x.tipo === 'texto') { delete S.filtros[x.clave].texto; limpiarFiltro(x.clave); } else { S.filtros[x.clave].vals = null; limpiarFiltro(x.clave); }
       recalcular();
     });
     d.bQuitar.disabled = !p.length; pintarVistas();
@@ -392,7 +399,7 @@ const planModulo = (function () {
 
   /* ───────────── filas virtuales ───────────── */
   function htmlFila(i) {
-    const row = S.view[i], dane = String(row.dane_sede), v = S.vcols, sn = senalesVista(row);
+    const row = S.view[i], dane = String(row.dane_sede), v = S.vcols, sn = senalesVista(row), rec = S.recientes[dane] || {};
     const conCambio = v.some(col => S.pend.has(clavePend(dane, col.clave)));
     let s = `<div class="plan-f${i % 2 ? ' par' : ''}${conCambio ? ' plan-f-cambio' : ''}" role="row" aria-rowindex="${i + 3}" data-r="${i}" style="top:${i * S.rh}px">`;
     for (let c = 0; c < v.length; c++) {
@@ -403,10 +410,12 @@ const planModulo = (function () {
       if (!col.editable) cls += ' plan-bloq';
       if (p) cls += ' plan-pend';
       if (m) cls += ' plan-' + m.tipo;
+      const rc = !p && rec[col.clave]; if (rc) cls += ' plan-rec';
       const act = i === S.act.r && c === S.act.c;
       if (act) cls += ' act';
       const se = sn[col.clave]; if (se && se.t === 'ojo') cls += ' plan-ojo';
       let tit = m ? m.texto : p ? `Cambio sin guardar. Valor guardado: ${p.anterior === '' || p.anterior == null ? '(vacío)' : texto(col, p.anterior)}` : se ? se.m : !col.editable ? col.msg : '';
+      if (rc) tit = `Cambió ${hcCuando(rc[0])}, por ${rc[1]}.${tit ? ' ' + tit : ''}`;
       s += `<div role="gridcell" id="plan-c-${i}-${c}" class="${cls}" data-c="${c}" aria-colindex="${c + 1}"${act ? ' aria-selected="true"' : ''}${col.editable ? '' : ' aria-readonly="true"'}${tit ? ` title="${h(tit)}"` : ''} style="width:var(--w${c})">${contenidoCelda(col, val, se, row)}</div>`;
     }
     return s + '</div>';
@@ -465,6 +474,8 @@ const planModulo = (function () {
     const k = clavePend(String(row.dane_sede), col.clave), m = S.marcas.get(k), p = S.pend.get(k), v = efectivo(row, col);
     let t = `<b>${h(row.sede || row.dane_sede)}</b> · ${h(col.titulo)}: <span class="plan-det-v">${h(texto(col, v)) || '<i>(vacío)</i>'}</span>`;
     if (!col.editable) t += ` <span class="plan-det-bl">${IC.candado} ${h(col.msg)}</span>`;
+    const rc = !p && (S.recientes[row.dane_sede] || {})[col.clave];
+    if (rc) t += ` <span class="plan-det-rec">Cambió ${h(hcCuando(rc[0]))}, por ${h(rc[1])}</span>`;
     if (p) t += ' <span class="plan-det-pend">Cambio sin guardar</span>';
     if (m) t += ` <span class="plan-det-mal">${h(m.texto)}</span>`;
     const sn = senalesVista(row)[col.clave]; if (sn) t += ` <span class="plan-det-sn">${h(sn.m)}</span>`;
@@ -756,7 +767,7 @@ const planModulo = (function () {
       else { S.pend.delete(p.key); S.marcas.delete(p.key); }
     });
     S.dom.err.textContent = ''; S.deshacer = []; S.rehacer = []; S.hist = new Map();
-    recalcular(); actualizarBarraCambios(); actualizarRevisar();
+    recalcular(); actualizarBarraCambios(); actualizarRevisar(); cargarRecientes();
     const ap = r.aplicados != null ? r.aplicados : lista.length - conf.size - rech.size;
     if (ap) aviso(ap === 1 ? 'Se guardó 1 cambio.' : `Se guardaron ${ap} cambios.`, 'ok');
     if (conf.size) aviso(`${conf.size} ${conf.size === 1 ? 'celda tuvo' : 'celdas tuvieron'} un conflicto: otra persona cambió ${conf.size === 1 ? 'ese dato' : 'esos datos'} mientras usted editaba. No se sobrescribió nada; revise el panel «Para revisar», debajo de la barra de cambios.`, 'error');
@@ -848,6 +859,24 @@ const planModulo = (function () {
     el.querySelector('[data-a="ok"]').onclick = aplicar;
     el.querySelector('[data-a="quitar"]').onclick = () => { delete S.filtros[col.clave]; cerrarMenu(); recalcular(); };
     (el.querySelector('#plan-m-texto')).focus();
+  }
+
+  /* ───────────── histórico de toda la tabla (2026-12-27; historico.js) ───────────── */
+  function verHistorico(si) {
+    const d = S.dom; if (S.ed && !terminarEdicion(true)) cancelarEdicion();
+    d.histo.hidden = !si; d.raiz.classList.toggle('plan-ve-histo', si); // la tabla queda como estaba, con sus filtros y sus cambios sin guardar
+    d.bHisto.setAttribute('aria-pressed', String(si)); d.bHisto.textContent = si ? 'Volver a la tabla' : 'Histórico de cambios';
+    if (si) pintarHistorico(d.histo, { alIrASede: (dane, col) => { verHistorico(false); if (!S.view.some(x => String(x.dane_sede) === dane)) quitarFiltros(); irCelda(dane, col); } });
+    else { d.histo.innerHTML = ''; if (d.grid) { S.rango = [0, -1]; pintarFilas(true); } }
+    window.scrollTo(0, 0);
+  }
+  /* las celdas que cambiaron en los últimos 7 días: se piden aparte, después de mostrar la tabla. Si falla, la tabla sigue igual. */
+  async function cargarRecientes() {
+    if (rol === 'alcalde') return;
+    const miS = S; let r = null;
+    try { r = await backend('cambiosPlan', { token: token(), marcas: DIAS_RECIENTES }); } catch (e) { return; }
+    if (S !== miS || !r || !r.ok || !S.dom.grid || S.ed) return;
+    S.recientes = r.marcas || {}; if (S.soloRec) recalcular(); else { pintarFilas(true); pintarVistas(); actualizarDetalle(); }
   }
 
   /* ───────────── historial por celda ───────────── */
@@ -967,10 +996,10 @@ const planModulo = (function () {
     S.rows.forEach(r => { const a = Object.values(senales(r)); Object.keys(n).forEach(t => { if (a.some(s => s.t === t)) n[t]++; }); });
     const b = (k, t, p, extra) => `<button type="button" class="plan-btn plan-btn-mini${extra || ''}" data-k="${k}"${p == null ? ' aria-haspopup="dialog"' : ` aria-pressed="${p}"`}>${t}</button>`;
     d.innerHTML = `<div class="plan-vs" role="group" aria-label="Columnas que se muestran">${VISTAS.filter(v => v.id === 'gob' ? colT('x_estado_final') : !v.cols || colsVista(v).length).map(v => b('v:' + v.id, v.t, S.vista === v.id)).join('')}</div>
-      <div class="plan-vs" role="group" aria-label="Señales y filtros">${colT('clasificacion_atencion') ? b('t', `Top 140 (${S.rows.filter(r => r.clasificacion_atencion === PLAN_T140).length})`, t140Puesto(), ' plan-t140-b') : ''}${Object.keys(n).filter(t => n[t] || S.senal === t).map(t => b('s:' + t, `${SENALES[t]} (${n[t]})`, S.senal === t, ' plan-sn-' + t)).join('')}${b('g', 'Filtros guardados', null)}</div>`;
+      <div class="plan-vs" role="group" aria-label="Señales y filtros">${colT('clasificacion_atencion') ? b('t', `Top 140 (${S.rows.filter(r => r.clasificacion_atencion === PLAN_T140).length})`, t140Puesto(), ' plan-t140-b') : ''}${Object.keys(S.recientes).length || S.soloRec ? b('r', `Cambiaron en ${DIAS_RECIENTES} días (${S.rows.filter(r => S.recientes[r.dane_sede]).length})`, S.soloRec, ' plan-rec-b') : ''}${Object.keys(n).filter(t => n[t] || S.senal === t).map(t => b('s:' + t, `${SENALES[t]} (${n[t]})`, S.senal === t, ' plan-sn-' + t)).join('')}${b('g', 'Filtros guardados', null)}</div>`;
     d.scrollLeft = x;
     d.querySelectorAll('[data-k]').forEach(e => { e.onclick = () => { const [q, id] = e.dataset.k.split(':');
-      if (q === 'v') cambiarVista(id); else if (q === 't') alternarT140(); else if (q === 's') { S.senal = S.senal === id ? '' : id; recalcular(); } else abrirGuardados(e); }; });
+      if (q === 'v') cambiarVista(id); else if (q === 't') alternarT140(); else if (q === 'r') { S.soloRec = !S.soloRec; recalcular(); } else if (q === 's') { S.senal = S.senal === id ? '' : id; recalcular(); } else abrirGuardados(e); }; });
     if (foco) { const e = d.querySelector(`[data-k="${foco}"]`); if (e) e.focus({ preventScroll: true }); }
   }
   /* filtros guardados en este navegador, por usuario */
@@ -1298,9 +1327,27 @@ const planModulo = (function () {
     finally { fin(); }
   }
 
-  return { pintar, hayCambios, salirPC: () => { if (S) salirPC(); else document.body.classList.remove('plan-pc'); }, _estado: () => S };
+  /* un libro de Excel con una hoja de texto: título fijo y filtros puestos (lo usa el histórico) */
+  function libroSimple(nombre, hoja, enc, filas, anchos) {
+    const X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', ns = 'http://schemas.openxmlformats.org/', rel = ns + 'officeDocument/2006/relationships', ct = 'application/vnd.openxmlformats-officedocument.spreadsheetml.', fin = refCol(enc.length - 1);
+    const fila = (f, n, e) => `<row r="${n}">${f.map((v, i) => celdaTx(refCol(i) + n, v, e)).join('')}</row>`;
+    const blob = zipStore([
+      { nombre: '[Content_Types].xml', texto: `${X}<Types xmlns="${ns}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${ct}sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${ct}worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${ct}styles+xml"/></Types>` },
+      { nombre: '_rels/.rels', texto: `${X}<Relationships xmlns="${ns}package/2006/relationships"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>` },
+      { nombre: 'xl/workbook.xml', texto: `${X}<workbook xmlns="${ns}spreadsheetml/2006/main" xmlns:r="${rel}"><sheets><sheet name="${xe(hoja)}" sheetId="1" r:id="rId1"/></sheets></workbook>` },
+      { nombre: 'xl/_rels/workbook.xml.rels', texto: `${X}<Relationships xmlns="${ns}package/2006/relationships"><Relationship Id="rId1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${rel}/styles" Target="styles.xml"/></Relationships>` },
+      { nombre: 'xl/styles.xml', texto: `${X}<styleSheet xmlns="${ns}spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1E6B45"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs></styleSheet>` },
+      { nombre: 'xl/worksheets/sheet1.xml', texto: `${X}<worksheet xmlns="${ns}spreadsheetml/2006/main"><dimension ref="A1:${fin}${filas.length + 1}"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${anchos.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${fila(enc, 1, 1)}${filas.map((f, i) => fila(f, i + 2)).join('')}</sheetData><autoFilter ref="A1:${fin}${filas.length + 1}"/></worksheet>` }
+    ]);
+    const url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+    return blob;
+  }
+
+  return { pintar, hayCambios, libroSimple, salirPC: () => { if (S) salirPC(); else document.body.classList.remove('plan-pc'); }, _estado: () => S };
 })();
 
 function pintarPlan(contenedor) { planModulo.pintar(contenedor); }
 function planHayCambios() { return planModulo.hayCambios(); }
 function planSalirPantallaCompleta() { planModulo.salirPC(); }
+function planLibroSimple(...a) { return planModulo.libroSimple(...a); }

@@ -163,3 +163,35 @@
   .llm-abre{min-height:44px}
 }
 @media (prefers-reduced-motion:reduce){.llm-abre svg{transition:none}}
+
+/* salud del sistema (salud.js, 2026-12-22) */
+.sal,.sal *{min-width:0}
+.sal>*+*{margin-top:14px}
+.sal-carga{padding:40px 0;text-align:center;color:var(--tenue)}
+.sal .sg-ficha{padding:16px 18px}
+.sal h2{margin:0;font-size:17px;color:var(--accion-osc)}
+.sal p{margin:0}
+.sal-con{display:flex;gap:14px;align-items:flex-start;padding:16px 18px;border-radius:14px;background:var(--suave)}
+.sal-con svg{width:28px;height:28px;flex:none;color:var(--accion-osc)}
+.sal-con.sal-ojo{background:#FFF4DA}.sal-ojo h2,.sal-ojo svg{color:#6B4300}
+.sal-con ul{margin:6px 0 0;padding-left:18px;display:grid;gap:4px;line-height:1.45}
+.sal-ts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}
+.sal-t h2{font-size:14px;font-weight:600;color:var(--tenue)}
+.sal-t .sal-n{margin:4px 0;font-size:22px;line-height:1.2;font-weight:700;color:var(--tinta)}
+.sal-t p{font-size:13px;color:var(--tenue)}
+.sal .sal-ay{margin:4px 0 10px;font-size:14px;color:var(--tenue)}
+.sal-tb{width:100%;border-collapse:collapse;font-size:14px}
+.sal-tb th,.sal-tb td{padding:10px 12px 10px 0;text-align:left;vertical-align:top;border-top:1px solid var(--linea);overflow-wrap:anywhere}
+.sal-tb thead th{border-top:0;font-size:13px;color:var(--tenue)}
+.sal-tb tbody th{font-weight:400}.sal-tb small,.sal-l small{display:block;font-size:13px;color:var(--tenue)}
+.sal-tb code{font-size:13px}
+.sal-l{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:10px;font-size:14px}.sal-l span{display:block;overflow-wrap:anywhere}
+.sal .sal-pie{font-size:13px;color:var(--tenue)}
+@media (max-width:760px){
+  .sal-tb thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .sal-tb,.sal-tb tbody,.sal-tb tr,.sal-tb th,.sal-tb td{display:block}
+  .sal-tb tr{padding:10px 0;border-top:1px solid var(--linea)}.sal-tb tbody th,.sal-tb td{border:0;padding:2px 0}
+  .sal-tb td::before{content:attr(data-t) ": ";color:var(--tenue)}
+}
+/* Avance por municipio: porcentaje junto a la barra (2026-12-28) */
+.a2-pct{display:flex;align-items:center;gap:10px;width:100%;margin:6px 0 4px}.a2-pct .vd-barra{flex:1;min-width:0;width:auto;margin:0}.a2-pct b{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}

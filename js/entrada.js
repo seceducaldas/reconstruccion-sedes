@@ -37,8 +37,9 @@ bitacora: ['bitacora', 's-bitacora', '<span class="hoy">Bitácora</span>'],
 llamadas: ['llamadas', 's-llamadas', '<span class="hoy">Lista de llamadas</span>'],
 cifras: ['cifras', 's-cifras', '<span class="hoy">Cifras para oficios</span>'],
 resumen: ['resumen', 's-resumen', '<span class="hoy">Resumen de los lunes</span>'],
+salud: ['salud', 's-salud', '<span class="hoy">Salud del sistema</span>'],
 };
-const VISTAS_MODULO = ['tablero3d', 'plan', 'corte2', 'avance2', 'cortes', 'historia', 'clave', 'autoriza', 'donantes', 'adopte', 'bitacora', 'llamadas', 'cifras', 'resumen'];
+const VISTAS_MODULO = ['tablero3d', 'plan', 'corte2', 'avance2', 'cortes', 'historia', 'clave', 'autoriza', 'donantes', 'adopte', 'bitacora', 'llamadas', 'cifras', 'resumen', 'salud'];
 const CAMPANA_CONFIRMACION = true;
 const CONFIRMACION_PLAZO_ORIGINAL = 'martes 6 de octubre de 2026, 11:59 p. m.';
 const CONFIRMACION_PLAZO_ORIGINAL_FIN = '2026-10-06T23:59:59-05:00';
@@ -60,7 +61,7 @@ const VE_CONSULTA = ['inicio', 'avance2', 'plan', 'tablero3d', 'cifras', 'histor
 const VE_PRESUPUESTOS = VER_PRESUPUESTOS ? ['sedes','tablero','muni','ficha','registrar','verif','cargas','lotes','hallazgos'] : [];
 const ROLES = {
 admin: { ext:false, rot:'Administrador',
-ve:[...VE_CORTE2_SED, ...VE_PRESUPUESTOS, 'usuarios', 'bitacora', 'resumen'],
+ve:[...VE_CORTE2_SED, ...VE_PRESUPUESTOS, 'usuarios', 'bitacora', 'resumen', 'salud'],
 interno:true, edita:true, verifica:true, sinSedes: !VER_PRESUPUESTOS },
 verif: { ext:false, rot:'Verificador',
 ve: [...VE_VERIF, ...VE_PRESUPUESTOS],
@@ -308,9 +309,9 @@ const normalizar = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f
 const ACCIONES_LECTURA = new Set(['listarSedes', 'obtenerPresupuesto', 'obtenerBandejaVerificacion',
 'listarFotos', 'listarHallazgos', 'listarUsuarios', 'listarLotes', 'listarConfirmaciones', 'descargarCertificado',
 'volcarCarga', 'guardarConfirmaciones', 'generarCertificado', 'subirCertificado',
-'listarPlan', 'hojaTablero', 'historialPlan', 'resumenCorte1', 'tableroPlan', 'listarCorte2', 'avanceCorte2', 'descargarCertificado2',
+'listarPlan', 'hojaTablero', 'historialPlan', 'cambiosPlan', 'resumenCorte1', 'tableroPlan', 'listarCorte2', 'avanceCorte2', 'descargarCertificado2',
 'guardarCorte2', 'guardarAfectacion2', 'guardarCambiosPlan', 'generarCertificado2', 'subirCertificado2',
-'listaLlamadas', 'cifrasOficio', 'resumenLunes']);
+'listaLlamadas', 'cifrasOficio', 'resumenLunes', 'saludSistema']);
 const BACKEND_INTENTOS = 3;
 const BACKEND_TIEMPO_MS = 60 * 1000;
 const TIEMPO_ACCION_MS = { subirCertificado: 5 * 60 * 1000, descargarCertificado: 3 * 60 * 1000,
@@ -623,7 +624,7 @@ const TITULO_VISTA = { inicio: 'Inicio', tablero: 'Tablero', verif: 'Verificaci�
 hallazgos: 'Hallazgos', usuarios: 'Usuarios y roles', registrar: 'Registrar presupuesto', ficha: 'Ficha de sede',
 tablero3d: 'Tablero', plan: 'Tabla del plan', corte2: 'Certificación', avance2: 'Avance por municipio', cortes: 'Cortes', historia: 'Historia de la reconstrucción', clave: 'Cambiar contraseña',
 autoriza: 'Autorización de sedes', donantes: 'Donantes', adopte: 'Adopte una sede', llamadas: 'Lista de llamadas', cifras: 'Cifras para oficios',
-bitacora: 'Bitácora', resumen: 'Resumen de los lunes' };
+bitacora: 'Bitácora', resumen: 'Resumen de los lunes', salud: 'Salud del sistema' };
 const CONTEXTO_VISTA = {
 verif: 'Presupuestos radicados de todo el departamento, esperando o con concepto.',
 cargas: 'Suba el resultado del lector de Excel de una alcaldía y confirme qué se vuelca.',
@@ -1099,7 +1100,8 @@ mapa: [
 ["¿Con qué sedes se cuenta?", `<p>Con las 975 sedes oficiales, activas y con matrícula de los municipios que no son certificados (sin Manizales).</p>`]],
 bitacora: [
 ["¿Qué guarda la bitácora?", `<p>Quién entró y qué cambió en el sistema, con la fecha y la hora.</p>`],
-["¿Cómo busco algo?", `<p>Escriba el nombre de la persona o del municipio, o use los filtros.</p>`]],
+["¿Cómo busco algo?", `<p>Escriba el nombre de la persona o del municipio, o elija una persona en la lista de al lado.</p>`],
+["¿Cómo veo qué cambió en un guardado?", `<p>Abra el guardado y toque <b>Qué cambió</b>: sale cada celda con el valor de antes y el de ahora.</p>`]],
 ingreso: [
 ["Soy de una alcaldía: ¿cómo entro?", `<p>Escriba el usuario <b>alcaldia</b> seguido del nombre de su municipio, todo en minúsculas y sin tildes ni espacios (por ejemplo, <b>alcaldialadorada</b>), y la contraseña que le entregó la Secretaría. La primera vez le pedirá cambiarla.</p>`],
 ["Soy funcionario de la Secretaría: ¿cómo entro?", `<p>Escriba su correo institucional y pida el código. Le llega un código de 6 dígitos al correo; escríbalo para entrar. Vale 10 minutos y se usa una sola vez.</p>`],
@@ -2153,7 +2155,7 @@ const MK_MENU_SED = [
 { t: 'El trabajo de hoy', v: [['avance2', 'Avance por municipio', 'avance', '', 'Avance'], ['autoriza', 'Autorización de sedes', 'sello', '', 'Autorizar'], ['donantes', 'Donantes', 'donante'], ['llamadas', 'Lista de llamadas', 'telefono', '', 'Llamadas']] },
 { t: 'Las sedes', v: [['plan', 'Tabla del plan', 'tabla', '', 'Tabla'], ['tablero3d', 'Tablero de Caldas', 'tablero', '', 'Tablero']] },
 { t: 'Consulta y control', v: [['cifras', 'Cifras para oficios', 'tabla', '', 'Cifras'], ['historia', 'Historia de la reconstrucción', 'historia', '', 'Historia'], ['cortes', 'Cortes', 'corte'],
-['usuarios', 'Usuarios', 'usuarios'], ['bitacora', 'Bitácora', 'bitacora'], ['resumen', 'Resumen de los lunes', 'calendario', '', 'Lunes']] },
+['usuarios', 'Usuarios', 'usuarios'], ['bitacora', 'Bitácora', 'bitacora'], ['resumen', 'Resumen de los lunes', 'calendario', '', 'Lunes'], ['salud', 'Salud del sistema', 'verificar', '', 'Salud']] },
 { t: 'Presupuestos', v: [['sedes', 'Sedes', 'escuela'], ['tablero', 'Tablero de presupuestos', 'tablero', '', 'Tablero'],
 ['verif', 'Verificación', 'verificar'], ['cargas', 'Cargas', 'cargar'], ['lotes', 'Lotes', 'lotes'], ['hallazgos', 'Hallazgos', 'alerta']] },
 ];
@@ -2294,7 +2296,7 @@ let ingresoPintado = false;
 let copiListo = false;
 const COPI_PANTALLA = { inicio: 'inicio', tablero3d: 'tablero', plan: 'tabla', corte2: 'corte2', avance2: 'corte2', cortes: 'cortes', historia: 'historia',
 autoriza: 'autoriza', donantes: 'donantes', adopte: 'donantes', bitacora: 'bitacora',
-llamadas: 'llamadas', cifras: 'cifras', resumen: 'resumen' };
+llamadas: 'llamadas', cifras: 'cifras', resumen: 'resumen', salud: 'salud' };
 const contModulo = id => document.getElementById(id);
 const MODULOS_NUEVOS = {
 tablero3d: () => pintarTablero3D(contModulo('cont-tablero3d')),
@@ -2310,6 +2312,7 @@ bitacora: () => pintarBitacoraSed(contModulo('cont-bitacora')),
 llamadas: () => pintarLlamadas(contModulo('cont-llamadas')),
 cifras: () => pintarCifras(contModulo('cont-cifras')),
 resumen: () => pintarResumen(contModulo('cont-resumen')),
+salud: () => pintarSalud(contModulo('cont-salud')),
 inicioSed: () => pintarInicioSed(contModulo('cont-inicio-sed')),
 inicioAlcalde: () => pintarInicioAlcalde(contModulo('cont-inicio-alcalde')),
 clave: () => pintarCambioClave(contModulo('cont-clave'), tokenNuevo => {
@@ -2403,7 +2406,7 @@ window.restoListo = new Promise(si => {
 let intento = 0;
 const pedir = () => {
 const s = document.createElement('script');
-s.src = 'js/todo.js?v=69' + (intento ? '&r=' + intento : '');
+s.src = 'js/todo.js?v=70' + (intento ? '&r=' + intento : '');
 s.onload = () => { redLentos = Math.max(0, redLentos - (intento ? 1 : 0)); redAviso(); si(); };
 s.onerror = () => {
 s.remove(); if (!intento){ redLentos++; redAviso(); }

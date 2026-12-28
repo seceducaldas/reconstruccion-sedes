@@ -1,237 +1,191 @@
 /* app/js/bitacora.js — Bitácora: quién hizo qué y cuándo. Solo el Administrador (el servidor también lo exige).
-   Adaptada de programaInventarios (B15). Habla con la acción «bitacora» (backend/Bitacora.gs). Consultarla no queda
-   registrado; descargarla, sí. Script clásico: ámbito global compartido, por eso todo nombre empieza con bit / BIT_.
-   Entrada: pintarBitacoraSed(contenedor), la llama modulos.js. */
+   Rehecha el 2026-12-27: lo que hizo una persona seguido se junta en una sola visita, con frases cortas; cada guardado dice
+   qué celdas cambiaron (acción «cambiosPlan») y al lado está el resumen por persona. Habla con «bitacora» (backend/Bitacora.gs).
+   Consultarla no queda registrado; descargarla, sí. Script clásico: todo empieza por bit / BIT_. Usa las piezas de historico.js. */
 
   const BIT_CAT = {
-    INGRESOS: { n: 'Ingresos y claves', i: 'clave', c: '#1F5F8B' },
-    PLAN: { n: 'Plan y presupuestos', i: 'tabla', c: '#1E6B45' },
-    CORTES: { n: 'Cortes y certificados', i: 'corte', c: '#8A5A00' },
-    AUTORIZACIONES: { n: 'Autorizaciones de sedes', i: 'sello', c: '#6B3F8F' },
-    DONANTES: { n: 'Donantes', i: 'donante', c: '#B4531A' },
-    USUARIOS: { n: 'Usuarios y lotes', i: 'usuarios', c: '#3B4842' },
-    DESCARGAS: { n: 'Descargas', i: 'descargar', c: '#165537' },
-    CORREOS: { n: 'Correos', i: 'documento', c: '#9B2C6B' }
+    INGRESOS: { n: 'Ingresos y claves', i: 'clave' }, PLAN: { n: 'Plan y presupuestos', i: 'tabla' }, CORTES: { n: 'Cortes y certificados', i: 'corte' },
+    AUTORIZACIONES: { n: 'Autorizaciones de sedes', i: 'sello' }, DONANTES: { n: 'Donantes', i: 'donante' }, USUARIOS: { n: 'Usuarios y lotes', i: 'usuarios' },
+    DESCARGAS: { n: 'Descargas', i: 'descargar' }, CORREOS: { n: 'Correos', i: 'documento' }
   };
-  const BIT_CLAVE = { n: 'Elementos', archivo: 'Archivo', decision: 'Decisión', estado: 'Estado del correo', tipo: 'Tipo', texto: 'Texto' };
-  const BIT_PERIODOS = [['hoy', 'Hoy'], ['7', '7 días'], ['30', '30 días'], ['todo', 'Todo'], ['rango', 'Otro periodo']];
-  const BIT = { f: { p: '30', d: '', h: '', cat: '', res: '', pers: '', txt: '' }, ver: null, filas: [], total: 0, sig: null, r: null,
-    cont: null, montado: false, cargando: false, seq: 0, reloj: 0 };
+  const BIT_CLAVE = { archivo: 'Archivo', decision: 'Decisión', estado: 'Estado del correo', tipo: 'Tipo', texto: 'Detalle' };
+  const BIT_VISITA_MIN = 30;   // minutos sin actividad que separan una visita de la siguiente
+  const BIT_CELDAS = new Set(['guardarCambiosPlan', 'guardarConfirmaciones', 'guardarCorte2', 'decidirAutorizacion', 'decidirTop140', 'guardarAfectacion2']); // acciones que cambian celdas de la tabla del plan
+  const bitCeldas = x => x.resultado !== 'ERROR' && BIT_CELDAS.has(x.accion);
+  const BIT = { f: { p: '7', d: '', h: '', cat: '', res: '', pers: '', txt: '' }, ver: null, vista: 'visitas', filas: [], total: 0, sig: null, r: null, cont: null, seq: 0, reloj: 0 };
 
-  const bitFmt = n => new Intl.NumberFormat('es-CO').format(Number(n) || 0);
-  const bitHoy = () => new Date(Date.now() - 5 * 36e5).toISOString().slice(0, 10);   // Bogotá = UTC-5
-  const bitSuma = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
-  const bitDiaLargo = d => new Intl.DateTimeFormat('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'));
-  const bitDiaCorto = d => new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'));
-  const bitHora = f => String(f).slice(11, 16);
   const bitMeta = c => BIT_CAT[c] || BIT_CAT.CORREOS;
-  const bitQ = (s, c) => (c || bitRaiz()).querySelector(s);
-  const bitQQ = (s, c) => [...(c || bitRaiz()).querySelectorAll(s)];
-  const bitRaiz = () => BIT.cont;
+  const bitQ = s => BIT.cont.querySelector(s);
+  const bitDiaCorto = d => new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'));
+  const bitNombre = x => (x.usuario === 'SISTEMA' ? 'Sistema' : x.nombre || x.usuario || 'Sin identificar');
+  const bitRol = x => (x.usuario === 'SISTEMA' ? 'Automático' : x.rol === 'RESPONSABLE_SEDE' ? 'Alcaldía' + (x.municipio ? ' de ' + x.municipio : '') : HC_ROL[x.rol] || x.rol || '');
 
-  function bitRango() {
-    const f = BIT.f, h = bitHoy();
-    if (f.p === 'hoy') return [h, h];
-    if (f.p === '7') return [bitSuma(h, -6), h];
-    if (f.p === '30') return [bitSuma(h, -29), h];
-    if (f.p === 'rango') return [f.d, f.h];
-    return ['', ''];
-  }
   function bitCuerpo(extra) {
-    const [d, h] = bitRango(), f = BIT.f;
+    const [d, h] = hcRango(BIT.f), f = BIT.f;
     return Object.assign({ token: sesion.token, desde: d, hasta: h, categoria: f.cat, resultado: f.res, usuario: f.pers, texto: f.txt,
       ver_desde: BIT.ver ? BIT.ver[0] : '', ver_hasta: BIT.ver ? BIT.ver[1] : '' }, extra || {});
   }
-
   async function bitCargar(mas) {
-    if (BIT.cargando && mas) return;
-    const n = ++BIT.seq; BIT.cargando = true;
-    const lin = bitQ('#bit-linea'); lin.setAttribute('aria-busy', 'true');
-    if (!mas) { lin.innerHTML = '<div class="bit-estado" role="status"><span class="bit-giro" aria-hidden="true"></span>Cargando la bitácora…</div>'; }
-    let r;
-    try { r = await backend('bitacora', bitCuerpo({ offset: mas ? BIT.filas.length : 0 })); } catch (e) { r = { ok: false, error: 'No hay conexión con el servidor.' }; }
-    if (n !== BIT.seq) return;
-    BIT.cargando = false; lin.removeAttribute('aria-busy');
+    const n = ++BIT.seq, lin = bitQ('.bit-lista'), bm = bitQ('[data-mas]');
+    if (mas) bm.disabled = true; else lin.innerHTML = '<p class="hc-aviso" role="status">Cargando la bitácora…</p>';
+    let r; try { r = await backend('bitacora', bitCuerpo({ offset: mas ? BIT.filas.length : 0 })); } catch (e) { r = { ok: false, error: 'No hay conexión con el servidor.' }; }
+    if (n !== BIT.seq || !BIT.cont.contains(lin)) return;
+    bm.disabled = false;
     if (!r || !r.ok) {
       const msg = (r && r.error) || 'No se pudo leer la bitácora.';
-      if (!mas) lin.innerHTML = `<div class="bit-estado bit-err" role="alert"><b>No se pudo cargar la bitácora.</b><p>${esc(msg)}</p><button type="button" class="bit-btn" data-reintentar>Intentar de nuevo</button></div>`;
-      else avisar(msg, 'error');
+      if (mas) avisar(msg, 'error'); else lin.innerHTML = `<div class="hc-aviso" role="alert"><b>No se pudo cargar la bitácora.</b> ${esc(msg)} <button type="button" class="hc-btn" data-otra>Intentar de nuevo</button></div>`;
       return;
     }
-    BIT.r = r; BIT.sig = r.siguiente; BIT.total = r.total;
-    BIT.filas = mas ? BIT.filas.concat(r.filas) : r.filas;
+    BIT.r = r; BIT.sig = r.siguiente; BIT.total = r.total; BIT.filas = mas ? BIT.filas.concat(r.filas) : r.filas;
     bitPintar();
   }
-  const bitRecargar = pronto => { clearTimeout(BIT.reloj); BIT.reloj = setTimeout(() => { BIT.ver = null; bitCargar(false); }, pronto ? 0 : 350); };
+  const bitRecargar = (ms, dejaDia) => { clearTimeout(BIT.reloj); BIT.reloj = setTimeout(() => { if (!dejaDia) BIT.ver = null; bitCargar(false); }, ms || 0); };
 
   function bitMontar() {
-    const per = BIT_PERIODOS.map(([k, t]) => `<button type="button" data-p="${k}" aria-pressed="false">${t}</button>`).join('');
-    BIT.cont.innerHTML = encabezado({ icono: 'bitacora', titulo: 'Bitácora', sub: 'Quién hizo qué y cuándo en el sistema.',
-      acciones: `<button type="button" class="bit-btn" id="bit-csv">${ic('descargar')}Descargar</button>` }) + `
-    <div class="bit">
-     <div class="bit-vidrio">
-      <div class="bit-kpi" id="bit-kpi" role="group" aria-label="Indicadores de la bitácora"></div>
-      <form class="bit-filtros" id="bit-filtros" role="search" aria-label="Filtros de la bitácora" autocomplete="off">
-       <div class="bit-per" role="group" aria-label="Periodo">${per}</div>
-       <div class="bit-rango" id="bit-rango" hidden><label>Desde<input type="date" id="bit-d"></label><label>Hasta<input type="date" id="bit-h"></label></div>
-       <label class="bit-c">Tipo de acción<select id="bit-cat"></select></label>
-       <label class="bit-c">Resultado<select id="bit-res"><option value="">Todos</option><option value="OK">Sin problema</option><option value="ERROR">Con error</option></select></label>
-       <label class="bit-c">Persona<input id="bit-pers" type="search" placeholder="Nombre, usuario o correo"></label>
-       <label class="bit-c bit-l">Buscar<input id="bit-txt" type="search" placeholder="Municipio, sede o texto"></label>
+    BIT.cont.innerHTML = encabezado({ icono: 'bitacora', titulo: 'Bitácora', sub: 'Quién entró, qué hizo y a qué hora.',
+      acciones: `<button type="button" class="hc-btn" data-excel>${ic('descargar')}Descargar en Excel</button>` }) + `
+    <div class="hc bit">
+      <form class="hc-f bit-f" role="search" aria-label="Filtros de la bitácora" autocomplete="off">
+        <div class="hc-seg" role="group" aria-label="Periodo">${HC_PERIODOS.map(([k, t]) => `<button type="button" data-p="${k}">${t}</button>`).join('')}</div>
+        <label class="hc-bus"><span class="hc-sr">Buscar en la bitácora</span><input type="search" data-f="txt" placeholder="Buscar sede, municipio, persona o acción"></label>
+        <label><span class="hc-sr">Persona</span><select data-f="pers"></select></label>
+        <label><span class="hc-sr">Tipo de acción</span><select data-f="cat"></select></label>
+        <div class="hc-fechas" hidden><label>Desde <input type="date" data-f="d"></label><label>Hasta <input type="date" data-f="h"></label></div>
       </form>
-     </div>
-     <section class="bit-panel" aria-labelledby="bit-h2">
-      <div class="bit-cab"><h2 id="bit-h2">Acciones por día</h2><span class="bit-sub" id="bit-sub"></span><span class="bit-esp"></span><button type="button" class="bit-btn" id="bit-limpiar" hidden>Quitar filtros</button></div>
-      <div class="bit-hist-c"><div class="bit-hist" id="bit-hist"></div></div>
-      <div class="bit-chips" id="bit-chips" role="group" aria-label="Tipos de acción"></div>
-     </section>
-     <section class="bit-panel" aria-labelledby="bit-h3">
-      <div class="bit-cab"><h2 id="bit-h3">Línea de tiempo</h2><span class="bit-sub" id="bit-tot" role="status"></span></div>
-      <div id="bit-linea"></div>
-      <div class="bit-mas"><button type="button" class="bit-btn bit-pri" id="bit-mas" hidden>Cargar más</button></div>
-     </section>
-     <div class="bit-tip" id="bit-tip" hidden></div>
-    </div>`;
-    const F = BIT.f, c = BIT.cont;
-    bitQ('#bit-filtros').addEventListener('submit', e => e.preventDefault());
-    bitQQ('[data-p]').forEach(b => b.onclick = () => {
-      F.p = b.dataset.p;
-      if (F.p === 'rango' && !F.d) { F.h = bitHoy(); F.d = bitSuma(F.h, -29); bitQ('#bit-d').value = F.d; bitQ('#bit-h').value = F.h; }
-      bitRecargar(true);
-    });
-    bitQ('#bit-d').onchange = e => { F.d = e.target.value; bitRecargar(true); };
-    bitQ('#bit-h').onchange = e => { F.h = e.target.value; bitRecargar(true); };
-    bitQ('#bit-cat').onchange = e => { F.cat = e.target.value; bitRecargar(true); };
-    bitQ('#bit-res').onchange = e => { F.res = e.target.value; bitRecargar(true); };
-    bitQ('#bit-pers').oninput = e => { F.pers = e.target.value.trim(); bitRecargar(); };
-    bitQ('#bit-txt').oninput = e => { F.txt = e.target.value.trim(); bitRecargar(); };
-    bitQ('#bit-limpiar').onclick = () => { Object.assign(F, { p: '30', d: '', h: '', cat: '', res: '', pers: '', txt: '' }); BIT.ver = null;
-      ['#bit-pers', '#bit-txt'].forEach(s => bitQ(s).value = ''); bitQ('#bit-res').value = ''; bitCargar(false); };
-    bitQ('#bit-mas').onclick = () => bitCargar(true);
-    bitQ('#bit-csv').onclick = bitCSV;
+      <section class="bit-res" aria-label="Resumen del periodo"><div class="bit-nums"></div><div class="bit-hist"></div></section>
+      <div class="bit-cols">
+        <section class="bit-izq" aria-label="Movimientos">
+          <div class="hc-b"><div class="hc-seg" role="group" aria-label="Forma de ver"><button type="button" data-vista="visitas">Por visita</button><button type="button" data-vista="una">Una por una</button></div>
+            <p class="hc-res" role="status"></p><button type="button" class="hc-btn hc-min" data-quitar-dia hidden></button><button type="button" class="hc-btn hc-min" data-limpiar hidden>Quitar filtros</button></div>
+          <div class="hc-l bit-lista"></div><div class="hc-pie"><button type="button" class="hc-btn hc-pri" data-mas hidden>Ver más antiguos</button></div>
+        </section>
+        <details class="bit-per"><summary>Personas</summary><div class="bit-per-l"></div></details>
+      </div></div>`;
+    const F = BIT.f, c = BIT.cont, raiz = bitQ('.bit');
+    bitQ('.bit-per').open = window.matchMedia('(min-width:1101px)').matches;
+    bitQ('form').onsubmit = e => e.preventDefault();
+    raiz.oninput = e => { if (e.target.dataset.f === 'txt') { F.txt = e.target.value.trim(); bitRecargar(350); } };
+    raiz.onchange = e => { const k = e.target.dataset.f; if (k && k !== 'txt') { F[k] = e.target.value; bitRecargar(); } };
+    raiz.addEventListener('toggle', e => { if (e.target.open && e.target.dataset.cerca) bitQueCambio(e.target); }, true);
     if (!c._bit) { c._bit = true; c.addEventListener('click', bitClic); }
-    const h = bitQ('#bit-hist');
-    h.addEventListener('mouseover', bitTip); h.addEventListener('focusin', bitTip);
-    h.addEventListener('mouseout', () => { bitQ('#bit-tip').hidden = true; }); h.addEventListener('focusout', () => { bitQ('#bit-tip').hidden = true; });
-    BIT.montado = true;
   }
-
   function bitClic(e) {
-    if (e.target.closest('[data-reintentar]')) { bitCargar(false); return; }
-    const k = e.target.closest('[data-kpi]'); if (k) { bitKpi(k.dataset.kpi); return; }
-    const c = e.target.closest('[data-cat]');
-    if (c) { BIT.f.cat = BIT.f.cat === c.dataset.cat ? '' : c.dataset.cat; bitRecargar(true); return; }
-    const b = e.target.closest('[data-b]');
-    if (b) { const [a, z] = b.dataset.b.split('|'); BIT.ver = BIT.ver && BIT.ver[0] === a && BIT.ver[1] === z ? null : [a, z]; bitCargar(false); return; }
-    if (e.target.closest('[data-quitar]')) { BIT.ver = null; bitCargar(false); }
-  }
-  function bitKpi(k) {
-    const F = BIT.f; Object.assign(F, { cat: '', res: '', pers: '', txt: '', p: '7' }); BIT.ver = null;
-    if (k === 'hoy') F.p = 'hoy';
-    if (k === 'ingresos') F.cat = 'INGRESOS';
-    if (k === 'cambios') F.cat = 'PLAN,CORTES,AUTORIZACIONES,DONANTES,USUARIOS';
-    if (k === 'descargas') F.cat = 'DESCARGAS';
-    if (k === 'errores') F.res = 'ERROR';
-    bitQ('#bit-pers').value = ''; bitQ('#bit-txt').value = ''; bitQ('#bit-res').value = F.res;
-    bitCargar(false);
+    const b = e.target.closest('button'); if (!b || !bitQ('.bit')) return; const D = b.dataset, F = BIT.f;
+    if (D.p) { F.p = D.p; if (F.p === 'rango' && !F.d) { F.h = hcHoy(); F.d = hcSuma(F.h, -29); bitQ('[data-f="d"]').value = F.d; bitQ('[data-f="h"]').value = F.h; } bitRecargar(); }
+    else if (D.vista) { BIT.vista = D.vista; bitPintar(); }
+    else if (D.per != null) { F.pers = F.pers === D.per ? '' : D.per; bitRecargar(0, true); }
+    else if (D.num) { const err = D.num === 'ERROR'; F.res = err && !F.res ? 'ERROR' : ''; F.cat = err || F.cat === D.num ? '' : D.num === 'todo' ? '' : D.num; bitRecargar(0, true); }
+    else if (D.b) { const [a, z] = D.b.split('|'); BIT.ver = BIT.ver && BIT.ver[0] === a ? null : [a, z]; bitCargar(false); }
+    else if ('quitarDia' in D) { BIT.ver = null; bitCargar(false); }
+    else if ('limpiar' in D) { Object.assign(F, { p: '7', d: '', h: '', cat: '', res: '', pers: '', txt: '' }); bitQ('[data-f="txt"]').value = ''; bitRecargar(); }
+    else if ('mas' in D) bitCargar(true);
+    else if ('otra' in D) bitCargar(false);
+    else if ('excel' in D) bitExcel(b);
+    else if (D.lote) hcLote(b, BIT.cols || {}, false);
   }
 
+  const BIT_CAMBIOS = 'PLAN,CORTES,AUTORIZACIONES,DONANTES,USUARIOS';
   function bitPintar() {
-    const r = BIT.r, F = BIT.f, k = r.kpi;
-    const kp = [['hoy', 'Acciones hoy', k.hoy, 'calendario', 'Sobre toda la bitácora'], ['7', 'Últimos 7 días', k.siete, 'historia', 'Todas las acciones'],
-      ['ingresos', 'Ingresos', k.ingresos, 'clave', 'Últimos 7 días'], ['cambios', 'Cambios hechos', k.cambios, 'lapiz', 'Plan, cortes, autorizaciones, donantes y usuarios · 7 días'],
-      ['descargas', 'Descargas', k.descargas, 'descargar', 'Archivos y bitácora · 7 días'], ['errores', 'Acciones con error', k.errores, 'alerta', 'Lo que no se pudo hacer · 7 días']];
-    bitQ('#bit-kpi').innerHTML = kp.map(([id, l, n, i, s]) => `<button type="button" class="bit-k${id === 'errores' && n ? ' bit-alerta' : ''}" data-kpi="${id}"><span class="bit-k-i" aria-hidden="true">${ic(i)}</span><span class="bit-k-n">${bitFmt(n)}</span><span class="bit-k-l">${l}</span><span class="bit-k-s">${s}</span></button>`).join('');
-    bitQQ('[data-p]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === F.p)));
-    bitQ('#bit-rango').hidden = F.p !== 'rango';
-    const ct = r.por_categoria, tot = Object.values(ct).reduce((a, x) => a + x, 0), sel = bitQ('#bit-cat');
-    sel.innerHTML = '<option value="">Todos</option>' + r.categorias.map(c => `<option value="${esc(c.id)}">${esc(c.nombre)} (${bitFmt(ct[c.id] || 0)})</option>`).join('') + (F.cat.includes(',') ? `<option value="${esc(F.cat)}">Cambios hechos</option>` : '');
-    sel.value = F.cat;
-    bitQ('#bit-limpiar').hidden = !(F.p !== '30' || F.cat || F.res || F.pers || F.txt || BIT.ver);
-    bitQ('#bit-chips').innerHTML = r.categorias.map(c => { const m = bitMeta(c.id), on = F.cat === c.id;
-      return `<button type="button" class="bit-chip" data-cat="${esc(c.id)}" aria-pressed="${on}" style="--c:${m.c}">${ic(m.i)}<span>${esc(c.nombre)}</span><b>${bitFmt(ct[c.id] || 0)}</b></button>`; }).join('')
-      + (BIT.ver ? `<button type="button" class="bit-chip bit-on" data-quitar="ver">${esc(BIT.ver[0] === BIT.ver[1] ? bitDiaCorto(BIT.ver[0]) : bitDiaCorto(BIT.ver[0]) + ' a ' + bitDiaCorto(BIT.ver[1]))}<span aria-hidden="true">✕</span><span class="bit-oculto">Quitar este día</span></button>` : '');
-    bitHist(); bitLinea();
-    bitQ('#bit-sub').textContent = `${bitFmt(tot)} en el periodo · ${bitFmt(r.filas_hoja)} registros en total`;
-    bitQ('#bit-tot').textContent = `${bitFmt(BIT.total)} ${BIT.total === 1 ? 'acción' : 'acciones'}${BIT.filas.length < BIT.total ? ` · se muestran ${bitFmt(BIT.filas.length)}` : ''}`;
-    bitQ('#bit-mas').hidden = BIT.sig == null; bitQ('#bit-csv').disabled = !BIT.total;
+    const r = BIT.r, F = BIT.f, per = r.personas || [], suma = k => per.reduce((a, p) => a + p[k], 0), todos = Object.values(r.por_dia).reduce((a, x) => a + x, 0);
+    BIT.cont.querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === F.p)));
+    BIT.cont.querySelectorAll('[data-vista]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.vista === BIT.vista)));
+    bitQ('.hc-fechas').hidden = F.p !== 'rango';
+    const num = (id, n, uno, varios, mal) => `<button type="button" class="bit-n${mal && n ? ' bit-mal' : ''}" data-num="${id}" aria-pressed="${id === 'ERROR' ? !!F.res : F.cat === id}"><b>${hcN(n)}</b> ${n === 1 ? uno : varios}</button>`;
+    bitQ('.bit-nums').innerHTML = `<p class="bit-n bit-fijo"><b>${hcN(per.length)}</b> ${per.length === 1 ? 'persona' : 'personas'}</p>` + num('INGRESOS', suma('ingresos'), 'ingreso', 'ingresos') + num(BIT_CAMBIOS, suma('cambios'), 'cambio guardado', 'cambios guardados')
+      + num('DESCARGAS', suma('descargas'), 'descarga', 'descargas') + num('ERROR', suma('errores'), 'intento con error', 'intentos con error', true);
+    bitQ('[data-f="cat"]').innerHTML = '<option value="">Todas las acciones</option>' + r.categorias.map(c => `<option value="${esc(c.id)}"${c.id === F.cat ? ' selected' : ''}>${esc(c.nombre)} (${hcN(r.por_categoria[c.id] || 0)})</option>`).join('') + (F.cat === BIT_CAMBIOS ? `<option value="${BIT_CAMBIOS}" selected>Cambios guardados</option>` : '');
+    bitQ('[data-f="pers"]').innerHTML = '<option value="">Todas las personas</option>' + per.slice().sort((a, b) => bitNombre(a).localeCompare(bitNombre(b), 'es')).map(p => `<option value="${esc(p.usuario)}"${p.usuario === F.pers ? ' selected' : ''}>${esc(bitNombre(p))}</option>`).join('')
+      + (F.pers && !per.some(p => p.usuario === F.pers) ? `<option value="${esc(F.pers)}" selected>${esc(F.pers)}</option>` : '');
+    bitQ('.bit-per summary').textContent = `Personas (${hcN(per.length)})`;
+    bitQ('.bit-per-l').innerHTML = per.map(p => `<button type="button" class="bit-p" data-per="${esc(p.usuario)}" aria-pressed="${p.usuario === F.pers}"><b>${esc(bitNombre(p))}</b><span>${esc(bitRol(p))}</span>
+      <span class="bit-p-n">${[[p.ingresos, 'ingreso', 'ingresos'], [p.cambios, 'cambio', 'cambios'], [p.descargas, 'descarga', 'descargas']].filter(x => x[0]).map(x => hcCuenta(...x)).join(' · ') || hcCuenta(p.acciones, 'acción', 'acciones')}${p.errores ? ` · <em>${hcCuenta(p.errores, 'error', 'errores')}</em>` : ''}</span>
+      <span>Último movimiento: ${esc(bitDiaCorto(p.ultimo.slice(0, 10)))}, ${hcHora(p.ultimo)}</span></button>`).join('') || '<p class="bit-vacio">Nadie en este periodo.</p>';
+    bitQ('.hc-res').textContent = `${hcCuenta(BIT.total, 'acción', 'acciones')}${BIT.filas.length < BIT.total ? ` · se muestran ${hcN(BIT.filas.length)}` : ''}`;
+    const qd = bitQ('[data-quitar-dia]'); qd.hidden = !BIT.ver; if (BIT.ver) qd.textContent = `${bitDiaCorto(BIT.ver[0])}${BIT.ver[1] !== BIT.ver[0] ? ' a ' + bitDiaCorto(BIT.ver[1]) : ''} ×`;
+    bitQ('[data-limpiar]').hidden = !(F.p !== '7' || F.cat || F.res || F.pers || F.txt);
+    bitQ('[data-mas]').hidden = BIT.sig == null; bitQ('[data-excel]').disabled = !BIT.total;
+    bitHist(todos); bitLista();
   }
 
-  function bitHist() {
-    const r = BIT.r, pd = r.por_dia, [d0, h0] = bitRango(), hoy = bitHoy(), dias = Object.keys(pd).sort();
-    let a = d0 || dias[0] || hoy, z = h0 || (dias.length ? dias[dias.length - 1] : hoy); if (z < a) z = a; if (a > hoy) a = hoy;
-    const span = Math.round((new Date(z) - new Date(a)) / 864e5) + 1, modo = span <= 62 ? 'd' : span <= 400 ? 's' : 'm';
-    const tramo = d => { if (modo === 'd') return [d, d];
-      if (modo === 's') { const w = (new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7, i = bitSuma(d, -w); return [i, bitSuma(i, 6)]; }
+  /* barras pequeñas por día (por semana o por mes si el periodo es largo); cada una filtra ese tramo */
+  function bitHist(todos) {
+    const pd = BIT.r.por_dia, [d0, h0] = hcRango(BIT.f), hoy = hcHoy(), dias = Object.keys(pd).sort(), caja = bitQ('.bit-hist');
+    let a = d0 || dias[0] || hoy, z = h0 || dias[dias.length - 1] || hoy; if (z < a) z = a;
+    const largo = Math.round((new Date(z) - new Date(a)) / 864e5) + 1; caja.hidden = largo < 2; if (largo < 2) return;
+    const tramo = d => { if (largo <= 45) return [d, d];
+      if (largo <= 300) { const i = hcSuma(d, -((new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7)); return [i, hcSuma(i, 6)]; }
       const i = d.slice(0, 8) + '01', x = new Date(i + 'T00:00:00Z'); x.setUTCMonth(x.getUTCMonth() + 1); x.setUTCDate(0); return [i, x.toISOString().slice(0, 10)]; };
-    const mapa = {}, cub = [];
-    Object.keys(pd).forEach(d => { const [i, f] = tramo(d), kk = i + '|' + f; mapa[kk] = (mapa[kk] || 0) + pd[d]; });
-    for (let d = a; d <= z;) { const [i, f] = tramo(d); cub.push([i, f, mapa[i + '|' + f] || 0]); d = bitSuma(f, 1); }
-    const max = Math.max(1, ...cub.map(x => x[2])), paso = Math.max(1, Math.ceil(cub.length / 6)), suma = cub.reduce((s, x) => s + x[2], 0);
-    const bello = m => { const p = Math.pow(10, Math.floor(Math.log10(m))), f = m / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; }, top = bello(max), ver = BIT.ver;
-    const h = bitQ('#bit-hist'), unidad = { d: 'día', s: 'semana', m: 'mes' }[modo];
-    h.setAttribute('role', 'group'); h.setAttribute('aria-label', `Acciones por ${unidad}: ${bitFmt(suma)} en total. Elija una barra para ver solo ese tramo.`);
-    h.style.setProperty('--n', cub.length);
-    h.innerHTML = `<div class="bit-y" aria-hidden="true"><span>${bitFmt(top)}</span><span>${bitFmt(top / 2)}</span><span>0</span></div><div class="bit-barras">` +
-      cub.map(([i, f, n], q) => { const on = ver && ver[0] === i && ver[1] === f, etq = i === f ? bitDiaLargo(i) : `${bitDiaCorto(i)} a ${bitDiaCorto(f)}`;
-        return `<button type="button" class="bit-b${on ? ' bit-on' : ''}${ver && !on ? ' bit-tenue' : ''}" data-b="${i}|${f}" data-n="${n}" data-t="${esc(etq)}" aria-pressed="${!!on}" aria-label="${esc(etq)}: ${n} acciones"><i style="height:${n ? Math.max(2, n / top * 100) : 0}%"></i><em aria-hidden="true">${q % paso === 0 ? bitDiaCorto(i) : ''}</em></button>`; }).join('') + '</div>';
-    const c = bitQ('.bit-hist-c'); c.scrollLeft = c.scrollWidth;
-  }
-  function bitTip(e) {
-    const b = e.target.closest('.bit-b'); if (!b) return;
-    const t = bitQ('#bit-tip'), rb = b.getBoundingClientRect(), rp = bitQ('.bit').getBoundingClientRect(), n = +b.dataset.n;
-    t.innerHTML = `<b>${esc(b.dataset.t)}</b><br>${bitFmt(n)} ${n === 1 ? 'acción' : 'acciones'}`; t.hidden = false;
-    t.style.left = Math.min(Math.max(8, rb.left - rp.left + rb.width / 2 - t.offsetWidth / 2), rp.width - t.offsetWidth - 8) + 'px';
-    t.style.top = (rb.top - rp.top - t.offsetHeight - 8) + 'px';
+    const n = {}, t = []; dias.forEach(d => { const k = tramo(d)[0]; n[k] = (n[k] || 0) + pd[d]; });
+    for (let d = a; d <= z;) { const [i, f] = tramo(d); t.push([i, f, n[i] || 0]); d = hcSuma(f, 1); }
+    const max = Math.max(1, ...t.map(x => x[2]));
+    caja.innerHTML = `<div class="bit-barras" role="group" aria-label="Acciones por ${largo <= 45 ? 'día' : largo <= 300 ? 'semana' : 'mes'}: ${hcN(todos)} en total">` + t.map(([i, f, c]) => { const et = `${i === f ? hcDia(i) : bitDiaCorto(i) + ' a ' + bitDiaCorto(f)}: ${hcCuenta(c, 'acción', 'acciones')}`, on = BIT.ver && BIT.ver[0] === i;
+      return `<button type="button" class="bit-b" data-b="${i}|${f}" title="${esc(et)}" aria-label="${esc(et)}" aria-pressed="${!!on}"><i style="height:${c ? Math.max(6, c / max * 100) : 0}%"></i></button>`; }).join('') + `</div><div class="bit-eje" aria-hidden="true"><span>${bitDiaCorto(t[0][0])}</span><span>Acciones por ${largo <= 45 ? 'día' : largo <= 300 ? 'semana' : 'mes'}</span><span>${bitDiaCorto(t[t.length - 1][0])}</span></div>`;
   }
 
-  function bitQuien(x) {
-    if (x.usuario === 'SISTEMA') return { t: 'Sistema (automático)', s: '' };
-    return { t: x.nombre || x.usuario || 'Sin identificar', s: [x.nombre ? x.usuario : '', x.rol ? bitRol(x.rol) : ''].filter(Boolean).join(' · ') };
+  /* una visita = lo que hizo una persona el mismo día sin parar más de BIT_VISITA_MIN minutos */
+  function bitVisitas(filas) {
+    const abiertas = {}, v = [], ms = x => new Date(x.fecha + 'Z').getTime();
+    filas.forEach(x => {
+      const k = x.usuario + '|' + x.fecha.slice(0, 10), a = abiertas[k];
+      if (a && ms(a[a.length - 1]) - ms(x) <= BIT_VISITA_MIN * 6e4) a.push(x); else v.push(abiertas[k] = [x]);
+    });
+    return v;
   }
-  const bitRol = r => ({ ADMINISTRADOR: 'Administrador', VERIFICADOR: 'Verificador', CONSULTA: 'Consulta', RESPONSABLE_SEDE: 'Alcaldía' }[r] || r);
-  const bitSobre = x => [x.municipio, x.dane_sede ? 'Sede ' + x.dane_sede : ''].filter(Boolean).join(' · ') || '—';
-  function bitPares(x) {
-    const d = x.detalle || {}, p = Object.keys(d).map(k => [BIT_CLAVE[k] || k, String(d[k])]);
-    p.unshift(['Resultado', x.resultado === 'ERROR' ? 'Con error' : 'Sin problema']);
-    p.push(['Fecha y hora', String(x.fecha).replace('T', ' ')]);
-    return p;
+  const bitMin = t => t.charAt(0).toLowerCase() + t.slice(1);
+  function bitFrase(v) {   // «Ingresó con usuario y contraseña, guardó respuestas del corte 2 (3 veces) y …», en el orden en que pasó
+    const n = new Map(); v.slice().reverse().forEach(x => { if (x.resultado !== 'ERROR') n.set(x.etiqueta, (n.get(x.etiqueta) || 0) + 1); });
+    const p = [...n].map(([t, c]) => bitMin(t) + (c > 1 ? ` (${hcN(c)} veces)` : '')), s = p.length > 1 ? p.slice(0, -1).join(', ') + ' y ' + p[p.length - 1] : p[0] || '';
+    return s ? s.charAt(0).toUpperCase() + s.slice(1) + '.' : '';
   }
-  function bitFila(x) {
-    const m = bitMeta(x.categoria), q = bitQuien(x), err = x.resultado === 'ERROR';
-    return `<details class="bit-f${err ? ' bit-falla' : ''}" style="--c:${m.c}"><summary>
-      <time datetime="${esc(x.fecha)}">${bitHora(x.fecha)}</time>
-      <span class="bit-acc"><span class="bit-ic" aria-hidden="true">${ic(m.i)}</span><span class="bit-at"><b>${esc(x.etiqueta)}</b><span class="bit-cat">${esc(m.n)}</span></span></span>
-      <span class="bit-quien"><b>${esc(q.t)}</b>${q.s ? `<small>${esc(q.s)}</small>` : ''}</span>
-      <span class="bit-sobre">${esc(bitSobre(x))}</span></summary>
-      <div class="bit-res">${esc(x.resumen)}</div>
-      <dl class="bit-det">${bitPares(x).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></details>`;
+  function bitFila(x, sola) {
+    const err = x.resultado === 'ERROR', sobre = [x.sede, x.municipio, x.dane_sede ? 'DANE ' + x.dane_sede : ''].filter(Boolean).join(' · '), cel = bitCeldas(x), d = x.detalle || {};
+    const det = Object.keys(d).filter(k => k !== 'n').map(k => `<div><dt>${esc(BIT_CLAVE[k] || k)}</dt><dd>${esc(d[k])}</dd></div>`).join('');
+    const cab = `<time datetime="${esc(x.fecha)}" title="${esc(x.fecha.replace('T', ' '))}">${hcHora(x.fecha)}</time><span class="bit-ic" aria-hidden="true">${ic(err ? 'alerta' : bitMeta(x.categoria).i)}</span>
+      <span class="bit-tx">${sola ? `<span class="bit-q"><b>${esc(bitNombre(x))}</b> <span class="hc-q">${esc(bitRol(x))}</span></span>` : ''}<span class="bit-re">${esc(x.resumen || x.etiqueta)}</span>${sobre && !(sola && !x.dane_sede && x.rol === 'RESPONSABLE_SEDE') && (x.dane_sede || x.rol !== 'RESPONSABLE_SEDE') ? `<span class="hc-q">${esc(sobre)}</span>` : ''}</span>`;
+    return cel || det ? `<details class="bit-a${err ? ' bit-err' : ''}"${cel ? ` data-cerca="${esc(x.fecha)}|${esc(x.usuario)}"` : ''}><summary>${cab}<span class="bit-mas">${cel ? 'Qué cambió' : 'Detalle'}</span></summary><div class="bit-d">${det ? `<dl>${det}</dl>` : ''}${cel ? '<div class="bit-ce" role="status">Buscando qué cambió…</div>' : ''}</div></details>`
+      : `<div class="bit-a${err ? ' bit-err' : ''}"><div class="bit-s">${cab}</div></div>`;
   }
-  function bitLinea() {
-    const lin = bitQ('#bit-linea');
-    if (!BIT.filas.length) { lin.innerHTML = '<div class="bit-estado"><b>No hay acciones con estos filtros.</b><p>Pruebe otro periodo o quite algún filtro.</p></div>'; return; }
-    let dia = '', html = '', n = 0; const cierra = () => { if (dia) html = html.replace('<!--N-->', bitFmt(n) + (n === 1 ? ' acción' : ' acciones')); };
-    BIT.filas.forEach(x => { const d = x.fecha.slice(0, 10); if (d !== dia) { cierra(); dia = d; n = 0; html += `</div><div class="bit-dia"><h3><span>${bitDiaLargo(d)}</span><small><!--N--></small></h3>`; } n++; html += bitFila(x); });
-    cierra(); lin.innerHTML = html.replace(/^<\/div>/, '') + '</div>';
+  function bitLista() {
+    const lin = bitQ('.bit-lista');
+    if (!BIT.filas.length) { lin.innerHTML = `<div class="hc-aviso"><b>No hay acciones con estos filtros.</b>${BIT.f.p !== 'todo' ? ' <button type="button" class="hc-btn" data-p="todo">Ver toda la bitácora</button>' : ''}</div>`; return; }
+    let dia = '', s = '';
+    const abre = d => { if (d !== dia) { s += `${dia ? '</section>' : ''}<section class="hc-dia"><h3>${esc(hcDia(d))}</h3>`; dia = d; } };
+    if (BIT.vista === 'una') BIT.filas.forEach(x => { abre(x.fecha.slice(0, 10)); s += bitFila(x, true); });
+    else bitVisitas(BIT.filas).forEach(v => {
+      const x = v[0], pri = v[v.length - 1], err = v.filter(y => y.resultado === 'ERROR').length, h1 = hcHora(pri.fecha), h2 = hcHora(x.fecha); abre(x.fecha.slice(0, 10));
+      const sedes = [...new Set(v.map(y => y.sede).filter(Boolean))], con = v.find(y => y.nombre) || x;
+      if (v.length === 1) { s += bitFila(x, true); return; }
+      s += `<details class="bit-v"><summary><span class="bit-ho"><time datetime="${esc(pri.fecha)}">${h1}</time>${h1 !== h2 ? `<small>a ${h2}</small>` : ''}</span><span class="bit-tx"><span class="bit-q"><b>${esc(bitNombre(con))}</b> <span class="hc-q">${esc(bitRol(con))}</span></span>
+        ${bitFrase(v) ? `<span class="bit-re">${esc(bitFrase(v))}</span>` : ''}${sedes.length ? `<span class="hc-q">${esc(sedes.slice(0, 2).join(', '))}${sedes.length > 2 ? ` y ${sedes.length - 2} sedes más` : ''}</span>` : ''}${err ? `<span class="bit-er">${hcCuenta(err, 'intento con error', 'intentos con error')}</span>` : ''}</span><span class="bit-mas">${hcCuenta(v.length, 'acción', 'acciones')}</span></summary>
+        <div class="bit-den">${v.slice().reverse().map(y => bitFila(y, false)).join('')}</div></details>`;
+    });
+    lin.innerHTML = s + '</section>';
   }
 
-  /* CSV de lo filtrado: pide hasta el tope del servidor, y el servidor deja la constancia de la descarga. */
-  async function bitCSV() {
-    const b = bitQ('#bit-csv'); b.disabled = true; const txt = b.innerHTML; b.textContent = 'Preparando…';
+  /* «Qué cambió»: las celdas que quedaron guardadas en ese momento, del histórico de la tabla del plan */
+  async function bitQueCambio(el) {
+    const [cerca, usuario] = el.dataset.cerca.split('|'), caja = el.querySelector('.bit-ce'); delete el.dataset.cerca;
+    let r; try { r = await backend('cambiosPlan', { token: sesion.token, cerca, usuario }); } catch (e) { r = null; }
+    if (!r || !r.ok) { el.dataset.cerca = cerca + '|' + usuario; caja.textContent = 'No se pudo leer qué cambió. Ciérrelo y vuelva a abrirlo.'; return; }
+    BIT.cols = r.columnas; caja.classList.add('hc-cu');
+    caja.innerHTML = r.guardados.map(g => (g.tipo === 'AUTO' ? '<p class="hc-q">La regla automática también cambió:</p>' : '') + hcCuerpo(g, r.columnas, false)).join('') || '<p class="hc-q">No cambió ninguna celda de la tabla del plan.</p>';
+  }
+
+  async function bitExcel(b) {
+    const t = b.innerHTML; b.disabled = true; b.textContent = 'Preparando…';
     let r; try { r = await backend('bitacora', bitCuerpo({ exportar: true })); } catch (e) { r = { ok: false, error: 'No hay conexión con el servidor.' }; }
-    b.innerHTML = txt; b.disabled = !BIT.total;
+    b.innerHTML = t; b.disabled = !BIT.total;
     if (!r || !r.ok) { avisar((r && r.error) || 'No se pudo descargar.', 'error'); return; }
-    const seguro = v => { v = String(v == null ? '' : v); return /^[\t\r]*[=+\-@]/.test(v) ? "'" + v : v; };
-    const filas = r.filas.map(x => [x.fecha.slice(0, 10), x.fecha.slice(11, 19), bitMeta(x.categoria).n, x.etiqueta, x.nombre, x.usuario, bitRol(x.rol), x.municipio, x.dane_sede, x.resumen,
-      x.resultado === 'ERROR' ? 'Con error' : 'Sin problema'].map(seguro));
-    descargarCSV(`bitacora_reconstruccion_${bitHoy()}.csv`, ['Fecha', 'Hora', 'Tipo', 'Acción', 'Nombre', 'Usuario', 'Rol', 'Municipio', 'DANE sede', 'Resumen', 'Resultado'], filas);
-    avisar(`Se descargaron ${bitFmt(r.filas.length)} acciones${r.truncado ? ` de ${bitFmt(r.total)} (tope del servidor: acote el periodo)` : ''}. La descarga quedó anotada en la bitácora.`, r.truncado ? 'info' : 'ok');
+    planLibroSimple(`bitacora_reconstruccion_${hcHoy()}.xlsx`, 'Bitácora', ['Fecha', 'Hora', 'Quién', 'Usuario', 'Rol', 'Acción', 'Detalle', 'Tipo', 'Municipio', 'Sede', 'Código DANE de la sede', 'Resultado'],
+      r.filas.map(x => [x.fecha.slice(0, 10), x.fecha.slice(11, 19), bitNombre(x), x.usuario, HC_ROL[x.rol] || x.rol, x.etiqueta, x.resumen, bitMeta(x.categoria).n, x.municipio, x.sede || '', x.dane_sede, x.resultado === 'ERROR' ? 'Con error' : 'Sin problema']),
+      [12, 10, 32, 28, 15, 38, 50, 24, 16, 34, 18, 14]);
+    avisar(`Se descargaron ${hcCuenta(r.filas.length, 'acción', 'acciones')}${r.truncado ? ` de ${hcN(r.total)}: acote las fechas para tener las demás` : ''}. La descarga quedó anotada en la bitácora.`, r.truncado ? 'info' : 'ok');
   }
 
   function pintarBitacoraSed(contenedor) {
     if (!contenedor) return;
-    if (rol !== 'admin') { contenedor.innerHTML = '<div class="bit-estado bit-err" role="alert"><b>Esta pantalla es solo para el Administrador.</b></div>'; return; }
+    if (rol !== 'admin') { contenedor.innerHTML = '<div class="hc-aviso" role="alert"><b>Esta pantalla es solo para el Administrador.</b></div>'; return; }
     BIT.cont = contenedor; BIT.ver = null;
-    if (!BIT.montado || !contenedor.querySelector('.bit')) { BIT.montado = false; bitMontar(); }
+    if (!contenedor.querySelector('.bit')) { Object.assign(BIT.f, { txt: '' }); bitMontar(); }
     bitCargar(false);
   }

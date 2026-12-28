@@ -64,7 +64,8 @@
 .c2-cad{ display:flex; align-items:center; gap:4px; min-width:0; }
 .c2-cad i{ flex:1 1 0; min-width:2px; max-width:64px; height:20px; border-radius:5px; background:#fff; border:1.5px solid #8A9692; transition:background .4s, border-color .4s; }
 .c2-cad i.res{ background:var(--ambar-f,#FBE3B4); border-color:#B07A00; }
-.c2-cad i.top{ background:#E3E8E5; border-color:#8A9692; border-style:dashed; }
+.c2-cad i.top{ background:#E3E8E5; border-color:#8A9692; border-style:dashed; padding:0; min-height:0; position:static; box-shadow:none; } /* anula el «.top» general de la barra */
+.c2-cad i.sa{ background:#F4F6F5; border-color:#A9B4AF; border-style:dotted; }
 .c2-cad i.car{ background:var(--c2-acc); border-color:var(--c2-acc); }
 .c2-cad span{ flex:none; display:grid; place-items:center; width:40px; height:40px; margin-left:6px; border-radius:50%; border:2px dashed #8A9692; color:#6B7872; background:var(--c2-sup); }
 .c2-cad span svg{ width:22px; height:22px; }
@@ -279,9 +280,11 @@
 @media (max-width:700px){ .c2 .c2-peso input{ min-height:44px; } }
 
 /* Top 140 (2026-12-17): la sede la maneja la Gobernación; la alcaldía puede pedir sacarla */
+.sg-etiqueta.sa{ background:#EEF2F0; color:#3F4D47; border:1px solid #C5CFCA; }
 .sg-etiqueta.top{ background:#FBF0CC; color:#6B4E00; border:1px solid #E2C766; }
 .c2-fila.e-top .c2-marca::before{ content:"★"; color:#9C7B0B; }
 .c2-top{ margin:0 0 18px; padding:14px 16px; border-radius:12px; background:#FBF6E4; border-left:4px solid #D8AE23; font-size:15px; }
+.c2-top.c2-sa{ background:#F1F5F3; border-left-color:#7E8F87; }
 .c2-top p{ margin:0 0 8px; } .c2-top p:last-child{ margin:0; }
 .c2-top-acc{ display:flex; flex-wrap:wrap; gap:10px; justify-content:flex-end; margin:14px 0 0; }
 .c2-top-form{ margin:18px 0 0; padding:16px; border:1px solid var(--borde, #E0DDD6); border-radius:12px; }
