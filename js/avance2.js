@@ -102,7 +102,7 @@
 
   /* El municipio en una ventana, en solo lectura. */
   function av2Ventana(muni){
-    const V = ventana({ titulo: av2Nombre(muni), sub: 'Certificación, en solo lectura', ancho: 1080, html: '<div class="a2-det"></div>' });
+    const V = ventana({ titulo: av2Nombre(muni), sub: 'Certificación por el sismo del 10 de agosto de 2026, en solo lectura', ancho: 1080, html: '<div class="a2-det"></div>' });
     V.el.classList.add('a2-vt');
     pintarCorte2(V.cuerpo.firstElementChild, { municipio: muni });
     return V;
