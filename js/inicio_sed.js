@@ -70,8 +70,9 @@
 
   function isCuerpo(d){
     if (!d.ms.length) return '<div class="sg-vacio"><b>Todavía no hay municipios en el corte 2</b>Cuando se importe la tabla del plan, aquí verá el avance de cada alcaldía.</div>';
+    const pct = (n, de) => !de ? 0 : n >= de ? 100 : Math.min(99, Math.round(100 * n / de)); // igual que en «Avance por municipio»
     const cifra = (icono, n, de, texto, conjunto) => `<div class="vd-k"><span class="vd-k-i">${ic(icono)}</span><span class="vd-k-n">${formatNum(n, 0)}<small> de ${formatNum(de, 0)}</small></span><span class="vd-k-l">${texto}</span>
-      <span class="vd-barra" aria-hidden="true"><i style="width:${de ? Math.round(100 * n / de) : 0}%"></i></span><span class="vd-k-s">${conjunto}</span></div>`;
+      <span class="a2-pct"><span class="vd-barra" aria-hidden="true"><i style="width:${pct(n, de)}%"></i></span><b>${pct(n, de)}&nbsp;%</b></span><span class="vd-k-s">${conjunto}</span></div>`;
     const nombres = l => { const v = l.slice(0, 5).map(m => av2Nombre(m.municipio)), mas = l.length - v.length; return v.join(', ') + (mas > 0 ? ` y ${mas} más` : ''); };
     const pend = (tono, l, uno, varios, paso) => l.length ? isFila(tono, l.length, l.length === 1 ? uno : varios, esc(nombres(l)), `data-is-etapa="${paso}"`) : '';
     const filas = pend('des', d.des, 'municipio cambió respuestas: debe certificar otra vez', 'municipios cambiaron respuestas: deben certificar otra vez', 'des')
