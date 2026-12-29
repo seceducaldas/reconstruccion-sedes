@@ -1414,7 +1414,8 @@ codigo: ce ? ce.codigo_verificacion : '', alcalde: c ? (c.alcaldes || []).filter
 p: c ? (c.cargado ? 'car' : colorConf(c.estado)) : m.fecha_certificacion ? 'car' : 'pdf', entrega: ent && ent.primera ? ent : null };
 }) };
 }
-const ctResp2 = f => f.cambio_c1_c2 === 'sin_respuesta_c2' ? null : { tiene_intervencion: f.tiene_intervencion, estado_obra: f.estado, quien_interviene: f.quien };
+const ctResp2 = f => f.cambio_c1_c2 === 'sin_respuesta_c2' ? null : f.alc ? { tiene_intervencion: f.alc.hay, estado_obra: f.alc.estado, quien_interviene: f.alc.quien }
+: { tiene_intervencion: f.tiene_intervencion, estado_obra: f.estado, quien_interviene: f.quien };
 function ctCorte2(){
 const filas = ctD.tab.filas, mio = !ctInterno() && (ctD.tab.municipios || []).find(m => filas[0] && m.municipio === filas[0].municipio);
 return { k: 'c2', t: ctSumar(filas.map(ctResp2)), mio,
@@ -3556,7 +3557,7 @@ v.forEach(c => {
 if (S.anchos[c.clave] == null) S.anchos[c.clave] = anchoIni(c);
 if (c.clave === 'autorizado') c.editable = false;
 c.msg = c.clave === 'autorizado' ? (VER_AUTORIZACION ? 'Se cambia en Autorizar' : 'Por ahora solo se consulta') : c.editable ? '' : (c.grupo === 'rec' ? 'Se cambia solo con la recolección del alcalde'
-: c.grupo === 'ident' ? 'Sale de la base maestra' : /_final$/.test(c.clave) ? 'Se calcula sola con la cuadrilla, el nivel y lo que reporta la alcaldía' : c.grupo === 'prio' ? 'Viene de la priorización del 17 de diciembre de 2026' : 'Su perfil solo permite consultar esta columna');
+: c.grupo === 'ident' ? 'Sale de la base maestra' : /_final$/.test(c.clave) ? 'Se calcula sola con la cuadrilla, el nivel y lo que reporta la alcaldía; en las sedes del plan de acción es el Estado de la Secretaría' : c.grupo === 'prio' ? 'Viene de la priorización del 17 de diciembre de 2026' : 'Su perfil solo permite consultar esta columna');
 });
 S.hayEditables = v.some(c => c.editable);
 S.dom.bTab.hidden = !colT('x_estado_final');
@@ -4234,7 +4235,7 @@ function escribirLS(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 const VISTAS = [
 { id: 'infra', t: 'Afectación y modalidad', cols: ['municipio', 'matricula', 'nivel_afectacion', 'rec_nivel_actual', 'modalidad_actual', 'plan_accion', 'clasificacion_atencion'] },
 { id: 'autoriza', t: 'Autorizaciones', cols: ['municipio', 'institucion', 'autorizado', 'nivel_afectacion', 'modalidad_actual', 'rector_*'] },
-{ id: 'obra', t: 'Avance del trabajo', cols: ['municipio', 'nivel_afectacion', 'x_cuadrilla', 'x_quien_final', 'x_estado_final', 'x_presupuesto', 'rec_*'] },
+{ id: 'obra', t: 'Avance del trabajo', cols: ['municipio', 'nivel_afectacion', 'x_cuadrilla', 'x_quien_final', 'x_estado_final', 'x_sec_*', 'x_presupuesto', 'rec_*'] },
 { id: 'gob', t: 'Gobernación y prioridad', cols: ['municipio', 'plan_accion', 'x_*'] },
 { id: 'todas', t: 'Todas las columnas' }].filter(v => VER_AUTORIZACION || v.id !== 'autoriza');
 const anchoIni = c => {
@@ -4291,12 +4292,12 @@ v = String(v);
 if (k === 'nivel_afectacion' || k === 'rec_nivel_actual') { const n = /^Nivel (\d)/.exec(v); return n ? ['rojo', 'naranja', 'ambar', 'azul', 'verde'][n[1] - 1] || 'gris' : ''; }
 if (k === 'autorizado') return norm(v) === 'si' ? 'verde' : norm(v) === 'no' ? 'rojo' : '';
 if (k === 'modalidad_actual') return /^Presencial 100/.test(v) ? 'verde' : /^Remota/.test(v) ? 'naranja' : /^Presencial/.test(v) ? 'azul' : 'gris';
-if (k === 'rec_estado_obra') return { 'Planeación': 'gris', 'Contratación': 'ambar', 'Ejecución': 'azul', 'Terminada': 'verde' }[v] || '';
+if (k === 'rec_estado_obra' || k === 'x_sec_estado') return { 'Planeación': 'gris', 'Contratación': 'ambar', 'Ejecución': 'azul', 'Terminada': 'verde' }[v] || '';
 return '';
 }
 function contenidoCelda(col, val, se, row) {
 const t = texto(col, val);
-if (!t && col.clave === 'rec_tiene_intervencion' && row && !planEsT140(row.clasificacion_atencion)) return '<span class="plan-sinresp">Sin respuesta</span>';
+if (!t && col.clave === 'rec_tiene_intervencion' && row && !row.x_sec_estado && !planEsT140(row.clasificacion_atencion)) return '<span class="plan-sinresp">Sin respuesta</span>';
 if (!t) return se && se.t === 'falta' ? '<span class="plan-falta">Falta</span>' : '';
 const to = tono(col.clave, val); if (se && se.t === 'falta') return `<span class="plan-falta">Falta</span> ${h(t)}`;
 return (se && se.t === 'ojo' ? '<span class="plan-ojo-m" aria-hidden="true">!</span><span class="plan-sr">Por revisar: </span>' : '') + (to ? `<span class="plan-et plan-et-${to}">${h(t)}</span>` : h(t));
@@ -4478,6 +4479,7 @@ return `<li><div class="plan-hist-f"><time datetime="${h(x.fecha)}">${h(fechaHor
 const FICHA = [
 ['Daño', ['nivel_afectacion', 'rec_nivel_actual', 'modalidad_actual', 'plan_accion', 'clasificacion_atencion']],
 ['Autorización', ['autorizado']],
+['Estado de la Secretaría', ['x_estado_final', 'x_sec_estado', 'x_sec_f_planeacion', 'x_sec_f_contratacion', 'x_sec_f_ejecucion', 'x_sec_f_terminacion']],
 ['Obra', ['rec_tiene_intervencion', 'rec_quien_interviene', 'rec_estado_obra', 'rec_valor_obra', 'rec_fecha_planeacion', 'rec_fecha_contratacion', 'rec_fecha_ejecucion', 'rec_fecha_terminacion', 'rec_terminacion_estimada', 'rec_fecha_respuesta', 'rec_acuerdo', 'rec_observacion'], 'La alcaldía no ha reportado obra.'],
 ['Donantes y aportes', ['rec_nombre_quien', 'rec_aportes'], 'No hay aportes reportados.'],
 ['Rector', ['rector_nombre', 'rector_celular', 'rector_correo']]];
@@ -4859,7 +4861,7 @@ if (/^(CON INTERVENCI|INTERVENIDAS|RECONSTRUCCI)/.test(f.plan_accion || '')) g.a
 if (f.modalidad && !/^Presencial 100/.test(f.modalidad)){ g.fuera++; g.matFuera += f._mat; }
 if (f.presupuesto_gob != null){ g.conPres++; g.pres += Number(f.presupuesto_gob) || 0; }
 g.estados[f._est] = (g.estados[f._est] || 0) + 1;
-if (f._si){ const q = f.quien || 'Sin dato'; g.quien[q] = (g.quien[q] || 0) + 1; }
+if (f._si && !f.sec){ const q = f.quien || 'Sin dato'; g.quien[q] = (g.quien[q] || 0) + 1; }
 const c = f.cambio_c1_c2 || 'sin_respuesta_c2'; g.cambios[c] = (g.cambios[c] || 0) + 1;
 });
 return g;
@@ -5369,9 +5371,9 @@ if (!antes){ tab3dGirado(false); return; }
 tab3dPintarMunis(); tab3dPintarLista(); const f = tab3dRaiz.querySelector(`.tab3d-mfila[data-muni="${antes}"]`); if (f) f.focus({ preventScroll: true });
 }
 function tab3dPintarPie(){
-const pub = tab3dPublico ? `<p><b>Reportado por las alcaldías.</b> Corte de los datos: ${esc(tab3dMeta.generado ? new Date(tab3dMeta.generado).toLocaleString('es-CO', { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—')}; las cifras cambian a medida que las alcaldías reportan.</p>` : '';
+const pub = tab3dPublico ? `<p><b>Reportado por las alcaldías y la Secretaría.</b> Corte de los datos: ${esc(tab3dMeta.generado ? new Date(tab3dMeta.generado).toLocaleString('es-CO', { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—')}; las cifras cambian a medida que se reportan avances.</p>` : '';
 tab3dQ('pie').innerHTML = pub + `<p><b>Universo:</b> ${esc(tab3dMeta.universo || 'Esperando los datos…')}</p>
-      <p>Sin obra reportada = sedes de nivel 1 a 4 en las que la alcaldía no reporta intervención.${tab3dPublico ? '' : ' Las cifras de «Avance del plan» salen del plan de acción de cada sede (tabla del plan): no cambian con las respuestas de las alcaldías, sino cuando la Secretaría actualiza el plan.'}${tab3dPublico ? '' : ' Matrícula afectada = matrícula de las sedes de nivel 1 a 4.'} Por cada sede se usa la respuesta vigente: la del corte 2 si ya respondió; si no, la del corte 1. Datos agregados, sin datos personales.${tab3dAgregados.length ? ' De los otros municipios se muestra lo mismo que ve el público: sin valores en pesos.' : ''}${tab3dMeta.cierre && !ocultarPlazo() ? ' El corte 2 cierra el ' + esc(String(tab3dMeta.cierre).slice(0, 10)) + '.' : ''}</p>`;
+      <p>Sin obra reportada = sedes de nivel 1 a 4 en las que la alcaldía no reporta intervención y la Secretaría no ha puesto un estado. En las sedes del plan de acción reconstrucción se cuenta el estado que pone la Secretaría.${tab3dPublico ? '' : ' Las cifras de «Avance del plan» salen del plan de acción de cada sede (tabla del plan): no cambian con las respuestas de las alcaldías, sino cuando la Secretaría actualiza el plan.'}${tab3dPublico ? '' : ' Matrícula afectada = matrícula de las sedes de nivel 1 a 4.'} Por cada sede se usa la respuesta vigente: la del corte 2 si ya respondió; si no, la del corte 1. Datos agregados, sin datos personales.${tab3dAgregados.length ? ' De los otros municipios se muestra lo mismo que ve el público: sin valores en pesos.' : ''}${tab3dMeta.cierre && !ocultarPlazo() ? ' El corte 2 cierra el ' + esc(String(tab3dMeta.cierre).slice(0, 10)) + '.' : ''}</p>`;
 }
 ;
 const AU_PASOS = [['soporte', 'Soporte', 'Alcaldía'], ['concepto', 'Concepto', 'Infraestructura'], ['decision', 'Decisión', 'Planeación'], ['firma', 'Certificado', 'Planeación'], ['entrega', 'Entrega', 'Planeación']];
@@ -7134,7 +7136,7 @@ if (val){ g.valor += val; g.nValor++; }
 if (est === 'Terminada') g.term++;
 if (niv >= 1 && niv <= 4){ g.niv14++; g.matAfect += mat; if (!si) g.porAtender++; }
 cpqSuma(g.estados, est);
-if (si) cpqSuma(g.quien, f.quien || 'Sin dato');
+if (si && !f.sec) cpqSuma(g.quien, f.quien || 'Sin dato');
 cpqSuma(g.cambios, f.cambio_c1_c2 || 'sin_respuesta_c2');
 });
 return g;

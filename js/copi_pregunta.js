@@ -37,7 +37,7 @@
       if (est === 'Terminada') g.term++;
       if (niv >= 1 && niv <= 4){ g.niv14++; g.matAfect += mat; if (!si) g.porAtender++; }
       cpqSuma(g.estados, est);
-      if (si) cpqSuma(g.quien, f.quien || 'Sin dato');
+      if (si && !f.sec) cpqSuma(g.quien, f.quien || 'Sin dato');
       cpqSuma(g.cambios, f.cambio_c1_c2 || 'sin_respuesta_c2');
     });
     return g;

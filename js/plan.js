@@ -198,7 +198,7 @@ const planModulo = (function () {
       if (S.anchos[c.clave] == null) S.anchos[c.clave] = anchoIni(c);
       if (c.clave === 'autorizado') c.editable = false; // decisión 1 (2026-12-10): solo se cambia desde Autorizar, aunque un servidor viejo diga lo contrario
       c.msg = c.clave === 'autorizado' ? (VER_AUTORIZACION ? 'Se cambia en Autorizar' : 'Por ahora solo se consulta') : c.editable ? '' : (c.grupo === 'rec' ? 'Se cambia solo con la recolección del alcalde'
-        : c.grupo === 'ident' ? 'Sale de la base maestra' : /_final$/.test(c.clave) ? 'Se calcula sola con la cuadrilla, el nivel y lo que reporta la alcaldía' : c.grupo === 'prio' ? 'Viene de la priorización del 17 de diciembre de 2026' : 'Su perfil solo permite consultar esta columna');
+        : c.grupo === 'ident' ? 'Sale de la base maestra' : /_final$/.test(c.clave) ? 'Se calcula sola con la cuadrilla, el nivel y lo que reporta la alcaldía; en las sedes del plan de acción es el Estado de la Secretaría' : c.grupo === 'prio' ? 'Viene de la priorización del 17 de diciembre de 2026' : 'Su perfil solo permite consultar esta columna');
     });
     S.hayEditables = v.some(c => c.editable);
     S.dom.bTab.hidden = !colT('x_estado_final'); // solo la Secretaría y cuando el servidor ya tiene las columnas del Excel del jefe
@@ -920,7 +920,7 @@ const planModulo = (function () {
   const VISTAS = [
     { id: 'infra', t: 'Afectación y modalidad', cols: ['municipio', 'matricula', 'nivel_afectacion', 'rec_nivel_actual', 'modalidad_actual', 'plan_accion', 'clasificacion_atencion'] },
     { id: 'autoriza', t: 'Autorizaciones', cols: ['municipio', 'institucion', 'autorizado', 'nivel_afectacion', 'modalidad_actual', 'rector_*'] },
-    { id: 'obra', t: 'Avance del trabajo', cols: ['municipio', 'nivel_afectacion', 'x_cuadrilla', 'x_quien_final', 'x_estado_final', 'x_presupuesto', 'rec_*'] }, // 2026-12-21: antes «Plan de obra»
+    { id: 'obra', t: 'Avance del trabajo', cols: ['municipio', 'nivel_afectacion', 'x_cuadrilla', 'x_quien_final', 'x_estado_final', 'x_sec_*', 'x_presupuesto', 'rec_*'] }, // 2026-12-21: antes «Plan de obra»
     { id: 'gob', t: 'Gobernación y prioridad', cols: ['municipio', 'plan_accion', 'x_*'] }, // 2026-12-18: columnas del Excel del jefe
     { id: 'todas', t: 'Todas las columnas' }].filter(v => VER_AUTORIZACION || v.id !== 'autoriza'); // D-77
   // el ancho del servidor, pero nunca menos que la palabra más larga del título
@@ -983,13 +983,13 @@ const planModulo = (function () {
     if (k === 'nivel_afectacion' || k === 'rec_nivel_actual') { const n = /^Nivel (\d)/.exec(v); return n ? ['rojo', 'naranja', 'ambar', 'azul', 'verde'][n[1] - 1] || 'gris' : ''; }
     if (k === 'autorizado') return norm(v) === 'si' ? 'verde' : norm(v) === 'no' ? 'rojo' : '';
     if (k === 'modalidad_actual') return /^Presencial 100/.test(v) ? 'verde' : /^Remota/.test(v) ? 'naranja' : /^Presencial/.test(v) ? 'azul' : 'gris';
-    if (k === 'rec_estado_obra') return { 'Planeación': 'gris', 'Contratación': 'ambar', 'Ejecución': 'azul', 'Terminada': 'verde' }[v] || '';
+    if (k === 'rec_estado_obra' || k === 'x_sec_estado') return { 'Planeación': 'gris', 'Contratación': 'ambar', 'Ejecución': 'azul', 'Terminada': 'verde' }[v] || '';
     return '';
   }
   function contenidoCelda(col, val, se, row) {
     const t = texto(col, val);
     // La alcaldía no ha contestado esta sede. Solo se ve en pantalla: no viaja al copiar ni al exportar. Las del Top 140 no se le preguntan.
-    if (!t && col.clave === 'rec_tiene_intervencion' && row && !planEsT140(row.clasificacion_atencion)) return '<span class="plan-sinresp">Sin respuesta</span>';
+    if (!t && col.clave === 'rec_tiene_intervencion' && row && !row.x_sec_estado && !planEsT140(row.clasificacion_atencion)) return '<span class="plan-sinresp">Sin respuesta</span>';
     if (!t) return se && se.t === 'falta' ? '<span class="plan-falta">Falta</span>' : '';
     const to = tono(col.clave, val); if (se && se.t === 'falta') return `<span class="plan-falta">Falta</span> ${h(t)}`;
     return (se && se.t === 'ojo' ? '<span class="plan-ojo-m" aria-hidden="true">!</span><span class="plan-sr">Por revisar: </span>' : '') + (to ? `<span class="plan-et plan-et-${to}">${h(t)}</span>` : h(t));
@@ -1174,6 +1174,7 @@ const planModulo = (function () {
   const FICHA = [
     ['Daño', ['nivel_afectacion', 'rec_nivel_actual', 'modalidad_actual', 'plan_accion', 'clasificacion_atencion']],
     ['Autorización', ['autorizado']],
+    ['Estado de la Secretaría', ['x_estado_final', 'x_sec_estado', 'x_sec_f_planeacion', 'x_sec_f_contratacion', 'x_sec_f_ejecucion', 'x_sec_f_terminacion']],
     ['Obra', ['rec_tiene_intervencion', 'rec_quien_interviene', 'rec_estado_obra', 'rec_valor_obra', 'rec_fecha_planeacion', 'rec_fecha_contratacion', 'rec_fecha_ejecucion', 'rec_fecha_terminacion', 'rec_terminacion_estimada', 'rec_fecha_respuesta', 'rec_acuerdo', 'rec_observacion'], 'La alcaldía no ha reportado obra.'],
     ['Donantes y aportes', ['rec_nombre_quien', 'rec_aportes'], 'No hay aportes reportados.'],
     ['Rector', ['rector_nombre', 'rector_celular', 'rector_correo']]];

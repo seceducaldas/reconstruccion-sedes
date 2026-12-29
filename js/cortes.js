@@ -92,7 +92,8 @@
       }) };
   }
 
-  const ctResp2 = f => f.cambio_c1_c2 === 'sin_respuesta_c2' ? null : { tiene_intervencion: f.tiene_intervencion, estado_obra: f.estado, quien_interviene: f.quien };
+  const ctResp2 = f => f.cambio_c1_c2 === 'sin_respuesta_c2' ? null : f.alc ? { tiene_intervencion: f.alc.hay, estado_obra: f.alc.estado, quien_interviene: f.alc.quien } // la respuesta de la alcaldía, no el estado de la Secretaría
+    : { tiene_intervencion: f.tiene_intervencion, estado_obra: f.estado, quien_interviene: f.quien };
   function ctCorte2(){
     const filas = ctD.tab.filas, mio = !ctInterno() && (ctD.tab.municipios || []).find(m => filas[0] && m.municipio === filas[0].municipio);
     return { k: 'c2', t: ctSumar(filas.map(ctResp2)), mio,
