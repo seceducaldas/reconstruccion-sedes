@@ -21,8 +21,8 @@
       { t: 'Busque un municipio por su nombre o por el de su alcalde.', el: 'input' }
     ],
     llamadas: [
-      { t: '«WhatsApp» y «Correo» abren el mensaje listo, con el nombre del secretario de educación del municipio.', el: '.sg-btn', txt: 'Correo' },
-      { t: 'Después de llamar, use «Anotar llamada» para que el equipo sepa que ya se llamó.', el: '.sg-btn', txt: 'Anotar llamada' }
+      { t: 'Toque una alcaldía y vea el correo exacto que recibe. Nada sale hasta que usted pulse «Enviar».', el: '.rcd-item' },
+      { t: 'Con «Enviarme una prueba» el correo le llega solo a usted.', el: '.sg-btn', txt: 'Enviarme una prueba' }
     ],
     plan: [
       { t: 'Busque cualquier sede por su nombre o su código DANE.', el: 'input' },

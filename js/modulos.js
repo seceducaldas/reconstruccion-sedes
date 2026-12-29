@@ -23,7 +23,7 @@
     donantes: () => pintarDonantes(contModulo('cont-donantes')),
     adopte: () => pintarAdopte(contModulo('cont-adopte')),
     bitacora: () => pintarBitacoraSed(contModulo('cont-bitacora')),
-    llamadas: () => pintarLlamadas(contModulo('cont-llamadas')),
+    llamadas: () => pintarRecordatorios(contModulo('cont-llamadas')),
     cifras: () => pintarCifras(contModulo('cont-cifras')),
     resumen: () => pintarResumen(contModulo('cont-resumen')),
     salud: () => pintarSalud(contModulo('cont-salud')),

@@ -34,7 +34,7 @@ autoriza: ['autoriza', 's-autoriza', '<span class="hoy">Autorización de sedes</
 donantes: ['donantes', 's-donantes', '<span class="hoy">Donantes</span>'],
 adopte: ['adopte', 's-adopte', '<span class="hoy">Adopte una sede</span>'],
 bitacora: ['bitacora', 's-bitacora', '<span class="hoy">Bitácora</span>'],
-llamadas: ['llamadas', 's-llamadas', '<span class="hoy">Lista de llamadas</span>'],
+llamadas: ['llamadas', 's-llamadas', '<span class="hoy">Recordatorios</span>'],
 cifras: ['cifras', 's-cifras', '<span class="hoy">Cifras para oficios</span>'],
 resumen: ['resumen', 's-resumen', '<span class="hoy">Resumen de los lunes</span>'],
 salud: ['salud', 's-salud', '<span class="hoy">Salud del sistema</span>'],
@@ -311,7 +311,7 @@ const ACCIONES_LECTURA = new Set(['listarSedes', 'obtenerPresupuesto', 'obtenerB
 'volcarCarga', 'guardarConfirmaciones', 'generarCertificado', 'subirCertificado',
 'listarPlan', 'hojaTablero', 'historialPlan', 'cambiosPlan', 'resumenCorte1', 'tableroPlan', 'listarCorte2', 'avanceCorte2', 'descargarCertificado2',
 'guardarCorte2', 'guardarAfectacion2', 'guardarCambiosPlan', 'generarCertificado2', 'subirCertificado2',
-'listaLlamadas', 'cifrasOficio', 'resumenLunes', 'saludSistema']);
+'listaLlamadas', 'cifrasOficio', 'resumenLunes', 'saludSistema', 'recordatorios']);
 const BACKEND_INTENTOS = 3;
 const BACKEND_TIEMPO_MS = 60 * 1000;
 const TIEMPO_ACCION_MS = { subirCertificado: 5 * 60 * 1000, descargarCertificado: 3 * 60 * 1000,
@@ -623,7 +623,7 @@ function olvidarConfirmaciones(){ CONF = null; confCargadoEn = 0; confError = ''
 const TITULO_VISTA = { inicio: 'Inicio', tablero: 'Tablero', verif: 'Verificación técnica', cargas: 'Cargas', lotes: 'Lotes',
 hallazgos: 'Hallazgos', usuarios: 'Usuarios y roles', registrar: 'Registrar presupuesto', ficha: 'Ficha de sede',
 tablero3d: 'Tablero', plan: 'Tabla del plan', corte2: 'Certificación', avance2: 'Avance por municipio', cortes: 'Cortes', historia: 'Historia de la reconstrucción', clave: 'Cambiar contraseña',
-autoriza: 'Autorización de sedes', donantes: 'Donantes', adopte: 'Adopte una sede', llamadas: 'Lista de llamadas', cifras: 'Cifras para oficios',
+autoriza: 'Autorización de sedes', donantes: 'Donantes', adopte: 'Adopte una sede', llamadas: 'Recordatorios', cifras: 'Cifras para oficios',
 bitacora: 'Bitácora', resumen: 'Resumen de los lunes', salud: 'Salud del sistema' };
 const CONTEXTO_VISTA = {
 verif: 'Presupuestos radicados de todo el departamento, esperando o con concepto.',
@@ -2152,7 +2152,7 @@ firma: '<path d="M4 19.5h16M5 15.5c3-1 4-10 6.5-10 2 0 .5 7-1 8.5 2-1 3-3 4-3s.5
 const ic = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MK_ICONOS[n] || ''}</svg>`;
 const MK_MENU_SED = [
 { v: ['inicio', 'Inicio', 'inicio'] },
-{ t: 'El trabajo de hoy', v: [['avance2', 'Avance por municipio', 'avance', '', 'Avance'], ['autoriza', 'Autorización de sedes', 'sello', '', 'Autorizar'], ['donantes', 'Donantes', 'donante'], ['llamadas', 'Lista de llamadas', 'telefono', '', 'Llamadas']] },
+{ t: 'El trabajo de hoy', v: [['avance2', 'Avance por municipio', 'avance', '', 'Avance'], ['autoriza', 'Autorización de sedes', 'sello', '', 'Autorizar'], ['donantes', 'Donantes', 'donante'], ['llamadas', 'Recordatorios', 'documento', '', 'Recordar']] },
 { t: 'Las sedes', v: [['plan', 'Tabla del plan', 'tabla', '', 'Tabla'], ['tablero3d', 'Tablero de Caldas', 'tablero', '', 'Tablero']] },
 { t: 'Consulta y control', v: [['cifras', 'Cifras para oficios', 'tabla', '', 'Cifras'], ['historia', 'Historia de la reconstrucción', 'historia', '', 'Historia'], ['cortes', 'Cortes', 'corte'],
 ['usuarios', 'Usuarios', 'usuarios'], ['bitacora', 'Bitácora', 'bitacora'], ['resumen', 'Resumen de los lunes', 'calendario', '', 'Lunes'], ['salud', 'Salud del sistema', 'verificar', '', 'Salud']] },
@@ -2309,7 +2309,7 @@ autoriza: () => pintarAutoriza(contModulo('cont-autoriza')),
 donantes: () => pintarDonantes(contModulo('cont-donantes')),
 adopte: () => pintarAdopte(contModulo('cont-adopte')),
 bitacora: () => pintarBitacoraSed(contModulo('cont-bitacora')),
-llamadas: () => pintarLlamadas(contModulo('cont-llamadas')),
+llamadas: () => pintarRecordatorios(contModulo('cont-llamadas')),
 cifras: () => pintarCifras(contModulo('cont-cifras')),
 resumen: () => pintarResumen(contModulo('cont-resumen')),
 salud: () => pintarSalud(contModulo('cont-salud')),
@@ -2406,7 +2406,7 @@ window.restoListo = new Promise(si => {
 let intento = 0;
 const pedir = () => {
 const s = document.createElement('script');
-s.src = 'js/todo.js?v=75' + (intento ? '&r=' + intento : '');
+s.src = 'js/todo.js?v=76' + (intento ? '&r=' + intento : '');
 s.onload = () => { redLentos = Math.max(0, redLentos - (intento ? 1 : 0)); redAviso(); si(); };
 s.onerror = () => {
 s.remove(); if (!intento){ redLentos++; redAviso(); }

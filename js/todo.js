@@ -928,8 +928,8 @@ avance2: [
 { t: 'Busque un municipio por su nombre o por el de su alcalde.', el: 'input' }
 ],
 llamadas: [
-{ t: '«WhatsApp» y «Correo» abren el mensaje listo, con el nombre del secretario de educación del municipio.', el: '.sg-btn', txt: 'Correo' },
-{ t: 'Después de llamar, use «Anotar llamada» para que el equipo sepa que ya se llamó.', el: '.sg-btn', txt: 'Anotar llamada' }
+{ t: 'Toque una alcaldía y vea el correo exacto que recibe. Nada sale hasta que usted pulse «Enviar».', el: '.rcd-item' },
+{ t: 'Con «Enviarme una prueba» el correo le llega solo a usted.', el: '.sg-btn', txt: 'Enviarme una prueba' }
 ],
 plan: [
 { t: 'Busque cualquier sede por su nombre o su código DANE.', el: 'input' },
@@ -1160,7 +1160,7 @@ frases: [
 ],
 pasos: [
 ['Inicio', 'Cuántas alcaldías certificaron y cuáles van atrasadas.'],
-['Avance y llamadas', 'En qué va cada alcaldía y a quién llamar hoy.'],
+['Avance y recordatorios', 'En qué va cada alcaldía y el correo para recordarle.'],
 ['Tabla del plan', 'Corrija datos del plan y de los rectores; todo queda registrado. Ahí llegan las solicitudes de Prioridad 1.'],
 ['Tablero de Caldas', 'Una torre por municipio y un ladrillo por sede.'],
 ['Cortes', 'Qué cambió entre el primer y el segundo corte.'],
@@ -6428,219 +6428,141 @@ if (!contenedor.querySelector('.bit')) { Object.assign(BIT.f, { txt: '' }); bitM
 bitCargar(false);
 }
 ;
-const LLM_URL_APP = 'https://seceducaldas.github.io/reconstruccion-sedes/';
-const LLM_ETAPAS = {
-sin_empezar: ['sin', 'Sin empezar'], respondiendo: ['res', 'Respondiendo'], falta_cargar: ['pdf', 'Falta firmar'],
-desactualizada: ['des', 'Desactualizada'], cargada: ['car', 'Cargada'] };
-const LLM_MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-let llmRaiz = null, llmDatos = null, llmFiltro = 'pend';
-const llmAbiertas = new Set(), llmAnotando = new Set();
-const llmNum = n => new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 }).format(Number(n) || 0);
-const llmPl = (n, uno, varios) => llmNum(n) + ' ' + (Number(n) === 1 ? uno : varios);
-const llmNombre = s => String(s).toLowerCase().replace(/(^|\s)(\S)/g, (x, a, b) => a + b.toUpperCase()).replace(/(\S\s)(De|Del|Y|La|Las|El)(?=\s)/g, (x, a, b) => a + b.toLowerCase());
-function llmDia(f, conSemana){
-const d = new Date(f); if (isNaN(d)) return '—';
-const p = {}; new Intl.DateTimeFormat('en-US', { timeZone: 'America/Bogota', day: 'numeric', month: 'numeric', weekday: 'long' }).formatToParts(d).forEach(x => { p[x.type] = x.value; });
-const sem = { Monday: 'lunes', Tuesday: 'martes', Wednesday: 'miércoles', Thursday: 'jueves', Friday: 'viernes', Saturday: 'sábado', Sunday: 'domingo' }[p.weekday] || '';
-return (conSemana ? sem + ' ' : '') + p.day + ' de ' + LLM_MESES[Number(p.month) - 1];
-}
-const llmFechaHora = f => { const d = new Date(f); return isNaN(d) ? '—' : llmDia(f) + ', ' + new Intl.DateTimeFormat('es-CO', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'America/Bogota' }).format(d); };
-function llmFaltas(m, abierto){
-const f = [], N = llmACargo(m), r = llmHechas(m), I = m.instituciones, k = m.rectores_confirmados;
-const sedesF = N - r, rectF = I - k;
-if (abierto || m.etapa !== 'cargada'){
-if (m.etapa === 'sin_empezar') f.push(`No ha empezado el corte 2 (${llmNum(N)} sedes).`);
-else if (m.etapa === 'respondiendo'){
-const partes = [];
-if (sedesF > 0) partes.push(`Le ${sedesF === 1 ? 'falta' : 'faltan'} ${llmNum(sedesF)} de ${llmNum(N)} sedes`);
-if (rectF > 0) partes.push(`${sedesF > 0 ? 'y ' : 'Le falta '}el rector de ${llmNum(rectF)} ${rectF === 1 ? 'institución' : 'instituciones'}`);
-f.push(partes.length ? partes.join(' ') + '.' : 'Está respondiendo el corte 2.');
-}
-else if (m.etapa === 'falta_cargar') f.push('Respondió todo. Falta cargar el certificado firmado.');
-else if (m.etapa === 'desactualizada') f.push('Cambió datos después de cargar el certificado. Debe cargar uno nuevo.');
-}
-if (VER_AUTORIZACION && m.sin_soporte > 0) f.push(m.sin_soporte === 1 ? '1 sede sin autorización sigue sin soporte.' : `${llmNum(m.sin_soporte)} sedes sin autorización siguen sin soporte.`);
-return f;
-}
-const llmQuien = () => (typeof sesion !== 'undefined' && sesion && sesion.nombre) ? llmNombre(sesion.nombre) : '';
-function llmMensaje(m, para){
-const ab = llmDatos.abierto, N = llmACargo(m), r = llmHechas(m), I = m.instituciones, k = m.rectores_confirmados, L = [];
-if (ab){
-if ((m.etapa === 'sin_empezar' || m.etapa === 'respondiendo') && N - r > 0) L.push(`• Responder ${llmNum(N - r)} de ${llmNum(N)} sedes.`);
-if ((m.etapa === 'sin_empezar' || m.etapa === 'respondiendo') && I - k > 0) L.push(`• Confirmar el rector de ${llmPl(I - k, 'institución', 'instituciones')}.`);
-if (m.etapa === 'falta_cargar') L.push('• Descargar el certificado, pasarlo a su formato, firmarlo y cargarlo en PDF.');
-if (m.etapa === 'desactualizada') L.push('• Cargar un certificado nuevo: los datos cambiaron después de cargar el anterior.');
-}
-if (VER_AUTORIZACION && m.sin_soporte > 0) L.push(m.sin_soporte === 1 ? '• Subir el soporte de 1 sede que sigue sin autorización.' : `• Subir el soporte de ${llmNum(m.sin_soporte)} sedes que siguen sin autorización.`);
-if (!L.length) return '';
-const yo = llmQuien();
-return `Cordial saludo${para ? ', ' + para : ''}. Le escribe ${yo ? yo + ', de ' : ''}la Secretaría de Educación de Caldas, sobre la reconstrucción de las sedes educativas de ${llmNombre(m.municipio)}.\n\n`
-+ (ab ? 'Para el segundo corte falta:' : 'Falta:') + '\n' + L.join('\n') + '\n\n'
-+ (ab ? `El corte cierra el ${llmDia(llmDatos.cierre, true)}. ` : '')
-+ `Entre en ${LLM_URL_APP} con el usuario de su alcaldía.\nSi necesita ayuda, responda este mensaje.`;
-}
-const llmPuedeAnotar = () => typeof ROLES !== 'undefined' && ROLES[rol] && (rol === 'admin' || rol === 'verif' || rol === 'planea');
-const llmSinLlamarSemana = m => !m.llamadas.length || Date.now() - new Date(m.llamadas[0].fecha).getTime() > 7 * 864e5;
-const llmEncabezado = () => encabezado({ icono: 'telefono', titulo: 'Lista de llamadas', sub: 'A quién llamar, qué le falta y un mensaje listo para WhatsApp. Queda anotado cuándo se llamó.',
-acciones: '<button type="button" class="sg-btn sec" data-llm-otra>Actualizar</button>' });
-async function pintarLlamadas(contenedor){
+const RCD_ETAPAS = { sin_empezar: ['sin', 'Sin empezar'], respondiendo: ['res', 'Respondiendo'], falta_cargar: ['pdf', 'Falta firmar'], desactualizada: ['des', 'Desactualizada'] };
+const RCD_TANDA = 5;
+let rcdRaiz = null, rcdDatos = null, rcdSel = '', rcdEnviando = false, rcdResultado = '';
+const rcdNombre = s => String(s).toLowerCase().split(' ').map((p, i) => i && /^(de|del|y|la|las|los|el)$/.test(p) ? p : p.charAt(0).toUpperCase() + p.slice(1)).join(' ');
+const rcdDia = f => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date(f));
+const rcdHoy = x => !!x.ultimo && rcdDia(x.ultimo) === rcdDia(Date.now());
+const rcdPuede = () => rcdDatos.puede && rcdDatos.abierto;
+const rcdPl = (n, uno, varios) => n + ' ' + (n === 1 ? uno : varios);
+const rcdEncabezado = () => encabezado({ icono: 'documento', titulo: 'Recordatorios', sub: 'El correo que recibe cada alcaldía que no ha terminado. Véalo primero y envíelo cuando quiera.',
+acciones: '<button type="button" class="sg-btn sec" data-rcd-otra>Actualizar</button>' });
+async function pintarRecordatorios(contenedor){
 const raiz = document.createElement('div');
-raiz.className = 'llm';
+raiz.className = 'rcd';
 contenedor.replaceChildren(raiz);
-llmRaiz = raiz;
-raiz.addEventListener('click', llmClic);
-raiz.addEventListener('input', llmEntrada);
-raiz.innerHTML = llmEncabezado() + '<p class="llm-carga" role="status">Cargando la lista de llamadas…</p>';
-let r = null, error = '';
-try { r = await backend('listaLlamadas', { token: sesion.token }); if (!r || !r.ok) error = (r && r.error) || 'No se pudo consultar el servidor.'; }
-catch (err) { error = err.message || 'No se pudo contactar el servidor.'; }
-if (raiz !== llmRaiz || !raiz.isConnected) return;
+rcdRaiz = raiz; rcdResultado = '';
+raiz.addEventListener('click', rcdClic);
+raiz.innerHTML = rcdEncabezado() + '<p class="rcd-carga" role="status">Preparando los correos…</p>';
+const error = await rcdTraer();
+if (raiz !== rcdRaiz || !raiz.isConnected) return;
 if (error){
-raiz.querySelector('.llm-carga').outerHTML = `<div class="sg-vacio" role="alert"><b>No se pudo cargar la lista</b><p>${esc(error)}</p><button type="button" class="sg-btn prim" data-llm-otra>Reintentar</button></div>`;
+raiz.querySelector('.rcd-carga').outerHTML = `<div class="sg-vacio" role="alert"><b>No se pudieron preparar los correos</b><p>${esc(error)}</p><button type="button" class="sg-btn prim" data-rcd-otra>Reintentar</button></div>`;
 return;
 }
-llmDatos = r;
-llmPintar();
+rcdPintar();
 }
-const LLM_RANGO = { sin_empezar: 0, respondiendo: 1, desactualizada: 2, falta_cargar: 3, cargada: 4 };
-const llmTop = m => Number(m.top140) || 0, llmSa = m => Number(m.sin_afect) || 0;
-const llmACargo = m => Math.max(0, m.sedes - llmTop(m) - llmSa(m));
-const llmHechas = m => Math.max(0, Math.min(llmACargo(m), m.respondidas - llmTop(m) - llmSa(m)));
-const llmAvance = m => { const t = llmACargo(m) + m.instituciones; return t ? (llmHechas(m) + m.rectores_confirmados) / t : 1; };
-const llmUltima = m => (m.llamadas[0] ? new Date(m.llamadas[0].fecha).getTime() : 0);
-const llmOrden = (a, b) => (LLM_RANGO[a.etapa] ?? 9) - (LLM_RANGO[b.etapa] ?? 9) || llmAvance(a) - llmAvance(b) || llmUltima(a) - llmUltima(b)
-|| a.municipio.localeCompare(b.municipio, 'es');
-const LLM_FILTROS = [
-['pend', 'Pendientes', m => m.pendiente], ['sin_empezar', 'Sin empezar', m => m.etapa === 'sin_empezar'],
-['respondiendo', 'Respondiendo', m => m.etapa === 'respondiendo'], ['firmar', 'Falta firmar', m => m.etapa === 'falta_cargar' || m.etapa === 'desactualizada'],
-['cargada', 'Certificaron', m => m.etapa === 'cargada'], ['sin', 'Sin llamar esta semana', m => m.pendiente && llmSinLlamarSemana(m)], ['todas', 'Todas', () => true]];
-function llmPintar(){
-const ms = llmDatos.municipios, pend = ms.filter(m => m.pendiente);
-menuConteo('llamadas', String(pend.length), pend.length > 0);
-const linea = `${llmNum(pend.length)} ${pend.length === 1 ? 'alcaldía con algo pendiente' : 'alcaldías con algo pendiente'} · ` + (llmDatos.abierto ? `el corte 2 cierra el ${esc(llmDia(llmDatos.cierre))}` : 'el corte 2 ya cerró');
-const chip = ([k, t, f]) => { const n = ms.filter(f).length; return (n || k === llmFiltro || k === 'pend' || k === 'todas')
-? `<button type="button" class="sg-chip" data-llm-f="${k}" aria-pressed="${llmFiltro === k}">${t} <span class="c">${n}</span></button>` : ''; };
-llmRaiz.innerHTML = llmEncabezado() + `<div class="llm-barra"><p class="llm-resumen" role="status">${linea}</p>
-      <div class="sg-chips" role="group" aria-label="Filtrar la lista">${LLM_FILTROS.map(chip).join('')}</div></div>
-      <p class="llm-guia">Ordenada por urgencia: arriba, las que no han empezado y las de menor avance. Toque una fila para ver el contacto, el mensaje y las llamadas.</p>
-      <div class="llm-hoja" id="llm-lista"></div>`;
-llmLista();
+async function rcdTraer(){
+try {
+const r = await backend('recordatorios', { token: sesion.token });
+if (!r || !r.ok) return (r && r.error) || 'No se pudo consultar el servidor.';
+rcdDatos = r;
+if (!r.alcaldias.some(x => x.municipio === rcdSel)) rcdSel = r.alcaldias.length ? r.alcaldias[0].municipio : '';
+return '';
+} catch (e) { return e.message || 'No se pudo contactar el servidor.'; }
 }
-function llmLista(){
-const f = (LLM_FILTROS.find(x => x[0] === llmFiltro) || LLM_FILTROS[0])[2];
-const ver = llmDatos.municipios.filter(f).sort(llmOrden);
-document.getElementById('llm-lista').innerHTML = ver.length
-? `<div class="llm-cols" aria-hidden="true"><span>Municipio</span><span>Avance</span><span>Le falta</span><span>Llamar a</span><span>Última llamada</span><span></span></div>
-         <ul class="llm-filas" aria-label="Alcaldías">${ver.map(llmFila).join('')}</ul>`
-: `<div class="sg-vacio"><b>${llmFiltro === 'sin' ? 'Todas las alcaldías pendientes tienen una llamada esta semana' : 'No hay alcaldías en este grupo'}</b>Elija «Todas» para ver la lista completa.</div>`;
+function rcdGrupo(){
+const con = rcdDatos.alcaldias.filter(x => x.para.length), hoy = con.filter(rcdHoy), faltan = con.filter(x => !rcdHoy(x));
+if (!con.length) return { l: [], t: '' };
+if (!faltan.length) return { l: con, t: `Volver a enviar a ${con.length === 1 ? 'la alcaldía' : 'las ' + con.length}` };
+return { l: faltan, t: hoy.length ? `Enviar a ${faltan.length === 1 ? 'la que falta hoy' : 'las ' + faltan.length + ' que faltan hoy'}` : `Enviar a ${faltan.length === 1 ? 'la alcaldía' : 'las ' + faltan.length + ' alcaldías'}` };
 }
-function llmFaltaCorto(m){
-if (m.etapa === 'cargada') return 'Nada: certificó';
-if (m.etapa === 'falta_cargar') return 'Firmar y cargar el certificado';
-if (m.etapa === 'desactualizada') return 'Cargar un certificado nuevo';
-const p = [], s = llmACargo(m) - llmHechas(m), r = m.instituciones - m.rectores_confirmados;
-if (s > 0) p.push(llmPl(s, 'sede', 'sedes'));
-if (r > 0) p.push(llmPl(r, 'rector', 'rectores'));
-if (m.responsable === false) p.push('quién responde');
-return p.length ? p.join(' · ') : 'Generar el certificado';
+function rcdPintar(){
+const l = rcdDatos.alcaldias, g = rcdGrupo();
+menuConteo('llamadas', String(l.length), l.length > 0);
+if (!l.length){
+rcdRaiz.innerHTML = rcdEncabezado() + rcdResultado + '<div class="sg-vacio"><b>Todas las alcaldías terminaron</b>No hay a quién recordarle.</div>';
+return;
 }
-function llmFila(m){
-const e = LLM_ETAPAS[m.etapa] || LLM_ETAPAS.sin_empezar, id = esc(m.municipio), nom = esc(llmNombre(m.municipio));
-const abierta = llmAbiertas.has(m.municipio) || llmAnotando.has(m.municipio), se = m.secretario, msg = llmMensaje(m, se && se.nombre);
-const tel = se && (se.celular || se.telefono), ac = llmACargo(m), he = llmHechas(m), pct = ac ? Math.round(he / ac * 100) : 100;
-const ul = m.llamadas[0], top = llmTop(m);
-const wa = se && se.celular ? `https://wa.me/57${se.celular}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
-const avance = ac ? `<span class="llm-av" role="img" aria-label="${llmNum(he)} de ${llmNum(ac)} sedes respondidas"><i style="width:${pct}%"></i></span><span class="llm-av-t">${llmNum(he)} de ${llmNum(ac)} sedes</span>`
-: '<span class="llm-av-t">No tiene sedes por responder</span>';
-return `<li class="llm-fila e-${e[0]}${abierta ? ' abierta' : ''}" data-m="${id}">
-      <div class="llm-c llm-c-mun"><button type="button" class="llm-abre" data-llm-abrir="${id}" aria-expanded="${abierta}" aria-controls="llm-d-${id}">
-          <span class="llm-mun">${nom}</span>${ic('flecha')}</button><span class="sg-etiqueta a2-et ${e[0]}">${e[1]}</span></div>
-      <div class="llm-c llm-c-av"><span class="llm-rot">Avance</span>${avance}${top ? `<span class="llm-top">+ ${llmPl(top, 'sede', 'sedes')} de Prioridad 1</span>` : ''}${llmSa(m) ? `<span class="llm-top">+ ${llmPl(llmSa(m), 'sede', 'sedes')} sin afectación</span>` : ''}</div>
-      <div class="llm-c llm-c-falta"><span class="llm-rot">Le falta</span>${esc(llmFaltaCorto(m))}</div>
-      <div class="llm-c llm-c-tel"><span class="llm-rot">Llamar a</span>${se ? `<b>${esc(se.nombre)}</b>${tel ? `<a href="tel:${esc(tel.replace(/[^\d+]/g, ''))}">${esc(tel)}</a>` : '<span class="llm-tenue">Sin teléfono</span>'}` : '<span class="llm-tenue">Sin contacto registrado</span>'}</div>
-      <div class="llm-c llm-c-ult"><span class="llm-rot">Última llamada</span>${ul ? `${esc(hace(ul.fecha))}<small>${esc(ul.resultado)}</small>` : '<span class="llm-nunca">Nunca</span>'}</div>
-      <div class="llm-c llm-c-acc">${msg ? `<a class="sg-btn sec" href="${wa}" target="_blank" rel="noopener">WhatsApp<span class="sg-oculto-visual"> a ${esc(se && se.celular ? se.nombre : nom)} (se abre en otra pestaña)</span></a>` : ''}
-        ${llmPuedeAnotar() ? `<button type="button" class="sg-btn prim" data-llm-anotar="${id}" aria-expanded="${llmAnotando.has(m.municipio)}">${ic('telefono')}Anotar<span class="sg-oculto-visual"> llamada a ${nom}</span></button>` : ''}</div>
-      ${abierta ? llmDetalle(m, msg) : ''}</li>`;
+const sinCorreo = l.filter(x => !x.para.length).length;
+rcdRaiz.innerHTML = rcdEncabezado() + `<div class="rcd-barra"><p class="rcd-resumen"><b>${rcdPl(l.length, 'alcaldía no ha terminado', 'alcaldías no han terminado')}</b> de ${rcdDatos.total}.
+        ${rcdDatos.abierto ? 'Los correos solo salen cuando usted pulse «Enviar».' : 'El corte 2 ya cerró: no se envían recordatorios.'}${sinCorreo ? ` ${rcdPl(sinCorreo, 'no tiene', 'no tienen')} correo registrado.` : ''}</p>
+        ${rcdPuede() && g.l.length > 1 ? `<button type="button" class="sg-btn prim" data-rcd-todas>${g.t}</button>` : ''}</div>
+      <div data-rcd-resultado role="status">${rcdResultado}</div>
+      <div class="rcd-dos"><ul class="rcd-lista" aria-label="Alcaldías que no han terminado">${l.map(rcdItem).join('')}</ul>
+        <section class="rcd-correo" id="rcd-correo" tabindex="-1" aria-label="Correo de la alcaldía"></section></div>`;
+rcdCorreo();
 }
-function llmDetalle(m, msg){
-const id = esc(m.municipio), se = m.secretario, faltas = llmFaltas(m, llmDatos.abierto);
-const asunto = `Reconstrucción de sedes educativas de ${llmNombre(m.municipio)}: lo que falta`;
-const correo = se && se.correo && msg ? `<a class="sg-btn sec" href="mailto:${encodeURIComponent(se.correo)}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(msg)}">${ic('documento')}Correo<span class="sg-oculto-visual"> a ${esc(se.nombre)}</span></a>` : '';
-const contacto = se ? `${esc(se.cargo || 'Secretario(a) de Educación')}: <b>${esc(se.nombre)}</b>${se.celular ? ` · celular ${esc(se.celular)}` : ''}${se.telefono ? ` · teléfono ${esc(se.telefono)}` : ''}${se.correo ? ` · ${esc(se.correo)}` : ''}` : 'Sin secretario(a) de educación registrado.';
-return `<div class="llm-det" id="llm-d-${id}">
-      <div class="llm-det-a"><p class="llm-contacto">${contacto}</p><p class="llm-contacto">Alcalde: <b>${esc(m.alcalde ? llmNombre(m.alcalde) : 'sin registrar')}</b></p>
-        <ul class="llm-faltas">${faltas.length ? faltas.map(x => `<li>${esc(x)}</li>`).join('') : '<li class="llm-aldia">Al día.</li>'}</ul>
-        ${msg ? `<div class="llm-acc"><button type="button" class="sg-btn sec" data-llm-copiar="${id}">${ic('documento')}Copiar mensaje</button>${correo}</div>` : ''}</div>
-      <div class="llm-det-b"><h3>Llamadas anotadas${m.total_llamadas > m.llamadas.length ? ` (las ${m.llamadas.length} últimas de ${m.total_llamadas})` : ''}</h3>
-        ${m.llamadas.length ? `<ul class="llm-hist">${m.llamadas.map(x => `<li><b>${esc(llmFechaHora(x.fecha))}</b> · ${esc(x.resultado)} · ${esc(x.por || 'sin nombre')}${x.nota ? `<span>${esc(x.nota)}</span>` : ''}</li>`).join('')}</ul>` : '<p class="llm-tenue">Todavía no hay llamadas anotadas.</p>'}
-        ${llmAnotando.has(m.municipio) ? llmForm(m) : ''}</div></div>`;
+function rcdItem(x){
+const e = RCD_ETAPAS[x.etapa] || RCD_ETAPAS.sin_empezar;
+return `<li><button type="button" class="rcd-item" data-rcd-ver="${esc(x.municipio)}" aria-pressed="${x.municipio === rcdSel}">
+      <span class="rcd-mun">${esc(rcdNombre(x.municipio))}</span><span class="sg-etiqueta a2-et ${e[0]}">${e[1]}</span>
+      <small class="${x.para.length ? '' : 'rcd-mal'}">${!x.para.length ? 'Sin correo registrado' : x.ultimo ? 'Último correo: ' + esc(hace(x.ultimo)) : 'Sin correos enviados'}</small></button></li>`;
 }
-function llmForm(m){
-const id = esc(m.municipio);
-return `<form class="llm-form" data-llm-form="${id}" autocomplete="off">
-      <label class="sg-campo"><span>Resultado</span><select name="resultado" required><option value="">Elija un resultado</option>${llmDatos.resultados.map(x => `<option>${esc(x)}</option>`).join('')}</select></label>
-      <label class="sg-campo"><span>Nota (opcional) <em class="llm-cuenta" data-llm-cuenta>0 de 300</em></span><textarea name="nota" rows="2" maxlength="300"></textarea></label>
-      <div class="llm-acc"><button type="submit" class="sg-btn prim">Guardar llamada</button><button type="button" class="sg-btn sec" data-llm-cancelar="${id}">Cancelar</button></div>
-      <p class="llm-err" role="alert" hidden></p></form>`;
+function rcdCorreo(){
+const l = rcdDatos.alcaldias, i = l.findIndex(x => x.municipio === rcdSel), x = l[i], caja = document.getElementById('rcd-correo');
+if (!x || !caja) return;
+const nom = esc(rcdNombre(x.municipio)), url = f => new URL(f, document.baseURI).href;
+caja.innerHTML = `<div class="rcd-nav"><button type="button" class="sg-btn sec" data-rcd-ver="${i ? esc(l[i - 1].municipio) : ''}" ${i ? '' : 'disabled'}>Anterior</button>
+        <span>${i + 1} de ${l.length}</span><button type="button" class="sg-btn sec" data-rcd-ver="${i < l.length - 1 ? esc(l[i + 1].municipio) : ''}" ${i < l.length - 1 ? '' : 'disabled'}>Siguiente</button></div>
+      <h2>Correo para ${nom}</h2>
+      <dl class="rcd-datos"><div><dt>Para</dt><dd>${x.para.length ? x.para.map(esc).join(', ') : '<b class="rcd-mal">La alcaldía no tiene un correo registrado</b>'}</dd></div>
+        ${x.cc.length ? `<div><dt>Con copia a</dt><dd>${x.cc.map(esc).join(', ')}</dd></div>` : ''}<div><dt>Asunto</dt><dd>${esc(x.asunto)}</dd></div></dl>
+      ${rcdPuede() ? `<div class="rcd-acc">${x.para.length ? `<button type="button" class="sg-btn prim" data-rcd-una>Enviar a ${nom}</button>` : ''}<button type="button" class="sg-btn sec" data-rcd-prueba>Enviarme una prueba</button></div>` : ''}
+      <iframe class="rcd-marco" title="Vista previa del correo para ${nom}" sandbox="allow-same-origin"></iframe>`;
+const f = caja.querySelector('iframe'), alto = () => { const d = f.contentDocument; if (d && d.body) f.style.height = d.body.offsetHeight + 2 + 'px'; };
+f.addEventListener('load', () => { alto(); if (f.contentWindow) f.contentWindow.addEventListener('resize', alto); });
+f.srcdoc = '<!doctype html><html lang="es"><meta charset="utf-8"><style>html{overflow-y:hidden}body{margin:0;padding:12px;background:#F3F6F4}a{pointer-events:none}</style>'
++ x.html.replace('cid:membrete', url('img/correo-membrete.png')).replace('cid:pie', url('img/correo-pie.jpg')) + '</html>';
 }
-function llmEntrada(ev){
-const t = ev.target;
-if (t.name === 'nota'){ const c = t.closest('form').querySelector('[data-llm-cuenta]'); if (c) c.textContent = `${t.value.length} de 300`; }
+function rcdElegir(m, conFoco){
+rcdSel = m;
+rcdRaiz.querySelectorAll('.rcd-item').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.rcdVer === m)));
+rcdCorreo();
+const c = document.getElementById('rcd-correo');
+if (conFoco) c.focus({ preventScroll: true });
+if (c.getBoundingClientRect().top > innerHeight * .6 || conFoco) c.scrollIntoView({ block: 'start' });
 }
-async function llmCopiar(texto){
-try { await navigator.clipboard.writeText(texto); return true; }
-catch (e) {
-const a = document.createElement('textarea'); a.value = texto; a.setAttribute('readonly', ''); a.style.cssText = 'position:fixed;left:-9999px;top:0';
-document.body.appendChild(a); a.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (x) { ok = false; }
-a.remove(); return ok;
-}
-}
-async function llmGuardar(form){
-const m = form.dataset.llmForm, resultado = form.elements.resultado.value, nota = form.elements.nota.value, err = form.querySelector('.llm-err');
-err.hidden = true;
-if (!resultado){ err.textContent = 'Elija el resultado de la llamada.'; err.hidden = false; form.elements.resultado.focus(); return; }
-const btn = form.querySelector('[type=submit]'), soltar = ocupar(btn, 'Guardando…');
-let r;
-try { r = await backend('registrarLlamada', { token: sesion.token, municipio: m, resultado, nota }); }
-catch (e) { r = { ok: false, error: e.message || 'No se pudo contactar el servidor.' }; }
+const rcdPedir = (lista, prueba) => backend('enviarRecordatorios', { token: sesion.token, prueba: !!prueba, envios: lista.map(x => ({ municipio: x.municipio, huella: x.huella })) });
+async function rcdPrueba(btn){
+const x = rcdDatos.alcaldias.find(y => y.municipio === rcdSel), soltar = ocupar(btn, 'Enviando la prueba…');
+let r; try { r = await rcdPedir([x], true); } catch (e) { r = { ok: false, error: e.message }; }
 soltar();
-if (!llmRaiz || !llmRaiz.isConnected) return;
-if (!r || !r.ok){ err.textContent = (r && r.error) || 'No se pudo anotar la llamada.'; err.hidden = false; return; }
-const i = llmDatos.municipios.findIndex(x => x.municipio === m);
-if (i >= 0 && r.entrada) llmDatos.municipios[i] = r.entrada;
-llmAnotando.delete(m);
-avisar('Llamada anotada.', 'ok');
-llmPintar();
-const b = llmRaiz.querySelector(`[data-llm-anotar="${CSS.escape(m)}"]`); if (b) b.focus();
+const a = r && r.ok && r.resultados[0];
+if (a && a.estado === 'enviado') avisar('Prueba enviada a su correo. La alcaldía no recibió nada.', 'ok');
+else avisar((a && a.detalle) || (r && r.error) || 'No se pudo enviar la prueba.', 'error');
+if (a && a.estado === 'cambio') rcdRefrescar();
 }
-function llmClic(ev){
-const t = ev.target, q = s => { const x = t.closest(s); return x; };
-let x;
-if (q('[data-llm-otra]')) pintarLlamadas(llmRaiz.parentElement);
-else if ((x = q('[data-llm-f]'))){ llmFiltro = x.dataset.llmF; llmRaiz.querySelectorAll('[data-llm-f]').forEach(b => b.setAttribute('aria-pressed', String(b === x))); llmLista(); }
-else if ((x = q('[data-llm-abrir]'))){ const m = x.dataset.llmAbrir; if (llmAbiertas.has(m) || llmAnotando.has(m)){ llmAbiertas.delete(m); llmAnotando.delete(m); } else llmAbiertas.add(m); llmRefrescar(m, '[data-llm-abrir]'); }
-else if ((x = q('[data-llm-anotar]'))){ const m = x.dataset.llmAnotar; llmAnotando.has(m) ? llmAnotando.delete(m) : llmAnotando.add(m); llmRefrescar(m, '[data-llm-anotar]', llmAnotando.has(m) ? 'select' : ''); }
-else if ((x = q('.llm-fila')) && !t.closest('a, button, select, textarea, input, label, .llm-det')){ const b = x.querySelector('[data-llm-abrir]'); if (b) b.click(); }
-else if ((x = q('[data-llm-cancelar]'))){ const m = x.dataset.llmCancelar; llmAnotando.delete(m); llmRefrescar(m, '[data-llm-anotar]'); }
-else if ((x = q('[data-llm-copiar]'))){
-const m = llmDatos.municipios.find(y => y.municipio === x.dataset.llmCopiar);
-llmCopiar(llmMensaje(m, m.secretario && m.secretario.nombre)).then(ok => avisar(ok ? 'Mensaje copiado. Péguelo en WhatsApp o en un correo.' : 'No se pudo copiar. Use «Abrir WhatsApp».', ok ? 'ok' : 'error'));
+async function rcdEnviar(lista){
+if (rcdEnviando || !lista.length) return;
+const cuantos = lista.reduce((n, x) => n + x.para.length + x.cc.length, 0), una = lista.length === 1, nom = una ? rcdNombre(lista[0].municipio) : '';
+if (cuantos > rcdDatos.cupo){ avisar(`Hoy solo quedan ${rcdPl(rcdDatos.cupo, 'correo', 'correos')} de cupo y se necesitan ${cuantos}.`, 'error'); return; }
+const repite = lista.filter(rcdHoy).length;
+const si = await confirmar({ titulo: una ? `¿Enviar el correo a ${nom}?` : `¿Enviar el correo a ${lista.length} alcaldías?`, aceptar: una ? 'Enviar' : `Enviar a las ${lista.length}`,
+html: `<p>${una ? 'Le llega a: ' + esc(lista[0].para.concat(lista[0].cc).join(', ')) : 'Cada una recibe su propio correo, con lo que le falta: <b>' + lista.map(x => esc(rcdNombre(x.municipio))).join(', ') + '</b>.'}</p>`
++ (repite ? `<p>${una ? 'Hoy ya se le envió un correo.' : `A ${repite} ya se les envió hoy.`}</p>` : '') + '<p>Un correo enviado no se puede devolver.</p>' });
+if (!si || !rcdRaiz.isConnected) return;
+rcdEnviando = true;
+const raiz = rcdRaiz, marca = raiz.querySelector('[data-rcd-resultado]'), res = [];
+raiz.querySelectorAll('.sg-btn').forEach(b => { b.disabled = true; });
+let corte = '';
+for (let i = 0; i < lista.length && !corte; i += RCD_TANDA){
+marca.innerHTML = `<p class="rcd-aviso">Enviando ${una ? '' : `${i} de ${lista.length}`}… No cierre la página.</p>`;
+try { const r = await rcdPedir(lista.slice(i, i + RCD_TANDA)); if (r && r.ok) res.push(...r.resultados); else corte = (r && r.error) || 'El servidor no respondió.'; }
+catch (e) { corte = 'Se perdió la conexión. Es posible que algunos correos sí hayan salido: revise la hora del «Último correo» antes de repetir.'; }
 }
+rcdEnviando = false;
+const ok = res.filter(x => x.estado === 'enviado').length, mal = res.filter(x => x.estado !== 'enviado');
+rcdResultado = `<div class="rcd-aviso${corte || mal.length ? ' mal' : ''}"><b>${ok ? `Se ${ok === 1 ? 'envió 1 correo' : `enviaron ${ok} correos`}.` : 'No se envió ningún correo.'}</b>`
++ (mal.length ? `<ul>${mal.map(x => `<li><b>${esc(rcdNombre(x.municipio))}:</b> ${esc(x.detalle || 'no se envió')}</li>`).join('')}</ul>` : '') + (corte ? `<p>${esc(corte)}</p>` : '') + '</div>';
+if (raiz === rcdRaiz && raiz.isConnected) await rcdRefrescar();
 }
-function llmRefrescar(muni, selector, foco){
-const f = llmRaiz.querySelector(`.llm-fila[data-m="${CSS.escape(muni)}"]`), m = llmDatos.municipios.find(y => y.municipio === muni);
-if (!f || !m) return;
-f.outerHTML = llmFila(m);
-const nuevo = llmRaiz.querySelector(`.llm-fila[data-m="${CSS.escape(muni)}"]`);
-const c = foco === 'select' ? nuevo.querySelector('select') : nuevo.querySelector(selector);
-if (c) c.focus();
+async function rcdRefrescar(){
+const raiz = rcdRaiz, error = await rcdTraer();
+if (raiz !== rcdRaiz || !raiz.isConnected) return;
+if (error) avisar(error, 'error');
+rcdPintar();
 }
-document.addEventListener('submit', ev => {
-const f = ev.target.closest && ev.target.closest('[data-llm-form]');
-if (!f) return;
-ev.preventDefault(); llmGuardar(f);
-});
+function rcdClic(ev){
+const b = ev.target.closest('button'); if (!b || b.disabled) return;
+const d = b.dataset, x = rcdDatos && rcdDatos.alcaldias.find(y => y.municipio === rcdSel);
+if ('rcdOtra' in d){ if (!rcdEnviando) pintarRecordatorios(rcdRaiz.parentElement); }
+else if (d.rcdVer) rcdElegir(d.rcdVer, !b.classList.contains('rcd-item'));
+else if ('rcdTodas' in d) rcdEnviar(rcdGrupo().l);
+else if ('rcdUna' in d) rcdEnviar([x]);
+else if ('rcdPrueba' in d) rcdPrueba(b);
+}
 ;
 const top140 = (function () {
 const ESTADO = { EN_REVISION: ['ambar', 'En revisión'], ACEPTADA: ['ok', 'Aceptada'], RECHAZADA: ['no', 'Rechazada'] };

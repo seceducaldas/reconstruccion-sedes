@@ -52,7 +52,7 @@
       ],
       pasos: [
         ['Inicio', 'Cuántas alcaldías certificaron y cuáles van atrasadas.'],
-        ['Avance y llamadas', 'En qué va cada alcaldía y a quién llamar hoy.'],
+        ['Avance y recordatorios', 'En qué va cada alcaldía y el correo para recordarle.'],
         ['Tabla del plan', 'Corrija datos del plan y de los rectores; todo queda registrado. Ahí llegan las solicitudes de Prioridad 1.'],
         ['Tablero de Caldas', 'Una torre por municipio y un ladrillo por sede.'],
         ['Cortes', 'Qué cambió entre el primer y el segundo corte.'],

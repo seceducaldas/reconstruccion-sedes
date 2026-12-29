@@ -1,8 +1,8 @@
 /* sw.js — Lo genera tools/publicar.py en cada publicación; no se edita a mano.
    Guarda en el equipo los archivos de la página para que la siguiente visita abra sin volver a bajarlos, aun con internet lento.
    Solo guarda archivos de la página: nunca respuestas del servidor (datos de sedes, sesiones ni certificados) ni videos. */
-const VERSION = 'v75', CAJA = 'reconstruccion-' + VERSION;
-const BASE = ["./index.html", "css/todo.css?v=75", "js/entrada.js?v=75", "js/todo.js?v=75", "letras/public-sans/PublicSans-Bold.woff2", "letras/public-sans/PublicSans-Regular.woff2", "letras/public-sans/PublicSans-SemiBold.woff2", "img/favicon.png"];
+const VERSION = 'v76', CAJA = 'reconstruccion-' + VERSION;
+const BASE = ["./index.html", "css/todo.css?v=76", "js/entrada.js?v=76", "js/todo.js?v=76", "letras/public-sans/PublicSans-Bold.woff2", "letras/public-sans/PublicSans-Regular.woff2", "letras/public-sans/PublicSans-SemiBold.woff2", "img/favicon.png"];
 const PAGINA = './index.html';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CAJA).then(c => c.addAll(BASE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));

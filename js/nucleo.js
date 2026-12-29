@@ -46,7 +46,7 @@
     adopte:   ['adopte', 's-adopte', '<span class="hoy">Adopte una sede</span>'],
     bitacora: ['bitacora', 's-bitacora', '<span class="hoy">Bitácora</span>'],
     // Ideas 9.4, 9.5 y 9.6 (2026-12-09): lista de llamadas, cifras para oficios y resumen de los lunes.
-    llamadas: ['llamadas', 's-llamadas', '<span class="hoy">Lista de llamadas</span>'],
+    llamadas: ['llamadas', 's-llamadas', '<span class="hoy">Recordatorios</span>'],
     cifras:   ['cifras', 's-cifras', '<span class="hoy">Cifras para oficios</span>'],
     resumen:  ['resumen', 's-resumen', '<span class="hoy">Resumen de los lunes</span>'],
     salud:    ['salud', 's-salud', '<span class="hoy">Salud del sistema</span>'],
