@@ -58,9 +58,9 @@
       rcdRaiz.innerHTML = rcdEncabezado() + rcdResultado + '<div class="sg-vacio"><b>Todas las alcaldías terminaron</b>No hay a quién recordarle.</div>';
       return;
     }
-    const sinCorreo = l.filter(x => !x.para.length).length;
+    const sinCorreo = l.filter(x => !x.para.length).length, conClave = l.filter(x => x.usuario && x.para.length).length, sinClave = l.filter(x => x.sin_clave).length;
     rcdRaiz.innerHTML = rcdEncabezado() + `<div class="rcd-barra"><p class="rcd-resumen"><b>${rcdPl(l.length, 'alcaldía no ha terminado', 'alcaldías no han terminado')}</b> de ${rcdDatos.total}.
-        ${rcdDatos.abierto ? 'Los correos solo salen cuando usted pulse «Enviar».' : 'El corte 2 ya cerró: no se envían recordatorios.'}${sinCorreo ? ` ${rcdPl(sinCorreo, 'no tiene', 'no tienen')} correo registrado.` : ''}</p>
+        ${rcdDatos.abierto ? 'Los correos solo salen cuando usted pulse «Enviar».' : 'El corte 2 ya cerró: no se envían recordatorios.'}${sinCorreo ? ` ${rcdPl(sinCorreo, 'no tiene', 'no tienen')} correo registrado.` : ''}${conClave ? ` ${rcdPl(conClave, 'no ha empezado ni ingresado: su correo lleva', 'no han empezado ni ingresado: su correo lleva')} usuario y contraseña temporal.` : ''}${sinClave ? ` De ${sinClave} no encontré la contraseña.` : ''}</p>
         ${rcdPuede() && g.l.length > 1 ? `<button type="button" class="sg-btn prim" data-rcd-todas>${g.t}</button>` : ''}</div>
       <div data-rcd-resultado role="status">${rcdResultado}</div>
       <div class="rcd-dos"><ul class="rcd-lista" aria-label="Alcaldías que no han terminado">${l.map(rcdItem).join('')}</ul>
@@ -84,7 +84,9 @@
         <span>${i + 1} de ${l.length}</span><button type="button" class="sg-btn sec" data-rcd-ver="${i < l.length - 1 ? esc(l[i + 1].municipio) : ''}" ${i < l.length - 1 ? '' : 'disabled'}>Siguiente</button></div>
       <h2>Correo para ${nom}</h2>
       <dl class="rcd-datos"><div><dt>Para</dt><dd>${x.para.length ? x.para.map(esc).join(', ') : '<b class="rcd-mal">La alcaldía no tiene un correo registrado</b>'}</dd></div>
-        ${x.cc.length ? `<div><dt>Con copia a</dt><dd>${x.cc.map(esc).join(', ')}</dd></div>` : ''}<div><dt>Asunto</dt><dd>${esc(x.asunto)}</dd></div></dl>
+        ${x.cc.length ? `<div><dt>Con copia a</dt><dd>${x.cc.map(esc).join(', ')}</dd></div>` : ''}<div><dt>Asunto</dt><dd>${esc(x.asunto)}</dd></div>
+        ${x.usuario ? '<div><dt>Incluye</dt><dd>usuario y contraseña temporal, porque esta alcaldía no ha empezado ni ha ingresado. Es la misma que ya se le entregó; aquí no se muestra.</dd></div>'
+          : x.sin_clave ? '<div><dt>Ojo</dt><dd>esta alcaldía no ha ingresado, pero no encontré su contraseña en la hoja de entrega: el correo va sin ella.</dd></div>' : ''}</dl>
       ${rcdPuede() ? `<div class="rcd-acc">${x.para.length ? `<button type="button" class="sg-btn prim" data-rcd-una>Enviar a ${nom}</button>` : ''}<button type="button" class="sg-btn sec" data-rcd-prueba>Enviarme una prueba</button></div>` : ''}
       <iframe class="rcd-marco" title="Vista previa del correo para ${nom}" sandbox="allow-same-origin"></iframe>`;
     // Se mide el contenido (body), no la ventana del marco: si no, crecería sin parar.
@@ -119,10 +121,10 @@
     if (rcdEnviando || !lista.length) return;
     const cuantos = lista.reduce((n, x) => n + x.para.length + x.cc.length, 0), una = lista.length === 1, nom = una ? rcdNombre(lista[0].municipio) : '';
     if (cuantos > rcdDatos.cupo){ avisar(`Hoy solo quedan ${rcdPl(rcdDatos.cupo, 'correo', 'correos')} de cupo y se necesitan ${cuantos}.`, 'error'); return; }
-    const repite = lista.filter(rcdHoy).length;
+    const repite = lista.filter(rcdHoy).length, claves = lista.filter(x => x.usuario).length;
     const si = await confirmar({ titulo: una ? `¿Enviar el correo a ${nom}?` : `¿Enviar el correo a ${lista.length} alcaldías?`, aceptar: una ? 'Enviar' : `Enviar a las ${lista.length}`,
       html: `<p>${una ? 'Le llega a: ' + esc(lista[0].para.concat(lista[0].cc).join(', ')) : 'Cada una recibe su propio correo, con lo que le falta: <b>' + lista.map(x => esc(rcdNombre(x.municipio))).join(', ') + '</b>.'}</p>`
-        + (repite ? `<p>${una ? 'Hoy ya se le envió un correo.' : `A ${repite} ya se les envió hoy.`}</p>` : '') + '<p>Un correo enviado no se puede devolver.</p>' });
+        + (repite ? `<p>${una ? 'Hoy ya se le envió un correo.' : `A ${repite} ya se les envió hoy.`}</p>` : '') + (claves ? `<p>${una ? 'El correo lleva' : `${rcdPl(claves, 'correo lleva', 'correos llevan')}`} el usuario y la contraseña temporal que ya se ${claves === 1 ? 'le entregó' : 'les entregó'}.</p>` : '') + '<p>Un correo enviado no se puede devolver.</p>' });
     if (!si || !rcdRaiz.isConnected) return;
     rcdEnviando = true;
     const raiz = rcdRaiz, marca = raiz.querySelector('[data-rcd-resultado]'), res = [];
