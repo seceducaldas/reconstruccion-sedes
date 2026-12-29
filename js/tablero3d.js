@@ -104,7 +104,7 @@
       if (f._niv >= 1 && f._niv <= 4){ g.niv14++; g.matAfect += f._mat; if (!f._si) g.porAtender++; }
       if (f.cambio_c1_c2 && f.cambio_c1_c2 !== 'sin_respuesta_c2') g.c2++;
       // Las mismas definiciones del tablero del jefe (2026-12-18)
-      if (/^(INTERVENIDAS|RECONSTRUCCI)/.test(f.plan_accion || '')) g.atendidas++; else if (/^(REALIZAR INSPECCI|PLAN DE ACCI)/.test(f.plan_accion || '')) g.inspeccion++;
+      if (/^(CON INTERVENCI|INTERVENIDAS|RECONSTRUCCI)/.test(f.plan_accion || '')) g.atendidas++; else if (/^(REALIZAR INSPECCI|PLAN DE ACCI)/.test(f.plan_accion || '')) g.inspeccion++;
       if (f.modalidad && !/^Presencial 100/.test(f.modalidad)){ g.fuera++; g.matFuera += f._mat; }
       if (f.presupuesto_gob != null){ g.conPres++; g.pres += Number(f.presupuesto_gob) || 0; }
       g.estados[f._est] = (g.estados[f._est] || 0) + 1;
