@@ -6504,7 +6504,7 @@ caja.innerHTML = `<div class="rcd-nav"><button type="button" class="sg-btn sec" 
 const f = caja.querySelector('iframe'), alto = () => { const d = f.contentDocument; if (d && d.body) f.style.height = d.body.offsetHeight + 2 + 'px'; };
 f.addEventListener('load', () => { alto(); if (f.contentWindow) f.contentWindow.addEventListener('resize', alto); });
 f.srcdoc = '<!doctype html><html lang="es"><meta charset="utf-8"><style>html{overflow-y:hidden}body{margin:0;padding:12px;background:#F3F6F4}a{pointer-events:none}</style>'
-+ x.html.replace('cid:membrete', url('img/correo-membrete.png')).replace('cid:pie', url('img/correo-pie.jpg')) + '</html>';
++ x.html.replace('cid:membrete', url('img/correo-membrete.png')).replace('cid:sismo', url('img/correo-sismo.png')).replace('cid:pie', url('img/correo-pie.jpg')) + '</html>';
 }
 function rcdElegir(m, conFoco){
 rcdSel = m;

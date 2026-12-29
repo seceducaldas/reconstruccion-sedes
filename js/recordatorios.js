@@ -75,7 +75,7 @@
       <small class="${x.para.length ? '' : 'rcd-mal'}">${!x.para.length ? 'Sin correo registrado' : x.ultimo ? 'Último correo: ' + esc(hace(x.ultimo)) : 'Sin correos enviados'}</small></button></li>`;
   }
 
-  // El correo tal como lo arma el servidor; solo se cambian las dos imágenes incrustadas por las de la página.
+  // El correo tal como lo arma el servidor; solo se cambian las imágenes incrustadas por las de la página.
   function rcdCorreo(){
     const l = rcdDatos.alcaldias, i = l.findIndex(x => x.municipio === rcdSel), x = l[i], caja = document.getElementById('rcd-correo');
     if (!x || !caja) return;
@@ -91,7 +91,7 @@
     const f = caja.querySelector('iframe'), alto = () => { const d = f.contentDocument; if (d && d.body) f.style.height = d.body.offsetHeight + 2 + 'px'; };
     f.addEventListener('load', () => { alto(); if (f.contentWindow) f.contentWindow.addEventListener('resize', alto); });
     f.srcdoc = '<!doctype html><html lang="es"><meta charset="utf-8"><style>html{overflow-y:hidden}body{margin:0;padding:12px;background:#F3F6F4}a{pointer-events:none}</style>'
-      + x.html.replace('cid:membrete', url('img/correo-membrete.png')).replace('cid:pie', url('img/correo-pie.jpg')) + '</html>';
+      + x.html.replace('cid:membrete', url('img/correo-membrete.png')).replace('cid:sismo', url('img/correo-sismo.png')).replace('cid:pie', url('img/correo-pie.jpg')) + '</html>';
   }
 
   function rcdElegir(m, conFoco){
