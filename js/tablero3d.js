@@ -104,7 +104,7 @@
       if (f._niv >= 1 && f._niv <= 4){ g.niv14++; g.matAfect += f._mat; if (!f._si) g.porAtender++; }
       if (f.cambio_c1_c2 && f.cambio_c1_c2 !== 'sin_respuesta_c2') g.c2++;
       // Las mismas definiciones del tablero del jefe (2026-12-18)
-      if (/^(INTERVENIDAS|RECONSTRUCCI)/.test(f.plan_accion || '')) g.atendidas++; else if (/^REALIZAR INSPECCI/.test(f.plan_accion || '')) g.inspeccion++;
+      if (/^(INTERVENIDAS|RECONSTRUCCI)/.test(f.plan_accion || '')) g.atendidas++; else if (/^(REALIZAR INSPECCI|PLAN DE ACCI)/.test(f.plan_accion || '')) g.inspeccion++;
       if (f.modalidad && !/^Presencial 100/.test(f.modalidad)){ g.fuera++; g.matFuera += f._mat; }
       if (f.presupuesto_gob != null){ g.conPres++; g.pres += Number(f.presupuesto_gob) || 0; }
       g.estados[f._est] = (g.estados[f._est] || 0) + 1;
@@ -405,7 +405,7 @@
     const el = tab3dQ('plan'); if (!el) return;
     const g = tab3dGTot, listo = g.n && tab3dAggsActivos(false).every(a => a.atendidas != null); el.hidden = !listo; if (!listo) return;
     const deben = g.atendidas + g.inspeccion;
-    const K = [['Atendidas', tab3dEnt(g.atendidas), 'intervenidas o en reconstrucción'], ['Por atender', tab3dEnt(g.inspeccion), 'esperan inspección, estudios y diseños'],
+    const K = [['Atendidas', tab3dEnt(g.atendidas), 'intervenidas o en reconstrucción'], ['Por atender', tab3dEnt(g.inspeccion), 'en el plan de acción'],
       ['Cobertura', deben ? tab3dPct(g.atendidas, deben) + ' %' : '—', `de las ${tab3dEnt(deben)} que necesitan atención`],
       ['En riesgo grave', tab3dEnt(g.niv12), 'sedes de nivel 1 y 2'], ['Fuera de su aula', tab3dEnt(g.fuera), `sedes · ${tab3dEnt(g.matFuera)} estudiantes`]];
     if (g.conPres) K.push(['Presupuesto Gobernación', tab3dMillones(g.pres), 'costo directo de las cuadrillas']);

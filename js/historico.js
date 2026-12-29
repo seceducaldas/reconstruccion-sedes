@@ -4,7 +4,7 @@
    Entrada: pintarHistorico(contenedor, { alIrASede(dane, columna), persona }). */
 
   const HC_TIPOS = { SED: 'Secretaría', ALCALDIA: 'Alcaldías', AUTO: 'Automáticos', CARGA: 'Cargas de datos' };
-  const HC_ORIGEN = { AUTORIZACION: 'desde Autorizar', SOLICITUD_TOP140: 'por una solicitud del Top 140', CORTE2: 'en el corte 2', CORTE2_RECTOR: 'en el corte 2' };
+  const HC_ORIGEN = { AUTORIZACION: 'desde Autorizar', SOLICITUD_TOP140: 'por una solicitud de Prioridad 1', CORTE2: 'en el corte 2', CORTE2_RECTOR: 'en el corte 2' };
   const HC_ROL = { ADMINISTRADOR: 'Administrador', VERIFICADOR: 'Verificador', CONSULTA: 'Consulta', RESPONSABLE_SEDE: 'Alcaldía', SISTEMA: 'Sistema' };
   const HC_PERIODOS = [['hoy', 'Hoy'], ['7', '7 días'], ['30', '30 días'], ['todo', 'Todo'], ['rango', 'Fechas']];
 

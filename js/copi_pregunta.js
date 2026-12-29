@@ -16,8 +16,9 @@
 
   // Las del Top 140 no las responde la alcaldía (2026-12-18). Los totales del servidor las traen en `clas`.
   // Sin afectación: no la responde la alcaldía (Corte2.gs::_c2SinAfect, 2026-12-28).
-  const cpqSinAf = f => f.clasificacion !== CPQ_TOP && /^Nivel\s*5/i.test(f.nivel || '');
-  const CPQ_TOP = 'ESTUDIOS Y DISEÑOS - PRIORIDAD 1: TOP 140', cpqTop = g => (g.top != null ? g.top : Number((g.clas || {})[CPQ_TOP]) || 0);
+  const cpqEsTop = v => /^PRIORIDAD 1\b|TOP 140$/.test(v || ''); // el nombre de hoy y el de antes del 2026-12-28
+  const cpqSinAf = f => !cpqEsTop(f.clasificacion) && /^Nivel\s*5/i.test(f.nivel || '');
+  const cpqTop = g => (g.top != null ? g.top : Object.keys(g.clas || {}).reduce((s, k) => s + (cpqEsTop(k) ? Number(g.clas[k]) || 0 : 0), 0));
 
   // Mismas cuentas que _planTableroAgregado (Plan.gs), sobre las filas de un municipio.
   function cpqAgregar(municipio, filas){
@@ -28,7 +29,7 @@
       const m = /(\d)/.exec(String(f.nivel || '')), niv = m ? Number(m[1]) : 0, val = Number(f.valor) > 0 ? Number(f.valor) : 0, mat = Number(f.matricula) || 0;
       g.n++; g.mat += mat;
       if (f.autorizado === 'SI') g.aut++;
-      if (f.clasificacion === CPQ_TOP) g.top++;
+      if (cpqEsTop(f.clasificacion)) g.top++;
       if (cpqSinAf(f)){ g.sa++; if (f.cambio_c1_c2 && f.cambio_c1_c2 !== 'sin_respuesta_c2') g.sa_c2++; }
       if (niv >= 1 && niv <= 5) g.niveles[niv]++;
       if (si) g.si++; else if (no) g.no++; else g.snr++;

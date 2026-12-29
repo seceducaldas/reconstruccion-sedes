@@ -61,7 +61,7 @@
   // Las del Top 140 (2026-12-18) y las sin afectación (2026-12-28) no las responde la alcaldía: no cuentan como trabajo suyo ni como respondidas.
   const av2Top = m => Number(m.top140) || 0, av2Sa = m => Number(m.sin_afect) || 0, av2ACargo = m => Math.max(0, m.sedes - av2Top(m) - av2Sa(m)), av2Hechas = m => Math.max(0, Math.min(av2ACargo(m), m.respondidas - av2Top(m) - av2Sa(m)));
   const av2Total = (ms, f) => ms.reduce((a, m) => a + (Number(f(m)) || 0), 0);
-  const av2TopNota = ms => { const t = av2Total(ms, av2Top), x = av2Total(ms, av2Sa), l = [t ? `${t === 1 ? 'la' : 'las ' + av2Num(t)} del Top 140` : '', x ? `${x === 1 ? 'la' : 'las ' + av2Num(x)} sin afectación` : ''].filter(Boolean); return l.length ? `sin contar ${l.join(' ni ')}` : 'oficiales activas, sin Manizales'; };
+  const av2TopNota = ms => { const t = av2Total(ms, av2Top), x = av2Total(ms, av2Sa), l = [t ? `${t === 1 ? 'la' : 'las ' + av2Num(t)} de Prioridad 1` : '', x ? `${x === 1 ? 'la' : 'las ' + av2Num(x)} sin afectación` : ''].filter(Boolean); return l.length ? `sin contar ${l.join(' ni ')}` : 'oficiales activas, sin Manizales'; };
 
   function av2Pintar(){
     const ms = av2Datos.municipios, suma = k => ms.reduce((a, m) => a + (Number(m[k]) || 0), 0);
@@ -93,7 +93,7 @@
       const N = av2ACargo(m), r = av2Hechas(m), top = av2Top(m), pct = N ? Math.round(100 * r / N) : 0;
       return `<tr class="click" data-m="${esc(m.municipio)}"><td><button type="button" class="a2-nom" aria-label="Abrir ${esc(av2Nombre(m.municipio))}">${esc(av2Nombre(m.municipio))}</button><small>${esc(m.alcalde ? av2Nombre(m.alcalde) : 'Sin alcalde registrado')}</small></td>
         <td>${av2Etiqueta(m)}</td>
-        <td><span class="a2-av"><span class="a2-b" aria-hidden="true"><i class="${av2Paso(m).p}" style="width:${pct}%"></i></span>${r} de ${N}<em> sedes</em></span>${top || av2Sa(m) ? `<small class="a2-top">Aparte: ${[top ? `${top} del Top 140` : '', av2Sa(m) ? `${av2Sa(m)} sin afectación` : ''].filter(Boolean).join(' y ')}</small>` : ''}</td>
+        <td><span class="a2-av"><span class="a2-b" aria-hidden="true"><i class="${av2Paso(m).p}" style="width:${pct}%"></i></span>${r} de ${N}<em> sedes</em></span>${top || av2Sa(m) ? `<small class="a2-top">Aparte: ${[top ? `${top} de Prioridad 1` : '', av2Sa(m) ? `${av2Sa(m)} sin afectación` : ''].filter(Boolean).join(' y ')}</small>` : ''}</td>
         <td class="a2-rec">${m.rectores_confirmados} de ${m.instituciones}<em> rectores</em></td><td class="a2-val">${m.valor_invertido != null ? '$ ' + av2Num(m.valor_invertido) : '<span class="sg-tenue">—</span>'}</td><td class="a2-val">${m.valor_estimado ? '$ ' + av2Num(m.valor_estimado) : '<span class="sg-tenue">—</span>'}</td><td class="a2-ult">${m.ultima_respuesta ? esc(hace(m.ultima_respuesta)) : '<span class="sg-tenue">—</span>'}</td>
         <td class="a2-cert">${m.certificado ? `<button type="button" class="sg-btn sec mini" data-desc="${esc(m.municipio)}" aria-label="Descargar el PDF firmado de ${esc(av2Nombre(m.municipio))}, cargado el ${esc(av2Fecha(m.certificado.fecha))}">${ic('descargar')}PDF</button>` : '<span class="sg-tenue">—</span>'}</td></tr>`;
     }).join('') || '<tr class="a2-nada"><td colspan="8">Ningún municipio coincide con la búsqueda.</td></tr>';

@@ -1131,7 +1131,7 @@ frases: [
 [65.00, 72.28, 2, 'Si ya había guardado una sede con «No», verá la etiqueta «Pregunta nueva». Ábrala y responda esas dos preguntas.'],
 [72.73, 76.86, 2, 'Si hay una obra, cuente quién aporta y, si lo sabe, cuánto.'],
 [77.31, 83.60, 2, 'Arriba verá el tipo de afectación. Si cambió, actualícelo al final de la sede, después de elegir una opción.'],
-[84.05, 90.54, 2, 'Las sedes marcadas «Top 140» las atiende la Gobernación: puede verlas, pero no responderlas.'],
+[84.05, 90.54, 2, 'Las sedes marcadas «Prioridad 1» (antes «Top 140») las atiende la Gobernación: puede verlas, pero no responderlas.'],
 [90.99, 95.76, 3, 'Paso tres: revise los datos de cada rector y corrija los que hayan cambiado.'],
 [96.21, 103.21, 4, 'Paso cuatro es opcional: si los conoce, escriba cuánto invirtió la alcaldía y cuánto cuesta reconstruir las sedes.'],
 [103.66, 110.46, 5, 'Y paso cinco: descargue el certificado, el alcalde lo firma y usted lo carga aquí en PDF. ¡Con eso termina!'],
@@ -1152,7 +1152,7 @@ frases: [
 [5.78, 11.01, 1, 'En Inicio está lo del día: cuántas alcaldías ya certificaron y cuáles van atrasadas.'],
 [11.46, 17.59, 2, 'En Avance por municipio ve en qué va cada alcaldía, y la Lista de llamadas le dice a quién llamar hoy.'],
 [18.04, 23.94, 3, 'En la Tabla del plan puede corregir los datos del plan y de los rectores. Cada cambio queda registrado.'],
-[24.39, 33.53, 3, 'Si una alcaldía pide sacar una sede del Top 140, verá un aviso en la Tabla del plan: revise la carta del rector y acepte o rechace el cambio.'],
+[24.39, 33.53, 3, 'Si una alcaldía pide sacar una sede de Prioridad 1 (antes Top 140), verá un aviso en la Tabla del plan: revise la carta del rector y acepte o rechace el cambio.'],
 [33.98, 41.85, 4, 'El Tablero de Caldas muestra todo el departamento: una torre por municipio y un ladrillo por sede. Con un clic baja hasta la sede.'],
 [42.60, 46.47, 5, 'En Cortes compara el primer corte con el segundo y ve qué cambió.'],
 [46.92, 50.42, 6, 'Si tiene dudas, haga clic en mí. ¡Manos a la obra!'],
@@ -1160,7 +1160,7 @@ frases: [
 pasos: [
 ['Inicio', 'Cuántas alcaldías certificaron y cuáles van atrasadas.'],
 ['Avance y llamadas', 'En qué va cada alcaldía y a quién llamar hoy.'],
-['Tabla del plan', 'Corrija datos del plan y de los rectores; todo queda registrado. Ahí llegan las solicitudes del Top 140.'],
+['Tabla del plan', 'Corrija datos del plan y de los rectores; todo queda registrado. Ahí llegan las solicitudes de Prioridad 1.'],
 ['Tablero de Caldas', 'Una torre por municipio y un ladrillo por sede.'],
 ['Cortes', 'Qué cambió entre el primer y el segundo corte.'],
 ] },
@@ -1476,7 +1476,7 @@ return `<div class="ct-res">
 }
 function ctCorteHtml(C){
 const c1 = C.k === 'c1', t = C.t, suyo = !ctInterno(), nMun = C.munis.length, cert = C.munis.filter(m => m.p === 'car').length;
-const abierto = !c1 && ctAbiertoC2(), hay = t.si + t.no, propias = c1 ? [] : ctD.tab.filas.filter(f => !/TOP 140/.test(f.clasificacion || '') && !cpqSinAf(f));
+const abierto = !c1 && ctAbiertoC2(), hay = t.si + t.no, propias = c1 ? [] : ctD.tab.filas.filter(f => !cpqEsTop(f.clasificacion) && !cpqSinAf(f));
 const cifras = (c1 ? ctCifra(t.sedes, suyo && ctAmbito === 'muni' ? 'sedes de su municipio' : `sedes de ${ctNum(nMun)} municipios`) : ctCifra(propias.filter(ctResp2).length, 'sedes respondidas', propias.length < t.sedes ? 'sin contar Prioridad 1: Valoración ni sin afectación' : abierto ? 'hasta hoy' : '', propias.length)) +
 ctCifra(t.si, 'con intervención', c1 ? 'terminada o en proceso' : 'terminada, en proceso o planificada') + ctCifra(t.no, 'sin intervención') + (suyo ? '' : ctCifra(cert, 'alcaldías certificaron', 'con el PDF firmado cargado', nMun));
 const aviso = abierto ? `<div class="ct-aviso"><p><b>Este corte está abierto.</b> Las cifras cambian cada vez que una alcaldía guarda una respuesta.</p>
@@ -3319,7 +3319,7 @@ return `<span class="vd-k-n">${dias >= 1 ? `${dias} ${dias === 1 ? 'día' : 'dí
 }
 const av2Top = m => Number(m.top140) || 0, av2Sa = m => Number(m.sin_afect) || 0, av2ACargo = m => Math.max(0, m.sedes - av2Top(m) - av2Sa(m)), av2Hechas = m => Math.max(0, Math.min(av2ACargo(m), m.respondidas - av2Top(m) - av2Sa(m)));
 const av2Total = (ms, f) => ms.reduce((a, m) => a + (Number(f(m)) || 0), 0);
-const av2TopNota = ms => { const t = av2Total(ms, av2Top), x = av2Total(ms, av2Sa), l = [t ? `${t === 1 ? 'la' : 'las ' + av2Num(t)} del Top 140` : '', x ? `${x === 1 ? 'la' : 'las ' + av2Num(x)} sin afectación` : ''].filter(Boolean); return l.length ? `sin contar ${l.join(' ni ')}` : 'oficiales activas, sin Manizales'; };
+const av2TopNota = ms => { const t = av2Total(ms, av2Top), x = av2Total(ms, av2Sa), l = [t ? `${t === 1 ? 'la' : 'las ' + av2Num(t)} de Prioridad 1` : '', x ? `${x === 1 ? 'la' : 'las ' + av2Num(x)} sin afectación` : ''].filter(Boolean); return l.length ? `sin contar ${l.join(' ni ')}` : 'oficiales activas, sin Manizales'; };
 function av2Pintar(){
 const ms = av2Datos.municipios, suma = k => ms.reduce((a, m) => a + (Number(m[k]) || 0), 0);
 const cuenta = p => ms.filter(m => av2Paso(m).p === p).length, car = cuenta('car');
@@ -3348,7 +3348,7 @@ document.getElementById('a2-filas').innerHTML = ver.map(m => {
 const N = av2ACargo(m), r = av2Hechas(m), top = av2Top(m), pct = N ? Math.round(100 * r / N) : 0;
 return `<tr class="click" data-m="${esc(m.municipio)}"><td><button type="button" class="a2-nom" aria-label="Abrir ${esc(av2Nombre(m.municipio))}">${esc(av2Nombre(m.municipio))}</button><small>${esc(m.alcalde ? av2Nombre(m.alcalde) : 'Sin alcalde registrado')}</small></td>
         <td>${av2Etiqueta(m)}</td>
-        <td><span class="a2-av"><span class="a2-b" aria-hidden="true"><i class="${av2Paso(m).p}" style="width:${pct}%"></i></span>${r} de ${N}<em> sedes</em></span>${top || av2Sa(m) ? `<small class="a2-top">Aparte: ${[top ? `${top} del Top 140` : '', av2Sa(m) ? `${av2Sa(m)} sin afectación` : ''].filter(Boolean).join(' y ')}</small>` : ''}</td>
+        <td><span class="a2-av"><span class="a2-b" aria-hidden="true"><i class="${av2Paso(m).p}" style="width:${pct}%"></i></span>${r} de ${N}<em> sedes</em></span>${top || av2Sa(m) ? `<small class="a2-top">Aparte: ${[top ? `${top} de Prioridad 1` : '', av2Sa(m) ? `${av2Sa(m)} sin afectación` : ''].filter(Boolean).join(' y ')}</small>` : ''}</td>
         <td class="a2-rec">${m.rectores_confirmados} de ${m.instituciones}<em> rectores</em></td><td class="a2-val">${m.valor_invertido != null ? '$ ' + av2Num(m.valor_invertido) : '<span class="sg-tenue">—</span>'}</td><td class="a2-val">${m.valor_estimado ? '$ ' + av2Num(m.valor_estimado) : '<span class="sg-tenue">—</span>'}</td><td class="a2-ult">${m.ultima_respuesta ? esc(hace(m.ultima_respuesta)) : '<span class="sg-tenue">—</span>'}</td>
         <td class="a2-cert">${m.certificado ? `<button type="button" class="sg-btn sec mini" data-desc="${esc(m.municipio)}" aria-label="Descargar el PDF firmado de ${esc(av2Nombre(m.municipio))}, cargado el ${esc(av2Fecha(m.certificado.fecha))}">${ic('descargar')}PDF</button>` : '<span class="sg-tenue">—</span>'}</td></tr>`;
 }).join('') || '<tr class="a2-nada"><td colspan="8">Ningún municipio coincide con la búsqueda.</td></tr>';
@@ -3712,7 +3712,7 @@ if (S.soloRec) partes.push({ clave: null, tipo: 'rec', t: `Cambiaron en ${DIAS_R
 if (S.senal) partes.push({ clave: null, tipo: 'senal', t: SENALES[S.senal] });
 S.tcols.forEach(c => {
 const f = S.filtros[c.clave]; if (!f) return;
-if (f.vals) { const a = [...f.vals]; partes.push({ clave: c.clave, tipo: 'vals', t: c.clave === 'clasificacion_atencion' && t140Puesto() ? 'Top 140' : `${c.titulo}: ${a.length <= 2 ? a.map(k => etiquetaValor(c, k)).join(' o ') : a.length + ' valores'}` }); }
+if (f.vals) { const a = [...f.vals]; partes.push({ clave: c.clave, tipo: 'vals', t: c.clave === 'clasificacion_atencion' && t140Puesto() ? 'Prioridad 1' : `${c.titulo}: ${a.length <= 2 ? a.map(k => etiquetaValor(c, k)).join(' o ') : a.length + ' valores'}` }); }
 if (f.texto) partes.push({ clave: c.clave, tipo: 'texto', t: `${c.titulo} contiene «${f.texto}»` });
 });
 if (S.busca.trim()) partes.push({ clave: null, tipo: 'busca', t: `Búsqueda «${S.busca.trim()}»` });
@@ -4240,11 +4240,14 @@ const anchoIni = c => {
 const p = String(c.titulo || '').split(/\s+/), largo = p.map((_, i) => Math.max(p.slice(0, i).join(' ').length, p.slice(i).join(' ').length));
 return clamp(Math.max(Number(c.ancho) || 120, 64 + 8 * Math.min(...largo)), 60, 600);
 };
-const PLAN_T140 = 'ESTUDIOS Y DISEÑOS - PRIORIDAD 1: TOP 140';
-const t140Puesto = () => { const f = S.filtros.clasificacion_atencion; return !!(f && f.vals && f.vals.size === 1 && f.vals.has(PLAN_T140)); };
+const planEsT140 = v => /^PRIORIDAD 1\b|TOP 140$/.test(v || '');
+const PLAN_NOMBRES = { 'ESTUDIOS Y DISEÑOS - PRIORIDAD 1: TOP 140': 'PRIORIDAD 1 - VALORACIÓN', 'ESTUDIOS Y DISEÑOS - PRIORIDAD 2: RESERVA': 'PRIORIDAD 2 - VALORACIÓN',
+'ESTUDIOS ESPECIALIZADOS - EVALUACIÓN TÉCNICA': 'PRIORIDAD 3 - ESTUDIOS ESPECIALIZADOS', 'REALIZAR INSPECCIÓN, ESTUDIOS Y DISEÑOS': 'PLAN DE ACCIÓN RECONSTRUCCIÓN' };
+const planValorHoy = (col, v) => (PLAN_NOMBRES[v] && (col.lista || []).includes(PLAN_NOMBRES[v]) ? PLAN_NOMBRES[v] : v);
+const t140Puesto = () => { const f = S.filtros.clasificacion_atencion; return !!(f && f.vals && f.vals.size === 1 && planEsT140([...f.vals][0])); };
 function alternarT140() {
 const k = 'clasificacion_atencion', puesto = t140Puesto(), f = S.filtros[k] || (S.filtros[k] = { vals: null, texto: '' });
-f.vals = puesto ? null : new Set([PLAN_T140]); limpiarFiltro(k); recalcular();
+f.vals = puesto ? null : new Set([(S.rows.find(r => planEsT140(r[k])) || {})[k] || 'PRIORIDAD 1 - VALORACIÓN']); limpiarFiltro(k); recalcular();
 }
 const SENALES = { ojo: 'Por revisar', falta: 'Con datos faltantes' };
 const colT = k => S.tcols.find(c => c.clave === k);
@@ -4292,7 +4295,7 @@ return '';
 }
 function contenidoCelda(col, val, se, row) {
 const t = texto(col, val);
-if (!t && col.clave === 'rec_tiene_intervencion' && row && row.clasificacion_atencion !== PLAN_T140) return '<span class="plan-sinresp">Sin respuesta</span>';
+if (!t && col.clave === 'rec_tiene_intervencion' && row && !planEsT140(row.clasificacion_atencion)) return '<span class="plan-sinresp">Sin respuesta</span>';
 if (!t) return se && se.t === 'falta' ? '<span class="plan-falta">Falta</span>' : '';
 const to = tono(col.clave, val); if (se && se.t === 'falta') return `<span class="plan-falta">Falta</span> ${h(t)}`;
 return (se && se.t === 'ojo' ? '<span class="plan-ojo-m" aria-hidden="true">!</span><span class="plan-sr">Por revisar: </span>' : '') + (to ? `<span class="plan-et plan-et-${to}">${h(t)}</span>` : h(t));
@@ -4303,7 +4306,7 @@ const foco = d.contains(document.activeElement) ? document.activeElement.dataset
 S.rows.forEach(r => { const a = Object.values(senales(r)); Object.keys(n).forEach(t => { if (a.some(s => s.t === t)) n[t]++; }); });
 const b = (k, t, p, extra) => `<button type="button" class="plan-btn plan-btn-mini${extra || ''}" data-k="${k}"${p == null ? ' aria-haspopup="dialog"' : ` aria-pressed="${p}"`}>${t}</button>`;
 d.innerHTML = `<div class="plan-vs" role="group" aria-label="Columnas que se muestran">${VISTAS.filter(v => v.id === 'gob' ? colT('x_estado_final') : !v.cols || colsVista(v).length).map(v => b('v:' + v.id, v.t, S.vista === v.id)).join('')}</div>
-      <div class="plan-vs" role="group" aria-label="Señales y filtros">${colT('clasificacion_atencion') ? b('t', `Top 140 (${S.rows.filter(r => r.clasificacion_atencion === PLAN_T140).length})`, t140Puesto(), ' plan-t140-b') : ''}${Object.keys(S.recientes).length || S.soloRec ? b('r', `Cambiaron en ${DIAS_RECIENTES} días (${S.rows.filter(r => S.recientes[r.dane_sede]).length})`, S.soloRec, ' plan-rec-b') : ''}${Object.keys(n).filter(t => n[t] || S.senal === t).map(t => b('s:' + t, `${SENALES[t]} (${n[t]})`, S.senal === t, ' plan-sn-' + t)).join('')}${b('g', 'Filtros guardados', null)}</div>`;
+      <div class="plan-vs" role="group" aria-label="Señales y filtros">${colT('clasificacion_atencion') ? b('t', `Prioridad 1 (${S.rows.filter(r => planEsT140(r.clasificacion_atencion)).length})`, t140Puesto(), ' plan-t140-b') : ''}${Object.keys(S.recientes).length || S.soloRec ? b('r', `Cambiaron en ${DIAS_RECIENTES} días (${S.rows.filter(r => S.recientes[r.dane_sede]).length})`, S.soloRec, ' plan-rec-b') : ''}${Object.keys(n).filter(t => n[t] || S.senal === t).map(t => b('s:' + t, `${SENALES[t]} (${n[t]})`, S.senal === t, ' plan-sn-' + t)).join('')}${b('g', 'Filtros guardados', null)}</div>`;
 d.scrollLeft = x;
 d.querySelectorAll('[data-k]').forEach(e => { e.onclick = () => { const [q, id] = e.dataset.k.split(':');
 if (q === 'v') cambiarVista(id); else if (q === 't') alternarT140(); else if (q === 'r') { S.soloRec = !S.soloRec; recalcular(); } else if (q === 's') { S.senal = S.senal === id ? '' : id; recalcular(); } else abrirGuardados(e); }; });
@@ -4336,7 +4339,7 @@ el.onkeydown = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropag
 el.querySelectorAll('[data-b]').forEach(b => { b.onclick = () => { l.splice(+b.dataset.b, 1); escribirLS(claveGuardados(), JSON.stringify(l)); abrirGuardados(ancla); }; });
 el.querySelectorAll('[data-u]').forEach(b => { b.onclick = () => {
 const x = l[+b.dataset.u]; S.filtros = {};
-Object.keys(x.f || {}).forEach(k => { if (colT(k)) S.filtros[k] = { vals: x.f[k].vals ? new Set(x.f[k].vals) : null, texto: x.f[k].texto }; });
+Object.keys(x.f || {}).forEach(k => { if (colT(k)) S.filtros[k] = { vals: x.f[k].vals ? new Set(x.f[k].vals.map(v => planValorHoy(colT(k), v))) : null, texto: x.f[k].texto }; });
 S.busca = x.b || ''; S.dom.busca.value = S.busca; S.orden = x.o && colT(x.o.clave) ? x.o : null; S.senal = SENALES[x.s] ? x.s : '';
 cerrarMenu(); cambiarVista(x.v || 'todas');
 }; });
@@ -4851,7 +4854,7 @@ if (f._est === 'Terminada') g.term++;
 if (f._niv >= 1 && f._niv <= 2) g.niv12++;
 if (f._niv >= 1 && f._niv <= 4){ g.niv14++; g.matAfect += f._mat; if (!f._si) g.porAtender++; }
 if (f.cambio_c1_c2 && f.cambio_c1_c2 !== 'sin_respuesta_c2') g.c2++;
-if (/^(INTERVENIDAS|RECONSTRUCCI)/.test(f.plan_accion || '')) g.atendidas++; else if (/^REALIZAR INSPECCI/.test(f.plan_accion || '')) g.inspeccion++;
+if (/^(INTERVENIDAS|RECONSTRUCCI)/.test(f.plan_accion || '')) g.atendidas++; else if (/^(REALIZAR INSPECCI|PLAN DE ACCI)/.test(f.plan_accion || '')) g.inspeccion++;
 if (f.modalidad && !/^Presencial 100/.test(f.modalidad)){ g.fuera++; g.matFuera += f._mat; }
 if (f.presupuesto_gob != null){ g.conPres++; g.pres += Number(f.presupuesto_gob) || 0; }
 g.estados[f._est] = (g.estados[f._est] || 0) + 1;
@@ -5135,7 +5138,7 @@ function tab3dPintarPlan(){
 const el = tab3dQ('plan'); if (!el) return;
 const g = tab3dGTot, listo = g.n && tab3dAggsActivos(false).every(a => a.atendidas != null); el.hidden = !listo; if (!listo) return;
 const deben = g.atendidas + g.inspeccion;
-const K = [['Atendidas', tab3dEnt(g.atendidas), 'intervenidas o en reconstrucción'], ['Por atender', tab3dEnt(g.inspeccion), 'esperan inspección, estudios y diseños'],
+const K = [['Atendidas', tab3dEnt(g.atendidas), 'intervenidas o en reconstrucción'], ['Por atender', tab3dEnt(g.inspeccion), 'en el plan de acción'],
 ['Cobertura', deben ? tab3dPct(g.atendidas, deben) + ' %' : '—', `de las ${tab3dEnt(deben)} que necesitan atención`],
 ['En riesgo grave', tab3dEnt(g.niv12), 'sedes de nivel 1 y 2'], ['Fuera de su aula', tab3dEnt(g.fuera), `sedes · ${tab3dEnt(g.matFuera)} estudiantes`]];
 if (g.conPres) K.push(['Presupuesto Gobernación', tab3dMillones(g.pres), 'costo directo de las cuadrillas']);
@@ -6123,7 +6126,7 @@ setTimeout(revisarHash, 0);
 })();
 ;
 const HC_TIPOS = { SED: 'Secretaría', ALCALDIA: 'Alcaldías', AUTO: 'Automáticos', CARGA: 'Cargas de datos' };
-const HC_ORIGEN = { AUTORIZACION: 'desde Autorizar', SOLICITUD_TOP140: 'por una solicitud del Top 140', CORTE2: 'en el corte 2', CORTE2_RECTOR: 'en el corte 2' };
+const HC_ORIGEN = { AUTORIZACION: 'desde Autorizar', SOLICITUD_TOP140: 'por una solicitud de Prioridad 1', CORTE2: 'en el corte 2', CORTE2_RECTOR: 'en el corte 2' };
 const HC_ROL = { ADMINISTRADOR: 'Administrador', VERIFICADOR: 'Verificador', CONSULTA: 'Consulta', RESPONSABLE_SEDE: 'Alcaldía', SISTEMA: 'Sistema' };
 const HC_PERIODOS = [['hoy', 'Hoy'], ['7', '7 días'], ['30', '30 días'], ['todo', 'Todo'], ['rango', 'Fechas']];
 const hcN = n => new Intl.NumberFormat('es-CO').format(Number(n) || 0);
@@ -6549,7 +6552,7 @@ const avance = ac ? `<span class="llm-av" role="img" aria-label="${llmNum(he)} d
 return `<li class="llm-fila e-${e[0]}${abierta ? ' abierta' : ''}" data-m="${id}">
       <div class="llm-c llm-c-mun"><button type="button" class="llm-abre" data-llm-abrir="${id}" aria-expanded="${abierta}" aria-controls="llm-d-${id}">
           <span class="llm-mun">${nom}</span>${ic('flecha')}</button><span class="sg-etiqueta a2-et ${e[0]}">${e[1]}</span></div>
-      <div class="llm-c llm-c-av"><span class="llm-rot">Avance</span>${avance}${top ? `<span class="llm-top">+ ${llmPl(top, 'sede', 'sedes')} del Top 140</span>` : ''}${llmSa(m) ? `<span class="llm-top">+ ${llmPl(llmSa(m), 'sede', 'sedes')} sin afectación</span>` : ''}</div>
+      <div class="llm-c llm-c-av"><span class="llm-rot">Avance</span>${avance}${top ? `<span class="llm-top">+ ${llmPl(top, 'sede', 'sedes')} de Prioridad 1</span>` : ''}${llmSa(m) ? `<span class="llm-top">+ ${llmPl(llmSa(m), 'sede', 'sedes')} sin afectación</span>` : ''}</div>
       <div class="llm-c llm-c-falta"><span class="llm-rot">Le falta</span>${esc(llmFaltaCorto(m))}</div>
       <div class="llm-c llm-c-tel"><span class="llm-rot">Llamar a</span>${se ? `<b>${esc(se.nombre)}</b>${tel ? `<a href="tel:${esc(tel.replace(/[^\d+]/g, ''))}">${esc(tel)}</a>` : '<span class="llm-tenue">Sin teléfono</span>'}` : '<span class="llm-tenue">Sin contacto registrado</span>'}</div>
       <div class="llm-c llm-c-ult"><span class="llm-rot">Última llamada</span>${ul ? `${esc(hace(ul.fecha))}<small>${esc(ul.resultado)}</small>` : '<span class="llm-nunca">Nunca</span>'}</div>
@@ -6649,25 +6652,25 @@ try { r = await backend('listarTop140', { token: sesion.token }); } catch (e) { 
 if (!r || !r.ok || !r.solicitudes.length) { caja.hidden = true; return; }
 D = r;
 caja.hidden = false;
-caja.innerHTML = `<p><b>Solicitudes para sacar sedes del Top 140:</b> ${r.en_revision ? `${r.en_revision} en revisión` : 'ninguna en revisión'} · ${r.solicitudes.length} en total.</p>
+caja.innerHTML = `<p><b>Solicitudes para sacar sedes de Prioridad 1:</b> ${r.en_revision ? `${r.en_revision} en revisión` : 'ninguna en revisión'} · ${r.solicitudes.length} en total.</p>
       <button type="button" class="plan-btn" data-t140="abrir">${r.en_revision && r.puede_decidir ? 'Revisar' : 'Ver'}</button>`;
 caja.onclick = e => { if (e.target.closest('[data-t140="abrir"]')) abrir(); };
 if (V && !V.cerrada) pintar();
 }
 function abrir() {
-V = ventana({ titulo: 'Solicitudes del Top 140', ancho: 820 });
+V = ventana({ titulo: 'Solicitudes de Prioridad 1', ancho: 820 });
 V.el.addEventListener('click', clic);
 pintar();
 }
 function pintar() {
 if (!V || !D) return;
-V.titulo('Solicitudes del Top 140', `Hoy hay ${D.sedes_top140} sedes en el Top 140. Al aceptar, la sede recomendada entra y la otra sale: el número no cambia.`);
+V.titulo('Solicitudes de Prioridad 1', `Hoy hay ${D.sedes_top140} sedes en Prioridad 1. Al aceptar, la sede recomendada entra y la otra sale: el número no cambia.`);
 V.cuerpo.innerHTML = D.solicitudes.map(s => {
 const [cl, tx] = ESTADO[s.estado] || ['no', s.estado], abierta = s.estado === 'EN_REVISION' && D.puede_decidir;
 return `<article class="t140-sol" data-id="${esc(s.id_solicitud)}">
         <header><h3>${esc(s.sede)} <small>${esc(s.municipio)} · DANE ${esc(s.dane_sede)}</small></h3><span class="sg-etiqueta ${cl}">${esc(tx)}</span></header>
         <dl>
-          <div><dt>Sale del Top 140</dt><dd>${esc(s.sede)}</dd></div>
+          <div><dt>Sale de Prioridad 1</dt><dd>${esc(s.sede)}</dd></div>
           <div><dt>Entra en su lugar</dt><dd>${esc(s.sede_propuesta)} <small>DANE ${esc(s.dane_propuesta)}</small></dd></div>
           <div class="ancho"><dt>Motivo de la alcaldía</dt><dd>${esc(s.motivo)}</dd></div>
           <div><dt>Enviada</dt><dd>${esc(fecha(s.fecha))}${s.nombre_solicitante ? ' · ' + esc(s.nombre_solicitante) : ''}</dd></div>
@@ -6690,8 +6693,8 @@ if (acc !== 'aceptar' && acc !== 'rechazar') return;
 const com = art.querySelector('[data-t140="com"]').value.trim();
 if (acc === 'rechazar' && com.length < 10) { avisar('Para rechazar, escriba el motivo (al menos 10 caracteres): la alcaldía lo verá.', 'error'); art.querySelector('[data-t140="com"]').focus(); return; }
 const ok = await confirmar(acc === 'aceptar'
-? { titulo: 'Aceptar el cambio', aceptar: 'Aceptar el cambio', html: `<p>En la tabla del plan, <b>${esc(s.sede)}</b> sale del Top 140 y <b>${esc(s.sede_propuesta)}</b> entra. Las dos sedes intercambian la clasificación de atención y el plan de acción; el cambio queda en el historial con su nombre.</p>` }
-: { titulo: 'Rechazar la solicitud', aceptar: 'Rechazar', peligro: true, html: `<p>${esc(s.sede)} sigue en el Top 140. La alcaldía de ${esc(s.municipio)} verá su comentario.</p>` });
+? { titulo: 'Aceptar el cambio', aceptar: 'Aceptar el cambio', html: `<p>En la tabla del plan, <b>${esc(s.sede)}</b> sale de Prioridad 1 y <b>${esc(s.sede_propuesta)}</b> entra. Las dos sedes intercambian la clasificación de atención y el plan de acción; el cambio queda en el historial con su nombre.</p>` }
+: { titulo: 'Rechazar la solicitud', aceptar: 'Rechazar', peligro: true, html: `<p>${esc(s.sede)} sigue en Prioridad 1. La alcaldía de ${esc(s.municipio)} verá su comentario.</p>` });
 if (!ok) return;
 const soltar = ocupar(b, acc === 'aceptar' ? 'Aplicando…' : 'Guardando…');
 let r;
@@ -6699,7 +6702,7 @@ try { r = await backend('decidirTop140', { token: sesion.token, id_solicitud: s.
 catch (err) { r = { ok: false, error: err.message || 'No se pudo contactar el servidor.' }; }
 finally { soltar(); }
 if (!r || !r.ok) { avisar((r && r.error) || 'No se pudo guardar la decisión.', 'error'); return; }
-avisar(acc === 'aceptar' ? `Listo: ${s.sede_propuesta} entró al Top 140 y ${s.sede} salió.` : 'Solicitud rechazada. La alcaldía verá su comentario.', 'ok');
+avisar(acc === 'aceptar' ? `Listo: ${s.sede_propuesta} entró a Prioridad 1 y ${s.sede} salió.` : 'Solicitud rechazada. La alcaldía verá su comentario.', 'ok');
 if (acc === 'aceptar' && typeof recargar === 'function') recargar(true);
 const cont = document.querySelector('#plan-t140');
 await aviso(cont && cont.parentElement, recargar);
@@ -7111,8 +7114,9 @@ const cpqPl = (n, uno, varios) => cpqNum(n) + ' ' + (Number(n) === 1 ? uno : var
 const cpqNombre = s => s === 'Caldas' ? s : String(s).toLowerCase().replace(/(^|\s)(\S)/g, (x, a, b) => a + b.toUpperCase()).replace(/(\S\s)(De|Del|Y|La|Las|El)(?=\s)/g, (x, a, b) => a + b.toLowerCase());
 const cpqSuma = (o, k, n) => { o[k] = (o[k] || 0) + (n == null ? 1 : n); };
 const cpqUnir = (a, b) => { Object.keys(b || {}).forEach(k => cpqSuma(a, k, b[k])); return a; };
-const cpqSinAf = f => f.clasificacion !== CPQ_TOP && /^Nivel\s*5/i.test(f.nivel || '');
-const CPQ_TOP = 'ESTUDIOS Y DISEÑOS - PRIORIDAD 1: TOP 140', cpqTop = g => (g.top != null ? g.top : Number((g.clas || {})[CPQ_TOP]) || 0);
+const cpqEsTop = v => /^PRIORIDAD 1\b|TOP 140$/.test(v || '');
+const cpqSinAf = f => !cpqEsTop(f.clasificacion) && /^Nivel\s*5/i.test(f.nivel || '');
+const cpqTop = g => (g.top != null ? g.top : Object.keys(g.clas || {}).reduce((s, k) => s + (cpqEsTop(k) ? Number(g.clas[k]) || 0 : 0), 0));
 function cpqAgregar(municipio, filas){
 const g = { municipio, n: 0, si: 0, no: 0, snr: 0, valor: 0, nValor: 0, term: 0, niv14: 0, porAtender: 0, matAfect: 0, mat: 0, aut: 0, top: 0, sa: 0, sa_c2: 0,
 niveles: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }, estados: {}, quien: {}, cambios: {} };
@@ -7121,7 +7125,7 @@ const si = f.tiene_intervencion === 'Sí', no = f.tiene_intervencion === 'No', e
 const m = /(\d)/.exec(String(f.nivel || '')), niv = m ? Number(m[1]) : 0, val = Number(f.valor) > 0 ? Number(f.valor) : 0, mat = Number(f.matricula) || 0;
 g.n++; g.mat += mat;
 if (f.autorizado === 'SI') g.aut++;
-if (f.clasificacion === CPQ_TOP) g.top++;
+if (cpqEsTop(f.clasificacion)) g.top++;
 if (cpqSinAf(f)){ g.sa++; if (f.cambio_c1_c2 && f.cambio_c1_c2 !== 'sin_respuesta_c2') g.sa_c2++; }
 if (niv >= 1 && niv <= 5) g.niveles[niv]++;
 if (si) g.si++; else if (no) g.no++; else g.snr++;

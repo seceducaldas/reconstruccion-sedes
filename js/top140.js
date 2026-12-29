@@ -20,27 +20,27 @@ const top140 = (function () {
     if (!r || !r.ok || !r.solicitudes.length) { caja.hidden = true; return; }
     D = r;
     caja.hidden = false;
-    caja.innerHTML = `<p><b>Solicitudes para sacar sedes del Top 140:</b> ${r.en_revision ? `${r.en_revision} en revisión` : 'ninguna en revisión'} · ${r.solicitudes.length} en total.</p>
+    caja.innerHTML = `<p><b>Solicitudes para sacar sedes de Prioridad 1:</b> ${r.en_revision ? `${r.en_revision} en revisión` : 'ninguna en revisión'} · ${r.solicitudes.length} en total.</p>
       <button type="button" class="plan-btn" data-t140="abrir">${r.en_revision && r.puede_decidir ? 'Revisar' : 'Ver'}</button>`;
     caja.onclick = e => { if (e.target.closest('[data-t140="abrir"]')) abrir(); };
     if (V && !V.cerrada) pintar();
   }
 
   function abrir() {
-    V = ventana({ titulo: 'Solicitudes del Top 140', ancho: 820 });
+    V = ventana({ titulo: 'Solicitudes de Prioridad 1', ancho: 820 });
     V.el.addEventListener('click', clic);
     pintar();
   }
 
   function pintar() {
     if (!V || !D) return;
-    V.titulo('Solicitudes del Top 140', `Hoy hay ${D.sedes_top140} sedes en el Top 140. Al aceptar, la sede recomendada entra y la otra sale: el número no cambia.`);
+    V.titulo('Solicitudes de Prioridad 1', `Hoy hay ${D.sedes_top140} sedes en Prioridad 1. Al aceptar, la sede recomendada entra y la otra sale: el número no cambia.`);
     V.cuerpo.innerHTML = D.solicitudes.map(s => {
       const [cl, tx] = ESTADO[s.estado] || ['no', s.estado], abierta = s.estado === 'EN_REVISION' && D.puede_decidir;
       return `<article class="t140-sol" data-id="${esc(s.id_solicitud)}">
         <header><h3>${esc(s.sede)} <small>${esc(s.municipio)} · DANE ${esc(s.dane_sede)}</small></h3><span class="sg-etiqueta ${cl}">${esc(tx)}</span></header>
         <dl>
-          <div><dt>Sale del Top 140</dt><dd>${esc(s.sede)}</dd></div>
+          <div><dt>Sale de Prioridad 1</dt><dd>${esc(s.sede)}</dd></div>
           <div><dt>Entra en su lugar</dt><dd>${esc(s.sede_propuesta)} <small>DANE ${esc(s.dane_propuesta)}</small></dd></div>
           <div class="ancho"><dt>Motivo de la alcaldía</dt><dd>${esc(s.motivo)}</dd></div>
           <div><dt>Enviada</dt><dd>${esc(fecha(s.fecha))}${s.nombre_solicitante ? ' · ' + esc(s.nombre_solicitante) : ''}</dd></div>
@@ -64,8 +64,8 @@ const top140 = (function () {
     const com = art.querySelector('[data-t140="com"]').value.trim();
     if (acc === 'rechazar' && com.length < 10) { avisar('Para rechazar, escriba el motivo (al menos 10 caracteres): la alcaldía lo verá.', 'error'); art.querySelector('[data-t140="com"]').focus(); return; }
     const ok = await confirmar(acc === 'aceptar'
-      ? { titulo: 'Aceptar el cambio', aceptar: 'Aceptar el cambio', html: `<p>En la tabla del plan, <b>${esc(s.sede)}</b> sale del Top 140 y <b>${esc(s.sede_propuesta)}</b> entra. Las dos sedes intercambian la clasificación de atención y el plan de acción; el cambio queda en el historial con su nombre.</p>` }
-      : { titulo: 'Rechazar la solicitud', aceptar: 'Rechazar', peligro: true, html: `<p>${esc(s.sede)} sigue en el Top 140. La alcaldía de ${esc(s.municipio)} verá su comentario.</p>` });
+      ? { titulo: 'Aceptar el cambio', aceptar: 'Aceptar el cambio', html: `<p>En la tabla del plan, <b>${esc(s.sede)}</b> sale de Prioridad 1 y <b>${esc(s.sede_propuesta)}</b> entra. Las dos sedes intercambian la clasificación de atención y el plan de acción; el cambio queda en el historial con su nombre.</p>` }
+      : { titulo: 'Rechazar la solicitud', aceptar: 'Rechazar', peligro: true, html: `<p>${esc(s.sede)} sigue en Prioridad 1. La alcaldía de ${esc(s.municipio)} verá su comentario.</p>` });
     if (!ok) return;
     const soltar = ocupar(b, acc === 'aceptar' ? 'Aplicando…' : 'Guardando…');
     let r;
@@ -73,7 +73,7 @@ const top140 = (function () {
     catch (err) { r = { ok: false, error: err.message || 'No se pudo contactar el servidor.' }; }
     finally { soltar(); }
     if (!r || !r.ok) { avisar((r && r.error) || 'No se pudo guardar la decisión.', 'error'); return; }
-    avisar(acc === 'aceptar' ? `Listo: ${s.sede_propuesta} entró al Top 140 y ${s.sede} salió.` : 'Solicitud rechazada. La alcaldía verá su comentario.', 'ok');
+    avisar(acc === 'aceptar' ? `Listo: ${s.sede_propuesta} entró a Prioridad 1 y ${s.sede} salió.` : 'Solicitud rechazada. La alcaldía verá su comentario.', 'ok');
     if (acc === 'aceptar' && typeof recargar === 'function') recargar(true);
     const cont = document.querySelector('#plan-t140');
     await aviso(cont && cont.parentElement, recargar);

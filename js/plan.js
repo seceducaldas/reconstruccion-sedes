@@ -371,7 +371,7 @@ const planModulo = (function () {
     if (S.senal) partes.push({ clave: null, tipo: 'senal', t: SENALES[S.senal] });
     S.tcols.forEach(c => {
       const f = S.filtros[c.clave]; if (!f) return;
-      if (f.vals) { const a = [...f.vals]; partes.push({ clave: c.clave, tipo: 'vals', t: c.clave === 'clasificacion_atencion' && t140Puesto() ? 'Top 140' : `${c.titulo}: ${a.length <= 2 ? a.map(k => etiquetaValor(c, k)).join(' o ') : a.length + ' valores'}` }); }
+      if (f.vals) { const a = [...f.vals]; partes.push({ clave: c.clave, tipo: 'vals', t: c.clave === 'clasificacion_atencion' && t140Puesto() ? 'Prioridad 1' : `${c.titulo}: ${a.length <= 2 ? a.map(k => etiquetaValor(c, k)).join(' o ') : a.length + ' valores'}` }); }
       if (f.texto) partes.push({ clave: c.clave, tipo: 'texto', t: `${c.titulo} contiene «${f.texto}»` });
     });
     if (S.busca.trim()) partes.push({ clave: null, tipo: 'busca', t: `Búsqueda «${S.busca.trim()}»` });
@@ -931,11 +931,15 @@ const planModulo = (function () {
   };
   /* Filtro rápido «Top 140» (2026-12-21): es el filtro de la columna Clasificación de atención con un solo valor; así se combina,
      se quita, se guarda y se exporta igual que los demás. */
-  const PLAN_T140 = 'ESTUDIOS Y DISEÑOS - PRIORIDAD 1: TOP 140';
-  const t140Puesto = () => { const f = S.filtros.clasificacion_atencion; return !!(f && f.vals && f.vals.size === 1 && f.vals.has(PLAN_T140)); };
+  const planEsT140 = v => /^PRIORIDAD 1\b|TOP 140$/.test(v || ''); // el nombre de hoy y el de antes del 2026-12-28
+  // Filtros guardados antes del 2026-12-28: si el servidor ya usa el nombre nuevo de la opción, se busca con ese.
+  const PLAN_NOMBRES = { 'ESTUDIOS Y DISEÑOS - PRIORIDAD 1: TOP 140': 'PRIORIDAD 1 - VALORACIÓN', 'ESTUDIOS Y DISEÑOS - PRIORIDAD 2: RESERVA': 'PRIORIDAD 2 - VALORACIÓN',
+    'ESTUDIOS ESPECIALIZADOS - EVALUACIÓN TÉCNICA': 'PRIORIDAD 3 - ESTUDIOS ESPECIALIZADOS', 'REALIZAR INSPECCIÓN, ESTUDIOS Y DISEÑOS': 'PLAN DE ACCIÓN RECONSTRUCCIÓN' };
+  const planValorHoy = (col, v) => (PLAN_NOMBRES[v] && (col.lista || []).includes(PLAN_NOMBRES[v]) ? PLAN_NOMBRES[v] : v);
+  const t140Puesto = () => { const f = S.filtros.clasificacion_atencion; return !!(f && f.vals && f.vals.size === 1 && planEsT140([...f.vals][0])); };
   function alternarT140() {
     const k = 'clasificacion_atencion', puesto = t140Puesto(), f = S.filtros[k] || (S.filtros[k] = { vals: null, texto: '' });
-    f.vals = puesto ? null : new Set([PLAN_T140]); limpiarFiltro(k); recalcular();
+    f.vals = puesto ? null : new Set([(S.rows.find(r => planEsT140(r[k])) || {})[k] || 'PRIORIDAD 1 - VALORACIÓN']); limpiarFiltro(k); recalcular();
   }
   const SENALES = { ojo: 'Por revisar', falta: 'Con datos faltantes' };
   const colT = k => S.tcols.find(c => c.clave === k);
@@ -985,7 +989,7 @@ const planModulo = (function () {
   function contenidoCelda(col, val, se, row) {
     const t = texto(col, val);
     // La alcaldía no ha contestado esta sede. Solo se ve en pantalla: no viaja al copiar ni al exportar. Las del Top 140 no se le preguntan.
-    if (!t && col.clave === 'rec_tiene_intervencion' && row && row.clasificacion_atencion !== PLAN_T140) return '<span class="plan-sinresp">Sin respuesta</span>';
+    if (!t && col.clave === 'rec_tiene_intervencion' && row && !planEsT140(row.clasificacion_atencion)) return '<span class="plan-sinresp">Sin respuesta</span>';
     if (!t) return se && se.t === 'falta' ? '<span class="plan-falta">Falta</span>' : '';
     const to = tono(col.clave, val); if (se && se.t === 'falta') return `<span class="plan-falta">Falta</span> ${h(t)}`;
     return (se && se.t === 'ojo' ? '<span class="plan-ojo-m" aria-hidden="true">!</span><span class="plan-sr">Por revisar: </span>' : '') + (to ? `<span class="plan-et plan-et-${to}">${h(t)}</span>` : h(t));
@@ -996,7 +1000,7 @@ const planModulo = (function () {
     S.rows.forEach(r => { const a = Object.values(senales(r)); Object.keys(n).forEach(t => { if (a.some(s => s.t === t)) n[t]++; }); });
     const b = (k, t, p, extra) => `<button type="button" class="plan-btn plan-btn-mini${extra || ''}" data-k="${k}"${p == null ? ' aria-haspopup="dialog"' : ` aria-pressed="${p}"`}>${t}</button>`;
     d.innerHTML = `<div class="plan-vs" role="group" aria-label="Columnas que se muestran">${VISTAS.filter(v => v.id === 'gob' ? colT('x_estado_final') : !v.cols || colsVista(v).length).map(v => b('v:' + v.id, v.t, S.vista === v.id)).join('')}</div>
-      <div class="plan-vs" role="group" aria-label="Señales y filtros">${colT('clasificacion_atencion') ? b('t', `Top 140 (${S.rows.filter(r => r.clasificacion_atencion === PLAN_T140).length})`, t140Puesto(), ' plan-t140-b') : ''}${Object.keys(S.recientes).length || S.soloRec ? b('r', `Cambiaron en ${DIAS_RECIENTES} días (${S.rows.filter(r => S.recientes[r.dane_sede]).length})`, S.soloRec, ' plan-rec-b') : ''}${Object.keys(n).filter(t => n[t] || S.senal === t).map(t => b('s:' + t, `${SENALES[t]} (${n[t]})`, S.senal === t, ' plan-sn-' + t)).join('')}${b('g', 'Filtros guardados', null)}</div>`;
+      <div class="plan-vs" role="group" aria-label="Señales y filtros">${colT('clasificacion_atencion') ? b('t', `Prioridad 1 (${S.rows.filter(r => planEsT140(r.clasificacion_atencion)).length})`, t140Puesto(), ' plan-t140-b') : ''}${Object.keys(S.recientes).length || S.soloRec ? b('r', `Cambiaron en ${DIAS_RECIENTES} días (${S.rows.filter(r => S.recientes[r.dane_sede]).length})`, S.soloRec, ' plan-rec-b') : ''}${Object.keys(n).filter(t => n[t] || S.senal === t).map(t => b('s:' + t, `${SENALES[t]} (${n[t]})`, S.senal === t, ' plan-sn-' + t)).join('')}${b('g', 'Filtros guardados', null)}</div>`;
     d.scrollLeft = x;
     d.querySelectorAll('[data-k]').forEach(e => { e.onclick = () => { const [q, id] = e.dataset.k.split(':');
       if (q === 'v') cambiarVista(id); else if (q === 't') alternarT140(); else if (q === 'r') { S.soloRec = !S.soloRec; recalcular(); } else if (q === 's') { S.senal = S.senal === id ? '' : id; recalcular(); } else abrirGuardados(e); }; });
@@ -1030,7 +1034,7 @@ const planModulo = (function () {
     el.querySelectorAll('[data-b]').forEach(b => { b.onclick = () => { l.splice(+b.dataset.b, 1); escribirLS(claveGuardados(), JSON.stringify(l)); abrirGuardados(ancla); }; });
     el.querySelectorAll('[data-u]').forEach(b => { b.onclick = () => {
       const x = l[+b.dataset.u]; S.filtros = {};
-      Object.keys(x.f || {}).forEach(k => { if (colT(k)) S.filtros[k] = { vals: x.f[k].vals ? new Set(x.f[k].vals) : null, texto: x.f[k].texto }; });
+      Object.keys(x.f || {}).forEach(k => { if (colT(k)) S.filtros[k] = { vals: x.f[k].vals ? new Set(x.f[k].vals.map(v => planValorHoy(colT(k), v))) : null, texto: x.f[k].texto }; });
       S.busca = x.b || ''; S.dom.busca.value = S.busca; S.orden = x.o && colT(x.o.clave) ? x.o : null; S.senal = SENALES[x.s] ? x.s : '';
       cerrarMenu(); cambiarVista(x.v || 'todas');
     }; });
