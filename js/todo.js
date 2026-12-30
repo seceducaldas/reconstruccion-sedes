@@ -2243,7 +2243,7 @@ const hecho = p !== 'cert', x = C2_SEGUIR[fp];
 return { t: hecho ? 'Este paso está listo.' : 'Antes del certificado falta un paso.', d: x[0], b: x[1], a: `data-c2="paso" data-p="${fp}"` };
 }
 if (c2HayCambios()) return { t: 'Tiene cambios sin guardar.', d: 'Guárdelos antes de descargar el certificado.', b: 'Mostrarme dónde', a: `data-c2="paso" data-p="${c2MuSucio() ? 'quien' : c2Pendientes().length ? 'sedes' : c2RecPendientes().length ? 'rectores' : 'valor'}"` };
-if (!c.generado || c.etapa === 'desactualizada') return { t: c.generado ? 'Cambió respuestas después de cargar el certificado.' : 'Ya respondió todo.', d: c.generado ? 'Descárguelo de nuevo, fírmelo y vuelva a cargarlo.' : 'Descargue el certificado en Word.', b: 'Mostrarme dónde', a: mostrar, ver: '[data-c2="generar"]', di: 'Descárguelo aquí.' };
+if (!c.generado) return { t: c.etapa === 'desactualizada' ? 'Cambió respuestas después de cargar el certificado.' : 'Ya respondió todo.', d: c.etapa === 'desactualizada' ? 'Descárguelo de nuevo, fírmelo y vuelva a cargarlo.' : 'Descargue el certificado en Word.', b: 'Mostrarme dónde', a: mostrar, ver: '[data-c2="generar"]', di: 'Descárguelo aquí.' };
 if (c2FormatoCodigo !== c.generado.codigo_verificacion) return { t: 'Pase el contenido al formato de su alcaldía.', d: 'Copie el texto y las dos tablas, sin cambiar nada. Después marque la casilla.', b: 'Mostrarme dónde', a: mostrar, ver: '#c2-formato', di: 'Cuando termine, marque esta casilla.' };
 return { t: 'Falta el certificado firmado.', d: 'Escanee el documento firmado en un solo PDF y cárguelo.', b: 'Mostrarme dónde', a: mostrar, ver: '[data-c2="elegir-pdf"]', di: 'Cargue aquí el PDF firmado.' };
 }
@@ -2859,18 +2859,18 @@ avisar(cual === 'quien' ? 'Sus datos quedaron guardados.' : 'Los valores quedaro
 if (nuevo) c2IrAPaso(c2PrimerPaso());
 }
 function c2PanelCert(){
-const c = c2Cert(), g = c.generado && c.etapa !== 'desactualizada' ? c.generado : null, paso2 = !!g && c2FormatoCodigo === g.codigo_verificacion;
+const c = c2Cert(), g = c.generado, paso2 = !!g && c2FormatoCodigo === g.codigo_verificacion;
 if (c2Solo || c.etapa === 'cargada') return c2PanelPdf();
 return c2PanelWord().replace(/<\/div>$/, '') + c2Instr(3, false, 'Firmar y cargar el PDF', paso2 ? 'Lo firma quien se eligió al descargarlo' : 'Se habilita cuando pase el contenido a su formato', c2PanelPdf(), paso2) + '</div>';
 }
 const c2Instr = (n, ok, tit, sub, html, ab) => `<details class="ac"${ab ? ' open' : ''}><summary><span class="ac-n${ok ? ' ok' : ''}">${ok ? '✓' : n}</span><span class="ac-t"><b>${tit}</b><small>${sub}</small></span></summary><div class="ac-c">${html}</div></details>`;
 function c2PanelWord(){
-const c = c2Cert(), listo = c2TodoRespondido() && !c2HayCambios(), g = c.generado && c.etapa !== 'desactualizada' ? c.generado : null;
+const c = c2Cert(), listo = c2TodoRespondido() && !c2HayCambios(), g = c.generado;
 const formatoOk = !!g && c2FormatoCodigo === g.codigo_verificacion;
 const bloqueo = c2HayCambios() ? `Guarde los cambios de ${c2CambiosTxt()} antes de descargar la certificación.` : (!c2TodoRespondido() ? 'Se habilita cuando complete los pasos anteriores.' : '');
 const fp = c2MuSucio() ? 'quien' : c2Pendientes().length ? 'sedes' : c2RecPendientes().length ? 'rectores' : c2ValSucio() ? 'valor' : c2PrimerPaso();
 const falta = [fp, { quien: 'Ir a quién responde', sedes: 'Ir a las sedes', rectores: 'Ir a los rectores', valor: 'Ir a los valores' }[fp] || 'Continuar'];
-return `<div class="c2-angosto">${c.etapa === 'desactualizada' ? '<p class="c2-alerta"><b>La certificación que cargó ya no corresponde a sus respuestas.</b> Descargue el Word de nuevo, pase el contenido a su formato, fírmelo y cargue la nueva.</p>' : ''}
+return `<div class="c2-angosto">${c.etapa === 'desactualizada' && !g ? '<p class="c2-alerta"><b>La certificación que cargó ya no corresponde a sus respuestas.</b> Descargue el Word de nuevo, pase el contenido a su formato, fírmelo y cargue la nueva.</p>' : ''}
       ${c2Instr(1, !!g, 'Descargar la certificación en Word', g ? `Descargada ${esc(c2FechaHora(g.fecha))} · código ${esc(g.codigo_verificacion)}` : 'La aplicación la arma con sus respuestas', `
         <p>La aplicación arma la certificación en Word con sus respuestas. Es el contenido que debe pasar a su formato: <b>no se firma tal como se descarga.</b></p>
         ${bloqueo ? `<p class="c2-aviso">${bloqueo}</p>` : ''}
@@ -2926,13 +2926,13 @@ const puede = !c2Solo && !!g && (cargada || !cg || g.codigo_verificacion !== cg.
 const ver = cg ? `<div class="c2-acc"><button type="button" class="sg-btn sec" data-c2="descargar-pdf">${ic('documento')}Ver el PDF cargado${c.etapa === 'desactualizada' ? ' (anterior)' : ''}</button></div>` : '';
 let h = '';
 if (cargada) h += `<div class="c2-hecho grande"><h3>${ic('bien')}Reporte finalizado</h3><p>Certificación cargada ${esc(c2FechaHora(cg.fecha))}: ${esc(cg.archivo_nombre)}.</p>${ver}</div>`;
-else if (c.etapa === 'desactualizada') h += '<p class="c2-alerta"><b>La certificación cargada ya no corresponde a las respuestas.</b> Se cambió algo después de cargarla: debe descargar el Word de nuevo y cargar una nueva.</p>' + ver;
+else if (c.etapa === 'desactualizada' && (c2Solo || !g)) h += '<p class="c2-alerta"><b>La certificación cargada ya no corresponde a las respuestas.</b> Se cambió algo después de cargarla: debe descargar el Word de nuevo y cargar una nueva.</p>' + ver;
 else if (!cg && c2Solo) h += '<p class="c2-aviso">Todavía no se ha cargado la certificación firmada.</p>';
 if (!c2Solo){
 const zona = puede ? `<div class="c2-soltar" id="c2-soltar">${ic('cargar')}<button type="button" class="sg-btn ${cargada ? 'sec' : 'prim'}" data-c2="elegir-pdf">${cargada ? 'Cargar otro escaneo' : 'Elegir el PDF firmado'}</button>
         <span>o arrástrelo aquí. Si pesa más de 10 MB, escanéelo en blanco y negro o en escala de grises, a 150 o 200 ppp.</span></div>
         <input type="file" id="c2-archivo" accept="application/pdf,.pdf" class="oculto">`
-: `<div class="c2-aviso" id="c2-soltar-aun"><p>${!g || c.etapa === 'desactualizada' ? 'Se habilita cuando descargue la certificación y la pase a su formato.' : 'Se habilita cuando marque que ya pasó el contenido a su formato.'}</p></div>`;
+: `<div class="c2-aviso" id="c2-soltar-aun"><p>${!g ? 'Se habilita cuando descargue la certificación y la pase a su formato.' : 'Se habilita cuando marque que ya pasó el contenido a su formato.'}</p></div>`;
 const pasos = `<ol class="c2-num"><li>Firme <b>el documento en el formato de su alcaldía</b> (no el Word que descargó). Lo firma la persona cuyo nombre sale en él.</li>
         <li>Escanéelo como <b>un solo PDF</b> con todas sus páginas (máximo 10 MB).</li><li>Cárguelo aquí.</li></ol>${zona}`;
 h += cargada ? `<details class="c2-mas"><summary>Cargar otro escaneo</summary>${pasos}</details>` : pasos;
