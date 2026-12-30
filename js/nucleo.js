@@ -138,6 +138,9 @@
                 interno:false, edita:false, verifica:false, sinSedes:true },
   };
   if (!VER_AUTORIZACION) Object.values(ROLES).forEach(R => { R.ve = R.ve.filter(v => v !== 'autoriza'); });
+  // «Historia de la reconstrucción» oculta para todos (pedido del usuario, 2026-12-30). Con true vuelve.
+  const VER_HISTORIA = false;
+  if (!VER_HISTORIA) Object.values(ROLES).forEach(R => { R.ve = R.ve.filter(v => v !== 'historia'); });
   if (!VER_DONANTES) Object.values(ROLES).forEach(R => { R.ve = R.ve.filter(v => v !== 'donantes'); });
 
   let vista = 'login', rol = 'admin';

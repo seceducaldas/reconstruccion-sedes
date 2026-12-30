@@ -80,6 +80,8 @@ ve:['inicio', 'corte2', 'autoriza', 'cortes', 'historia', 'plan', 'tablero3d', '
 interno:false, edita:false, verifica:false, sinSedes:true },
 };
 if (!VER_AUTORIZACION) Object.values(ROLES).forEach(R => { R.ve = R.ve.filter(v => v !== 'autoriza'); });
+const VER_HISTORIA = false;
+if (!VER_HISTORIA) Object.values(ROLES).forEach(R => { R.ve = R.ve.filter(v => v !== 'historia'); });
 if (!VER_DONANTES) Object.values(ROLES).forEach(R => { R.ve = R.ve.filter(v => v !== 'donantes'); });
 let vista = 'login', rol = 'admin';
 const inicioSedNuevo = () => !!ROLES[rol].interno && typeof pintarInicioSed === 'function';
@@ -2406,7 +2408,7 @@ window.restoListo = new Promise(si => {
 let intento = 0;
 const pedir = () => {
 const s = document.createElement('script');
-s.src = 'js/todo.js?v=78' + (intento ? '&r=' + intento : '');
+s.src = 'js/todo.js?v=79' + (intento ? '&r=' + intento : '');
 s.onload = () => { redLentos = Math.max(0, redLentos - (intento ? 1 : 0)); redAviso(); si(); };
 s.onerror = () => {
 s.remove(); if (!intento){ redLentos++; redAviso(); }
